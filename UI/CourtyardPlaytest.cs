@@ -91,6 +91,26 @@ namespace MultiplayerDeck
             return true;
         }
 
+        private static bool CheckCardAndSlotArt(CharStatV4 sheet, bool colorBlind, int rarity)
+        {
+            var quick = sheet.CharSkillAlign.GetChild(0).GetComponent<SkillButtonMain>().Skillbutton;
+            var normal = sheet.CharSkillAlign.GetChild(1).GetComponent<SkillButtonMain>().Skillbutton;
+            if (quick.MPIcon.sprite != (colorBlind ? quick.QuickMP_ColorBlindness : quick.QuickMP) ||
+                quick.MPLight.sprite != (colorBlind ? quick.QuickMP_ColorBlindness_Additive : quick.QuickMP_Additive) ||
+                normal.MPIcon.sprite != normal.OriginMP || normal.MPLight.sprite != normal.OriginMP_Additive)
+            { Debug.LogError("[CourtyardCheck] Incorrect mana crystal or glow on " + sheet.name); return false; }
+            foreach (var inventory in new[] { sheet.Equip, sheet.CharFaceAlignTr[1].GetComponentInChildren<CharFace>().Equip })
+            {
+                var slots = inventory.Align.transform;
+                var filled = slots.GetChild(0).GetComponent<ItemSlot>();
+                var empty = slots.GetChild(1).GetComponent<ItemSlot>();
+                if (filled.SlotImage.sprite != filled.ItemClass[rarity] || filled.BarImage.sprite != filled.ItemBar[rarity] ||
+                    !filled.BarImage.gameObject.activeSelf || empty.SlotImage.sprite != empty.EmptySprite || empty.BarImage.gameObject.activeSelf)
+                { Debug.LogError("[CourtyardCheck] Incorrect equipment slot layers on " + sheet.name); return false; }
+            }
+            return true;
+        }
+
         private IEnumerator RunCourtyard()
         {
             dropCourtyardMap = true;
@@ -137,7 +157,12 @@ namespace MultiplayerDeck
             while (PlayData.TSavedata?.Party?.Count < 2 || !VoteManager.Instance.HasActiveVote(VoteManager.VoteTheme.FirstStage)) yield return null;
             var equipped = PlayData.TSavedata.Party[1].Equip;
             var originalEquipment = equipped[0];
-            equipped[0] = ItemBase.GetItem("WoodenSword");
+            equipped[0] = ItemBase.GetItem("EnchantedRing");
+            var learned = PlayData.TSavedata.Party[1].SkillDatas;
+            var quickSkill = new CharInfoSkillData("S_Joey_0");
+            learned.Insert(0, quickSkill);
+            bool originalColorBlind = SaveManager.NowData.GameOptions.ColorBlindness;
+            SaveManager.NowData.GameOptions.ColorBlindness = !host;
             Debug.Log("[CourtyardCheck] Voting with two selected investigators");
             VoteManager.Instance.Vote(VoteManager.VoteTheme.FirstStage);
             while (StageMapTransfer.CurrentGeneration == 0 || StageSystem.instance?.Map?.StageData == null) yield return null;
@@ -202,6 +227,7 @@ namespace MultiplayerDeck
             }
             yield return new WaitForSecondsRealtime(0.2f);
             var member = partyStatus[1];
+            if (!CheckCardAndSlotArt(sheet, !host, equipped[0].ItemClassNum)) yield break;
             if (!CheckHover(sheet.FixedSkillAlign, popup => popup.GetComponent<SkillToolTip>()?.Values.SkillData.BasicSkill == true) ||
                 !CheckHover(sheet.CharSkillAlign, popup => popup.GetComponent<SkillToolTip>()?.Values.data.Info.KeyData == member.Key) ||
                 !CheckHover(sheet.Equip.Align.transform, popup => popup.GetComponent<ToolTipWindow>()?.Description.text == member.EquipmentDetails[0]) ||
@@ -228,8 +254,11 @@ namespace MultiplayerDeck
             var local = UIManager.inst.CharstatUI.GetComponent<CharStatV4>();
             if (!local.isActiveAndEnabled || !local.LucyPage.activeInHierarchy || local.CharInfos[0].AllyCharacter.Info.KeyData != (host ? "Hein" : "Azar"))
             { Debug.LogError("[CourtyardCheck] Local Tab sheet was not restored"); yield break; }
+            local.CharInfos[1].Click();
+            yield return new WaitForSecondsRealtime(.2f);
+            if (!CheckCardAndSlotArt(local, !host, equipped[0].ItemClassNum)) yield break;
             UIManager.CharstatClose();
-            Debug.Log("[CourtyardCheck] PASS local Tab sheet");
+            Debug.Log("[CourtyardCheck] PASS native and remote swift crystals, rarity bars and empty slots; color blindness=" + !host);
             if (host)
             {
                 deadline = Time.realtimeSinceStartup + 18f;
@@ -238,6 +267,8 @@ namespace MultiplayerDeck
             }
             else MessageDispatcher.Send(new CourtyardPartyReady());
             equipped[0] = originalEquipment;
+            learned.Remove(quickSkill);
+            SaveManager.NowData.GameOptions.ColorBlindness = originalColorBlind;
             if (host)
                 FieldSystem.instance.BattleStart(map.StageData.FieldEnemy.First(), map.StageData.BattleMap.Key, true, false, "", "", false);
             while (BattleSystem.instance?.ActWindow?.On != true || !BattleSyncManager.Instance.battleStartDeckManager.deckReceived ||

@@ -72,6 +72,7 @@ namespace MultiplayerDeck.Network.Messages
     {
         public string Key, Name, FixedSkill, Skin, FixedSkillKey;
         public string[] SkillKeys, EquipKeys;
+        public int[] EquipmentClasses;
         public Stat SkillStats;
         public string[] EquipmentDetails, SkillUpgrades;
         public string FixedUpgrade, PassiveName, PassiveDescription;
@@ -105,6 +106,7 @@ namespace MultiplayerDeck.Network.Messages
                 Chances = new[] { (float)stat.HIT_DEBUFF, stat.HIT_CC, stat.HIT_DOT },
                 SkillKeys = c.SkillDatas?.Where(s => s?.SkillInfo != null).Select(SkillKey).ToArray(),
                 EquipKeys = c.Equip?.Select(i => i?.itemkey).ToArray(),
+                EquipmentClasses = c.Equip?.Select(i => i?.ItemClassNum ?? 0).ToArray(),
                 FixedSkillKey = SkillKey(c.BasicSkill),
                 FixedSkill = c.BasicSkill?.SkillInfo?.Name,
                 Equipment = c.Equip?.Where(i => i != null).Select(i => i.GetName).ToArray(),

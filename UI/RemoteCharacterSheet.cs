@@ -368,30 +368,42 @@ namespace MultiplayerDeck
             var parent = inventory.Align.transform;
             Clear(parent);
             var keys = member.EquipKeys ?? Array.Empty<string>();
+            var slotPrefab = Resources.Load<GameObject>("Prefebs/InventorySlot");
+            var itemPrefab = Resources.Load<GameObject>("Prefebs/Item");
             for (int i = 0; i < keys.Length; i++)
             {
                 string key = keys[i];
-                var slot = new GameObject("Equipment", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
-                slot.transform.SetParent(parent, false);
-                var layout = slot.GetComponent<LayoutElement>();
-                layout.preferredWidth = layout.preferredHeight = 48;
-                ((RectTransform)slot.transform).sizeDelta = new Vector2(48, 48);
-                var image = slot.GetComponent<Image>();
-                image.preserveAspect = true;
-                if (string.IsNullOrEmpty(key)) image.color = new Color(.26f, .29f, .36f, .45f);
-                else
+                var slot = Instantiate(slotPrefab, parent, false).GetComponent<ItemSlot>();
+                Silence(slot.gameObject);
+                slot.DisableObj.SetActive(false);
+                if (string.IsNullOrEmpty(key))
                 {
-                    var item = new GDEItem_EquipData(key);
-                    SpriteInto(item.image_Path, image);
-                    string details = member.EquipmentDetails?.ElementAtOrDefault(i);
-                    RemoteSheetHover.Attach(slot.transform).Bind(anchor => {
-                        if (string.IsNullOrEmpty(details)) return ToolTipWindow.itemTooltip(anchor, ItemBase.GetItem(key));
-                        var popup = ToolTipWindow.NewToolTip(anchor, details, 350, Vector2.one, Vector2.one, Vector2.up);
-                        if (ToolTipWindow.ModInfoCheck(key))
-                            ToolTipWindow.ModInfoToolTip(key, popup.transform.Find("PlusTooltip"), "Item");
-                        return popup;
-                    });
+                    slot.SlotImage.sprite = slot.EmptySprite;
+                    slot.BarImage.gameObject.SetActive(false);
+                    continue;
                 }
+                int rarity = member.EquipmentClasses != null && i < member.EquipmentClasses.Length
+                    ? member.EquipmentClasses[i] : ItemBase.GetItem(key).ItemClassNum;
+                if (rarity < 0 || rarity >= slot.ItemClass.Length || rarity >= slot.ItemBar.Length) rarity = 0;
+                slot.SlotImage.sprite = slot.ItemClass[rarity];
+                slot.BarImage.sprite = slot.ItemBar[rarity];
+                slot.BarImage.gameObject.SetActive(true);
+                var icon = Instantiate(itemPrefab, slot.transform, false).GetComponent<ItemObject>();
+                Silence(icon.gameObject);
+                icon.transform.SetAsFirstSibling();
+                Stretch(icon.MyRect);
+                icon.StackNum.gameObject.SetActive(false);
+                icon.Uniden.SetActive(false);
+                if (icon.TempItemAlarmObj != null) icon.TempItemAlarmObj.SetActive(false);
+                SpriteInto(new GDEItem_EquipData(key).image_Path, icon.IconImage);
+                string details = member.EquipmentDetails?.ElementAtOrDefault(i);
+                RemoteSheetHover.Attach(slot.transform).Bind(anchor => {
+                    if (string.IsNullOrEmpty(details)) return ToolTipWindow.itemTooltip(anchor, ItemBase.GetItem(key));
+                    var popup = ToolTipWindow.NewToolTip(anchor, details, 350, Vector2.one, Vector2.one, Vector2.up);
+                    if (ToolTipWindow.ModInfoCheck(key))
+                        ToolTipWindow.ModInfoToolTip(key, popup.transform.Find("PlusTooltip"), "Item");
+                    return popup;
+                });
             }
         }
 
@@ -419,18 +431,21 @@ namespace MultiplayerDeck
                 card.MP.enabled = false;
                 CardText(card.Name, skill?.Name ?? names?[i]);
                 if (skill == null) continue;
-                var cost = Label(card.MPIcon.rectTransform, skill.UseAp.ToString());
+                var master = parent == view.LucySkillAlign ? PlayData.BattleDummy : previewActor;
+                var preview = CreateSkillPreview(key, master, upgrades?.ElementAtOrDefault(i), parent == view.FixedSkillAlign);
+                bool quick = preview.NotCount;
+                bool colorBlind = quick && SaveManager.NowData.GameOptions.ColorBlindness;
+                card.MPIcon.sprite = colorBlind ? card.QuickMP_ColorBlindness : quick ? card.QuickMP : card.OriginMP;
+                card.MPLight.sprite = colorBlind ? card.QuickMP_ColorBlindness_Additive : quick ? card.QuickMP_Additive : card.OriginMP_Additive;
+                var cost = Label(card.MPIcon.rectTransform, preview.AP_OverloadViewOnly.ToString());
                 cost.font = card.MP.font;
                 cost.fontSize = card.MP.fontSize;
                 cost.alignment = TextAlignmentOptions.Center;
-                var master = parent == view.LucySkillAlign ? PlayData.BattleDummy : previewActor;
-                string upgrade = upgrades?.ElementAtOrDefault(i);
-                bool basic = parent == view.FixedSkillAlign;
-                RemoteSheetHover.Attach(card.transform).Bind(anchor => ShowSkillDetails(anchor, key, master, upgrade, basic));
+                RemoteSheetHover.Attach(card.transform).Bind(anchor => ShowSkillDetails(anchor, preview));
             }
         }
 
-        private GameObject ShowSkillDetails(Transform anchor, string key, BattleChar master, string upgrade, bool basic)
+        private Skill CreateSkillPreview(string key, BattleChar master, string upgrade, bool basic)
         {
             // Extensions can query Info.get_stat directly. Keep the peer's snapshot for
             // this calculation rather than letting the game recalculate it from our run.
@@ -449,13 +464,21 @@ namespace MultiplayerDeck
                         preview.CharinfoSkilldata.SKillExtended = extension;
                     }
                 }
-                return ToolTipWindow.SkillToolTip(anchor, preview, master, ForceManaView: true);
+                return preview;
             }
             finally
             {
                 // TempSkill generates a new seed even for a mouse-over preview.
                 UnityEngine.Random.state = random;
             }
+        }
+
+        private GameObject ShowSkillDetails(Transform anchor, Skill preview)
+        {
+            if (preview.Master == previewActor) statFrame.SetValue(previewActor.Info, Time.frameCount);
+            var random = UnityEngine.Random.state;
+            try { return ToolTipWindow.SkillToolTip(anchor, preview, preview.Master, ForceManaView: true); }
+            finally { UnityEngine.Random.state = random; }
         }
 
         private void CardText(TextMeshProUGUI native, string value)
