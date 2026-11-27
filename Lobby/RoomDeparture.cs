@@ -1,0 +1,209 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using MultiplayerDeck.Network;
+using MultiplayerDeck.Network.Messages;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using Object = UnityEngine.Object;
+
+namespace MultiplayerDeck
+{
+    internal enum DeparturePhase : byte { Room, Selecting, Launched }
+    internal enum MemberProgress : byte { Idle, Ready, Selected }
+
+    internal static class RoomDeparture
+    {
+        private static ILobby room;
+        private static ulong owner;
+        private static string round;
+        private static DeparturePhase phase;
+        private static MemberProgress local;
+        private static readonly Dictionary<ulong, MemberProgress> members = new Dictionary<ulong, MemberProgress>();
+        private static readonly Dictionary<ulong, long> lastIntent = new Dictionary<ulong, long>();
+        private static long localRevision;
+        private static bool loading, opened, sawPicker, visitedStage;
+        private static float syncAt, inspectAt;
+
+        private static bool AtTitle => SceneManager.GetActiveScene().name == "Main";
+        private static bool InRun => FieldSystem.instance != null && PlayData.TSavedata?.GameStarted == true;
+        internal static bool ShowInRoom => room != null && phase != DeparturePhase.Launched && !InRun;
+        internal static bool CanToggle => ShowInRoom && round != null && local != MemberProgress.Selected &&
+            (phase == DeparturePhase.Room || local == MemberProgress.Idle) && BlockReason == null;
+        internal static bool AmReady => local != MemberProgress.Idle;
+
+        internal static string BlockReason
+        {
+            get
+            {
+                if (SaveManager.NowData == null || (!AtTitle && FieldSystem.instance == null)) return "等待游戏载入存档";
+                var save = SaveManager.savemanager.TempSave;
+                if (AtTitle && save?.Party?.Count > 0 && !save.DeletedFile && !save.QuickRestart)
+                    return "此存档有未结束的冒险，请先继续游戏或切换存档";
+                var story = SaveManager.NowData.storydata;
+                if (story.MainStoryProgress == 8 && !story.IsStory5Init)
+                    return "请先完成方舟当前的剧情，再准备出发";
+                return null;
+            }
+        }
+
+        internal static MemberProgress Progress(RemotePlayer player)
+        {
+            if (TogetherManager.currentUser != null && player.IsUser(TogetherManager.currentUser.steamUser)) return local;
+            return members.TryGetValue(player.steamUser.m_SteamID, out var value) ? value : MemberProgress.Idle;
+        }
+
+        internal static string MemberLabel(RemotePlayer player)
+        {
+            var progress = Progress(player);
+            if (progress == MemberProgress.Selected) return "选人完成";
+            if (progress == MemberProgress.Ready) return phase == DeparturePhase.Room ? "已准备" : "选人中";
+            return "未准备";
+        }
+
+        internal static string Status
+        {
+            get
+            {
+                if (phase == DeparturePhase.Launched && !InRun) return "正在进入迷雾庭院…";
+                if (local == MemberProgress.Selected && !InRun)
+                    return $"等待队友选人  {TogetherManager.players.Count(p => Progress(p) == MemberProgress.Selected)}/{TogetherManager.players.Count}";
+                if (phase == DeparturePhase.Selecting && local == MemberProgress.Ready)
+                    return "请选择调查员并确认初始技能";
+                return null;
+            }
+        }
+
+        private static void ResetRound(string id)
+        {
+            round = id;
+            members.Clear();
+            lastIntent.Clear();
+            localRevision = DateTime.UtcNow.Ticks;
+            phase = DeparturePhase.Room;
+            local = MemberProgress.Idle;
+            loading = opened = sawPicker = visitedStage = false;
+            syncAt = inspectAt = 0;
+        }
+
+        private static void CheckRoom()
+        {
+            var active = TogetherManager.ActiveLobby;
+            ulong currentOwner = active?.ownerID.m_SteamID ?? 0;
+            if (room == active && owner == currentOwner) return;
+            room = active;
+            owner = currentOwner;
+            ResetRound(room?.IsOwner() == true ? Guid.NewGuid().ToString("N") : null);
+        }
+
+        internal static void ToggleReady()
+        {
+            if (!CanToggle) return;
+            SetLocal(AmReady ? MemberProgress.Idle : MemberProgress.Ready);
+        }
+
+        private static void SetLocal(MemberProgress value)
+        {
+            local = value;
+            localRevision++;
+            if (room.IsOwner()) members[owner] = value;
+            else SendIntent();
+            syncAt = 0;
+        }
+
+        private static void SendIntent() => MessageDispatcher.Send(new DepartureIntent {
+            Round = round, Revision = localRevision, Progress = local
+        });
+
+        internal static void SelectionFinished()
+        {
+            CheckRoom();
+            if (phase == DeparturePhase.Selecting && local == MemberProgress.Ready)
+                SetLocal(MemberProgress.Selected);
+        }
+
+        internal static void Receive(RemotePlayer sender, DepartureIntent intent)
+        {
+            CheckRoom();
+            if (room == null || !room.IsOwner() || sender == null || intent.Round != round ||
+                !TogetherManager.players.Any(p => p.IsUser(sender.steamUser))) return;
+            ulong id = sender.steamUser.m_SteamID;
+            if (lastIntent.TryGetValue(id, out long revision) && intent.Revision <= revision) return;
+            lastIntent[id] = intent.Revision;
+            members.TryGetValue(id, out var old);
+            if (intent.Progress == old || (phase == DeparturePhase.Room && intent.Progress > MemberProgress.Ready) ||
+                (phase == DeparturePhase.Selecting && intent.Progress < old) || phase == DeparturePhase.Launched) return;
+            members[id] = intent.Progress;
+            syncAt = 0;
+        }
+
+        internal static void Receive(RemotePlayer sender, DepartureSnapshot state)
+        {
+            CheckRoom();
+            if (room == null || room.IsOwner() || sender == null || !sender.IsUser(room.ownerID)) return;
+            if (round != state.Round) ResetRound(state.Round);
+            if (state.Phase < phase) return;
+            phase = state.Phase;
+            members.Clear();
+            foreach (var member in state.Members) members[member.Key] = member.Value;
+            // At the ready barrier the host commits all ready members together.
+            if (phase == DeparturePhase.Selecting && local == MemberProgress.Idle &&
+                members.TryGetValue(TogetherManager.currentUser.steamUser.m_SteamID, out var value) && value == MemberProgress.Ready)
+                local = MemberProgress.Ready;
+        }
+
+        internal static void Tick(ref bool roomOpen)
+        {
+            CheckRoom();
+            if (room == null || TogetherManager.currentUser == null) return;
+            if (phase == DeparturePhase.Launched)
+            {
+                if (InRun) visitedStage = true;
+                if (room.IsOwner() && visitedStage && !InRun && (AtTitle || Object.FindObjectOfType<ArkCode>() != null))
+                    ResetRound(Guid.NewGuid().ToString("N"));
+                else return;
+            }
+            if (room.IsOwner() && Time.unscaledTime >= syncAt)
+            {
+                syncAt = Time.unscaledTime + 1f;
+                var players = TogetherManager.players;
+                foreach (var id in members.Keys.Where(id => !players.Any(p => p.steamUser.m_SteamID == id)).ToArray())
+                    members.Remove(id);
+                if (phase == DeparturePhase.Room && players.Count >= 2 && players.All(p => Progress(p) == MemberProgress.Ready))
+                    phase = DeparturePhase.Selecting;
+                if (phase == DeparturePhase.Selecting && players.Count > 0 && players.All(p => Progress(p) == MemberProgress.Selected) &&
+                    StageSyncManager.Instance.EnterCourtyard()) phase = DeparturePhase.Launched;
+                MessageDispatcher.Send(new DepartureSnapshot { Round = round, Phase = phase, Members = members });
+            }
+            else if (!room.IsOwner() && round != null && Time.unscaledTime >= syncAt)
+            {
+                syncAt = Time.unscaledTime + 1f;
+                members.TryGetValue(TogetherManager.currentUser.steamUser.m_SteamID, out var acknowledged);
+                if (acknowledged != local) SendIntent();
+            }
+            if (phase != DeparturePhase.Selecting || local != MemberProgress.Ready || Time.unscaledTime < inspectAt) return;
+            inspectAt = Time.unscaledTime + .25f;
+            if (!loading)
+            {
+                var menu = Object.FindObjectOfType<MainSceneScript>();
+                if ((menu == null || menu.Cam == null) && FieldSystem.instance == null) return;
+                loading = true;
+                roomOpen = false;
+                Debug.Log("[RoomDeparture] Opening recruitment from " + SceneManager.GetActiveScene().name);
+                if (menu != null) menu.StartFunc();
+                return;
+            }
+            if (FieldSystem.instance == null || UIManager.inst == null || InRun) return;
+            if (Object.FindObjectOfType<CharSelectMainUIV2>() != null) { sawPicker = true; return; }
+            var mode = Object.FindObjectOfType<UI_ModeSelect>();
+            if (mode != null) { mode.PartySelect(); return; }
+            var ark = Object.FindObjectOfType<ArkCode>();
+            if (ark != null && (!opened || sawPicker))
+            {
+                opened = true;
+                sawPicker = false;
+                ark.GoArk();
+            }
+        }
+    }
+}

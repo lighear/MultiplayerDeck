@@ -13,8 +13,7 @@ namespace MultiplayerDeck
         {
             TurnEnd,
             NextStage,
-            FirstStage,
-            EnterCrimson,
+            EnterCrimson = 3, // Wire value 2 was the original courtyard vote.
             EnterAzar
         }
 
@@ -107,7 +106,7 @@ namespace MultiplayerDeck
 
         public void StartVoteFromNetwork(VoteTheme voteTheme)
         {
-            if (syncing || (voteTheme == VoteTheme.FirstStage && PlayData.TSavedata?.GameStarted == true))
+            if (syncing || !Enum.IsDefined(typeof(VoteTheme), voteTheme))
             {
                 return;
             }
@@ -185,7 +184,7 @@ namespace MultiplayerDeck
 
         public void VoteFromNetwork(VoteTheme voteTheme, ulong playerId, bool cancel)
         {
-            if (voteTheme == VoteTheme.FirstStage && PlayData.TSavedata?.GameStarted == true) return;
+            if (!Enum.IsDefined(typeof(VoteTheme), voteTheme)) return;
             VoteSession session = GetVote(voteTheme);
             if (session == null)
             {
@@ -325,10 +324,6 @@ namespace MultiplayerDeck
             {
                 return false;
             }
-            if (voteTheme == VoteTheme.FirstStage)
-            {
-                return PlayData.TSavedata?.Party?.Count > 0;
-            }
             if (voteTheme == VoteTheme.EnterCrimson)
             {
                 return PlayData.TSavedata?.Crimson_Open == true;
@@ -365,8 +360,6 @@ namespace MultiplayerDeck
                     return TurnEnd;
                 case VoteTheme.NextStage:
                     return ServerGotoNextStage;
-                case VoteTheme.FirstStage:
-                    return StartCourtyard;
                 case VoteTheme.EnterCrimson:
                     return GotoCrimsonWilderness;
                 case VoteTheme.EnterAzar:
@@ -391,10 +384,6 @@ namespace MultiplayerDeck
             BattleSystem.instance.StartCoroutine(BattleSystem.instance.EnemyTurn(true));
         }
 
-        private static void StartCourtyard()
-        {
-            if (MultiplayerDeck_Plugin.IsLobbyOwner) StageSyncManager.Instance.EnterCourtyard();
-        }
 
         public static void ServerGotoNextStage()
         {

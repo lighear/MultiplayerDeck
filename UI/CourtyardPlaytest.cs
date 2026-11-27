@@ -34,7 +34,7 @@ namespace MultiplayerDeck
 
         private IEnumerator CheckCourtyard()
         {
-            float deadline = Time.realtimeSinceStartup + 120f;
+            float deadline = Time.realtimeSinceStartup + 210f;
             var run = RunCourtyard();
             while (Time.realtimeSinceStartup < deadline)
             {
@@ -43,7 +43,10 @@ namespace MultiplayerDeck
             }
             dropCourtyardMap = false;
             Debug.LogError("[CourtyardCheck] Timed out, stage=" + PlayData.TSavedata?.NowStageMapKey +
-                " generation=" + StageMapTransfer.CurrentGeneration);
+                " generation=" + StageMapTransfer.CurrentGeneration + " scene=" + UnityEngine.SceneManagement.SceneManager.GetActiveScene().name +
+                " room=" + RoomDeparture.Status + " blocked=" + RoomDeparture.BlockReason +
+                " members=" + string.Join(", ", TogetherManager.players.Select(RoomDeparture.MemberLabel)) +
+                " ark=" + (FindObjectOfType<ArkCode>() != null) + " modal=" + UIManager.NowActiveUI);
         }
 
         private static bool PressPortrait(RectTransform target)
@@ -121,21 +124,18 @@ namespace MultiplayerDeck
             string otherSkin = host ? "skin_3" : "skin_1";
             SaveManager.NowData.LucySkin = localSkin;
             yield return new WaitForSecondsRealtime(2f);
-            windowShow = false;
-            Debug.Log("[CourtyardCheck] Starting campaign");
-            UnityEngine.SceneManagement.SceneManager.LoadScene("Load");
-            while (FieldSystem.instance == null || FindObjectOfType<ArkCode>() == null) yield return null;
-            yield return new WaitForSecondsRealtime(4f);
-            Debug.Log("[CourtyardCheck] Opening Ark recruitment");
-            var ark = FindObjectOfType<ArkCode>();
-            var select = FindObjectOfType<CharSelectMainUIV2>();
-            if (select == null)
+            Debug.Log("[CourtyardCheck] Room ready check: " + RoomDeparture.BlockReason);
+            while (!RoomDeparture.CanToggle) yield return null;
+            if (host)
             {
-                ark.GoArk();
-                yield return new WaitForSecondsRealtime(4f);
-                var mode = FindObjectOfType<UI_ModeSelect>();
-                if (mode != null) mode.PartySelect();
+                RoomDeparture.ToggleReady();
+                RoomDeparture.ToggleReady();
+                if (RoomDeparture.AmReady) { Debug.LogError("[CourtyardCheck] Ready cancellation failed"); yield break; }
+                yield return new WaitForSecondsRealtime(2f);
+                if (FieldSystem.instance != null) { Debug.LogError("[CourtyardCheck] Started before all ready"); yield break; }
             }
+            RoomDeparture.ToggleReady();
+            CharSelectMainUIV2 select;
             while ((select = FindObjectOfType<CharSelectMainUIV2>()) == null) yield return null;
             while (select.CharButtons.Count == 0) yield return null;
             Debug.Log("[CourtyardCheck] Selecting party");
@@ -146,6 +146,13 @@ namespace MultiplayerDeck
                 yield return new WaitForSecondsRealtime(0.5f);
             }
             Debug.Log("[CourtyardCheck] Confirm selection, enabled=" + select.ApplyOn);
+            if (!host)
+            {
+                var owner = TogetherManager.players.First(p => p != TogetherManager.currentUser);
+                while (RoomDeparture.Progress(owner) != MemberProgress.Selected) yield return null;
+                if (StageMapTransfer.CurrentGeneration != 0) { Debug.LogError("[CourtyardCheck] Premature departure"); yield break; }
+                Debug.Log("[CourtyardCheck] PASS host waiting while peer is still choosing");
+            }
             select.Apply();
             yield return new WaitForSecondsRealtime(1);
             var skills = FindObjectOfType<SkinSkillSelectWindow>();
@@ -154,7 +161,7 @@ namespace MultiplayerDeck
             Debug.Log("[CourtyardCheck] Recruitment state: party=" + PlayData.TSavedata?.Party?.Count +
                 " started=" + PlayData.TSavedata?.GameStarted + " door=" + (FindObjectOfType<Door>() != null) +
                 " stage=" + PlayData.TSavedata?.StageNum + " window=" + (FindObjectOfType<CharSelectMainUIV2>() != null));
-            while (PlayData.TSavedata?.Party?.Count < 2 || !VoteManager.Instance.HasActiveVote(VoteManager.VoteTheme.FirstStage)) yield return null;
+            while (PlayData.TSavedata?.Party?.Count < 2) yield return null;
             var equipped = PlayData.TSavedata.Party[1].Equip;
             var originalEquipment = equipped[0];
             equipped[0] = ItemBase.GetItem("EnchantedRing");
@@ -163,8 +170,6 @@ namespace MultiplayerDeck
             learned.Insert(0, quickSkill);
             bool originalColorBlind = SaveManager.NowData.GameOptions.ColorBlindness;
             SaveManager.NowData.GameOptions.ColorBlindness = !host;
-            Debug.Log("[CourtyardCheck] Voting with two selected investigators");
-            VoteManager.Instance.Vote(VoteManager.VoteTheme.FirstStage);
             while (StageMapTransfer.CurrentGeneration == 0 || StageSystem.instance?.Map?.StageData == null) yield return null;
             var map = StageSystem.instance.Map;
             uint checksum = 2166136261;
@@ -261,16 +266,42 @@ namespace MultiplayerDeck
             Debug.Log("[CourtyardCheck] PASS native and remote swift crystals, rarity bars and empty slots; color blindness=" + !host);
             if (host)
             {
-                deadline = Time.realtimeSinceStartup + 18f;
-                while (!peerCheckedParty && Time.realtimeSinceStartup < deadline) yield return null;
-                if (!peerCheckedParty) { Debug.LogError("[CourtyardCheck] Peer did not finish its Tab check"); yield break; }
+                var eventPage = UIManager.InstantiateActiveAddressable(UIManager.inst.AR_RandomEventMainUI,
+                    AddressableLoadManager.ManageType.Stage).GetComponent<RandomEventUI>();
+                eventPage.EventInit(GDEItemKeys.RandomEvent_RE_BigJar);
+                MessageDispatcher.Send(new CourtyardPartyReady());
+                while (!FieldBattleLaunch.WaitingForChoice) yield return null;
+                yield return new WaitForSecondsRealtime(1f);
+                if (eventPage == null || !eventPage.isActiveAndEnabled || FieldSystem.instance.BattleStartFlag || BattleSystem.instance != null)
+                { Debug.LogError("[CourtyardCheck] Encounter interrupted event"); yield break; }
+                eventPage.Delete();
+                Debug.Log("[CourtyardCheck] PASS host finished event after peer proposed battle");
             }
-            else MessageDispatcher.Send(new CourtyardPartyReady());
+            else
+            {
+                while (!peerCheckedParty) yield return null;
+                FieldSystem.instance.BattleStart(map.StageData.FieldEnemy.First(), map.StageData.BattleMap.Key, true, false, "", "", false);
+                var choice = UIManager.InstantiateActive(UIManager.inst.SelectItemUI).GetComponent<SelectItemUI>();
+                string key = GDEItemKeys.Item_Misc_Item_Key;
+                int previousKeys = PartyInventory.InvenM.FindItem(key);
+                choice.Init(new System.Collections.Generic.List<ItemBase> { ItemBase.GetItem(key), ItemBase.GetItem("EnchantedRing") });
+                while (!FieldBattleLaunch.WaitingForChoice) yield return null;
+                yield return new WaitForSecondsRealtime(1f);
+                if (!choice.isActiveAndEnabled || !FieldBattleLaunch.WaitingForChoice)
+                { Debug.LogError("[CourtyardCheck] Encounter interrupted chest choice"); yield break; }
+                choice.myInven.Align.GetComponentInChildren<RandomItemBtn>().OnPointerClick();
+                yield return new WaitForSecondsRealtime(1f);
+                var reward = FindObjectOfType<RewardInven>();
+                if (reward == null || !FieldBattleLaunch.WaitingForChoice || BattleSystem.instance != null)
+                { Debug.LogError("[CourtyardCheck] Encounter interrupted reward"); yield break; }
+                reward.MyInven.ToInventory();
+                if (PartyInventory.InvenM.FindItem(key) != previousKeys + 1)
+                { Debug.LogError("[CourtyardCheck] Chest reward not collected exactly once"); yield break; }
+                Debug.Log("[CourtyardCheck] PASS chest choice and reward preserved before battle");
+            }
             equipped[0] = originalEquipment;
             learned.Remove(quickSkill);
             SaveManager.NowData.GameOptions.ColorBlindness = originalColorBlind;
-            if (host)
-                FieldSystem.instance.BattleStart(map.StageData.FieldEnemy.First(), map.StageData.BattleMap.Key, true, false, "", "", false);
             while (BattleSystem.instance?.ActWindow?.On != true || !BattleSyncManager.Instance.battleStartDeckManager.deckReceived ||
                 BattleSystem.instance.AllyTeam.Skills.Count == 0) yield return null;
             Debug.Log("[CourtyardCheck] PASS " + BattleSystem.instance.MainQueueData.Key + " battle " +

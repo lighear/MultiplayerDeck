@@ -19,6 +19,20 @@ namespace MultiplayerDeck
         private static BattleStartMessage proposal;
         private static float retryAt;
 
+        internal static bool WaitingForChoice => pending != null && ChoiceOpen();
+
+        private static bool ChoiceOpen()
+        {
+            bool Open(UI ui) => ui != null && !ui.Destoryed && ui.gameObject.activeInHierarchy;
+            var field = FieldSystem.instance;
+            if (field != null && field.RandomEventUITrans != null &&
+                field.RandomEventUITrans.GetComponentInChildren<RandomEventUI>() != null) return true;
+            // Events may stack a chest selection, then a reward inventory, on top of the original window.
+            return Open(UIManager.NowActiveUI) || UIManager.WaitUi.Any(ui => ui != null && !ui.Destoryed) ||
+                UIManager.AllUI.Any(ui => Open(ui) && (ui.EventUI || ui is RandomEventUI || ui is SelectItemUI || ui is RewardInven)) ||
+                (UIManager.inst?.TextDialogue != null && UIManager.GetIsdialogue);
+        }
+
         private static void CheckLobby()
         {
             if (lobby == TogetherManager.ActiveLobby) return;
@@ -110,17 +124,19 @@ namespace MultiplayerDeck
                 MessageDispatcher.Send(proposal);
             }
             if (pending == null || queued || !OnEncounterMap(pending) || BattleSystem.instance != null ||
-                FieldSystem.instance == null || StageSystem.instance == null) return;
+                FieldSystem.instance == null || StageSystem.instance == null || ChoiceOpen()) return;
             var request = pending;
             var room = lobby;
             queued = true;
             FieldSystem.DelayInput(Start());
             System.Collections.IEnumerator Start()
             {
+                // Let native close callbacks register any follow-up window first.
+                yield return null;
                 if (room != TogetherManager.ActiveLobby) yield break;
                 queued = false;
                 if (request != pending) yield break;
-                if (!OnEncounterMap(request) || BattleSystem.instance != null || FieldSystem.instance == null || FieldSystem.instance.BattleStartFlag) yield break;
+                if (!OnEncounterMap(request) || BattleSystem.instance != null || FieldSystem.instance == null || FieldSystem.instance.BattleStartFlag || ChoiceOpen()) yield break;
                 pending = null;
                 Debug.Log("[FieldBattle] Entering " + request.QueueData + " on " + request.StageKey);
                 if (!room.IsOwner()) request.Mist?.Apply(true);

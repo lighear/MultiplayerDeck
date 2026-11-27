@@ -71,8 +71,6 @@ namespace MultiplayerDeck
                     return "结束回合";
                 case VoteManager.VoteTheme.NextStage:
                     return "进入下一层";
-                case VoteManager.VoteTheme.FirstStage:
-                    return "进入迷雾庭院";
                 case VoteManager.VoteTheme.EnterCrimson:
                     return "进入荒野";
                 case VoteManager.VoteTheme.EnterAzar:

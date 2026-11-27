@@ -66,9 +66,8 @@ namespace MultiplayerDeck
             {
                 while (selection.MoveNext()) yield return selection.Current;
                 if (IsMultiplayer && PlayData.TSavedata?.Party?.Count > 0 &&
-                    PlayData.TSavedata.StageNum == 0 && !PlayData.TSavedata.GameStarted &&
-                    !VoteManager.Instance.HasActiveVote(VoteManager.VoteTheme.FirstStage))
-                    VoteManager.Instance.StartVote(VoteManager.VoteTheme.FirstStage);
+                    PlayData.TSavedata.StageNum == 0 && !PlayData.TSavedata.GameStarted)
+                    RoomDeparture.SelectionFinished();
             }
 
             [HarmonyPatch(typeof(FieldSystem), "BattleEnd")]
