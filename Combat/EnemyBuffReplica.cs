@@ -8,19 +8,65 @@ namespace MultiplayerDeck
 {
     internal sealed class EnemyBuffReplica
     {
-        private readonly Dictionary<Buff,int> ids = new Dictionary<Buff,int>();
         private readonly Dictionary<Buff,float> defense = new Dictionary<Buff,float>();
-        private int nextId;
-        internal static bool Supports(string key) =>
-            key == GDEItemKeys.Buff_B_Queen_1_T || key == GDEItemKeys.Buff_B_Hein_T_2;
+        private readonly System.Runtime.CompilerServices.ConditionalWeakTable<StackBuff, EnemyChange> layers =
+            new System.Runtime.CompilerServices.ConditionalWeakTable<StackBuff, EnemyChange>();
+        private readonly HashSet<string> unconfirmed = new HashSet<string>();
+        private readonly HashSet<string> displaced = new HashSet<string>();
+        private readonly Dictionary<(BattleChar,string), HashSet<string>> knownLayers = new Dictionary<(BattleChar,string), HashSet<string>>();
 
-        internal int AssignId(Buff buff)
+        private void TrackLayer(Buff buff, StackBuff layer, EnemyChange change)
         {
-            if (!ids.TryGetValue(buff, out int id)) ids[buff] = id = ++nextId;
-            return id;
+            layers.Add(layer, change);
+            var key = (buff.BChar, change.Key);
+            if (!knownLayers.TryGetValue(key, out var ids)) knownLayers[key] = ids = new HashSet<string>();
+            ids.Add(change.Layer);
         }
-        internal void Predict(Buff buff, int sequence) { if (sequence > 0) ids[buff] = -sequence; }
-        internal int KnownId(Buff buff) => ids.TryGetValue(buff, out int id) ? id : 0;
+
+        internal string[] DispelledLayers(Buff buff) =>
+            knownLayers.TryGetValue((buff.BChar, buff.BuffData.Key), out var ids) ? ids.ToArray() : Array.Empty<string>();
+
+        internal static bool Supports(string key) => VanillaEnemyBuffs.Effects.Contains(key);
+
+        internal string[] LayerIds(IEnumerable<StackBuff> selected) =>
+            selected.Select(s => layers.TryGetValue(s, out var change) ? change.Layer : null)
+                .Where(id => id != null).ToArray();
+
+        internal bool TrackLocal(Buff buff, EnemyChange change)
+        {
+            var layer = buff.StackInfo.Last();
+            if (layers.TryGetValue(layer, out _)) return false;
+            change.Layer = Guid.NewGuid().ToString("N");
+            TrackLayer(buff, layer, change);
+            if (!MultiplayerDeck_Plugin.IsLobbyOwner) unconfirmed.Add(change.Layer);
+            return true;
+        }
+
+        internal EnemyChange RemoteLayer(StackBuff layer) =>
+            layers.TryGetValue(layer, out var data) && data.Remote ? data : null;
+
+        internal ulong LastApplier(Buff buff) => buff.StackNum > 0 &&
+            layers.TryGetValue(buff.StackInfo.Last(), out var change) ? change.AppliedBy : 0;
+
+        internal bool TryTick(Buff buff, out int amount)
+        {
+            amount = 0;
+            if (!buff.StackInfo.Any(s => layers.TryGetValue(s, out var c) && c.Remote)) return false;
+            var effect = buff.BuffData.Tick;
+            if (effect == null) return false;
+            foreach (var layer in buff.StackInfo)
+            {
+                layers.TryGetValue(layer, out var remote);
+                if (remote != null && !remote.Remote) remote = null;
+                float attack = remote?.Attack ?? layer.UseState.GetStat.atk;
+                float healing = remote?.Healing ?? layer.UseState.GetStat.reg;
+                amount += BattleChar.CalculationResult(attack, effect.DMG_Per, effect.DMG_Base + buff.PlusDamageTick);
+                amount -= BattleChar.CalculationResult(healing, effect.HEAL_Per, effect.HEAL_Base + buff.PlusHealTick);
+                amount -= (int)Misc.PerToNum(buff.BChar.GetStat.maxhp, effect.HEAL_MaxHpPer);
+            }
+            return true;
+        }
+
         internal void RefreshStat(Buff buff)
         {
             if (defense.TryGetValue(buff, out float value)) buff.PlusStat.def = value;
@@ -34,28 +80,6 @@ namespace MultiplayerDeck
                 team.AliveChars.FirstOrDefault() ?? team.LucyAlly;
         }
 
-        private static bool Shared(Buff buff) => buff != null && !buff.DestroyBuff &&
-            Supports(buff.BuffData.Key) && buff.StackNum > 0 && buff.Usestate_F?.Info.Ally == true;
-
-        internal EnemyState Capture(string id, BattleChar target)
-        {
-            var state = new EnemyState { Enemy = id, Hp = target == null ? 0 : target.HP };
-            if (target == null || target.IsDead) return state;
-            foreach (var buff in target.Buffs.Where(Shared))
-            {
-                AssignId(buff);
-                state.Buffs.Add(new EnemyBuffState {
-                    Key = buff.BuffData.Key, Instance = ids[buff], Lifetime = buff.LifeTime,
-                    Defense = buff.PlusStat.def, Remaining = buff.StackInfo.Select(s => s.RemainTime).ToArray(),
-                    Sources = buff.StackInfo.Select(s => s.UseState?.Info.KeyData ?? "").ToArray()
-                });
-            }
-            return state;
-        }
-
-        private static Buff Find(BattleChar target, string key) =>
-            target.Buffs.FirstOrDefault(b => Shared(b) && b.BuffData.Key == key);
-
         private static Buff Attach(BattleChar target, string key, BattleChar source, int remaining)
         {
             // The caster already rolled resistance. Construct the accepted effect without
@@ -65,13 +89,29 @@ namespace MultiplayerDeck
             return buff;
         }
 
-        internal void ApplyCommand(BattleChar target, EnemyChange change)
+        internal void ConfirmLocal(BattleChar target, EnemyChange change, EnemyRoster roster)
+        {
+            if (change.Kind != EnemyChangeKind.Apply || !unconfirmed.Remove(change.Layer)) return;
+            // Local input is immediate. Order simultaneous applications at the cap in the
+            // same order the host accepted them, without refreshing a locally expired layer.
+            if (displaced.Remove(change.Layer)) { ApplyCommand(target, change, roster); return; }
+            var buff = target.BuffReturn(change.Key, false);
+            var layer = buff?.StackInfo.FirstOrDefault(s => layers.TryGetValue(s, out var added) && added.Layer == change.Layer);
+            if (layer == null || layer == buff.StackInfo.Last()) return;
+            buff.StackInfo.Remove(layer);
+            buff.StackInfo.Add(layer);
+            buff.BuffStatUpdate();
+        }
+
+        internal void ApplyCommand(BattleChar target, EnemyChange change, EnemyRoster roster)
         {
             if (!Supports(change.Key)) return;
-            var buff = Find(target, change.Key);
+            var buff = target.BuffReturn(change.Key, false);
             if (change.Kind == EnemyChangeKind.Apply)
             {
-                var source = Source(change.Source);
+                BattleChar source;
+                if (change.SourceEnemy == null) source = Source(change.Source);
+                else if (!roster.Actors.TryGetValue(change.SourceEnemy, out source)) source = target;
                 if (source == null) return;
                 if (buff == null) buff = Attach(target, change.Key, source, change.Amount);
                 else
@@ -79,53 +119,36 @@ namespace MultiplayerDeck
                     if (buff.StackNum >= Math.Max(1, buff.BuffData.MaxStack))
                     {
                         int index = buff.StackInfo.FindIndex(s => s.RemainTime < change.Amount);
-                        buff.StackInfo.RemoveAt(Math.Max(0,index));
+                        index = Math.Max(0, index);
+                        if (layers.TryGetValue(buff.StackInfo[index], out var old) && unconfirmed.Contains(old.Layer))
+                            displaced.Add(old.Layer);
+                        buff.StackInfo.RemoveAt(index);
                     }
                     buff.StackInfo.Add(new StackBuff { UseState = source, RemainTime = change.Amount });
+                    buff.FirstTurn = false;
+                    buff.EffectOut = false;
+                    buff.Init();
                 }
-                defense[buff] = change.Defense;
-                buff.PlusStat.def = change.Defense;
+                var layer = buff.StackInfo[buff.StackNum - 1];
+                layer.RemainTime = change.Amount;
+                change.Remote = true;
+                TrackLayer(buff, layer, change);
+                buff.BuffStat();
+                if (change.Key == GDEItemKeys.Buff_B_Queen_1_T || change.Key == GDEItemKeys.Buff_B_Hein_T_2)
+                {
+                    defense[buff] = change.Defense;
+                    buff.PlusStat.def = change.Defense;
+                }
+                if (change.Key == "B_Queen_6_T") buff.Init();
                 target.Info.GetStatUpdate();
             }
-            else if (buff != null && (change.Instance > 0 && KnownId(buff) == change.Instance))
+            else if (buff != null && change.Removed != null)
             {
-                if (change.Kind == EnemyChangeKind.Remove) buff.SetDestroyBuffTrue(false);
-                if (change.Kind == EnemyChangeKind.RemoveStacks)
-                {
-                    int count = Math.Min(buff.StackNum, Math.Max(0, change.Amount));
-                    buff.StackInfo.RemoveRange(0, count);
-                    target.Info.GetStatUpdate();
-                    if (buff.StackNum == 0) buff.SetDestroyBuffTrue(false);
-                }
-            }
-        }
-
-        internal void Reconcile(BattleChar target, EnemyState state)
-        {
-            foreach (var existing in target.Buffs.Where(Shared).ToArray())
-                if (!state.Buffs.Any(s => s.Key == existing.BuffData.Key))
-                    existing.SetDestroyBuffTrue(false);
-
-            foreach (var item in state.Buffs)
-            {
-                if (!Supports(item.Key) || item.Remaining.Length == 0 || item.Remaining.Length != item.Sources.Length) continue;
-                var buff = Find(target, item.Key);
-                var source = Source(item.Sources[0]);
-                if (source == null) continue;
-                if (buff == null) buff = Attach(target, item.Key, source, item.Remaining[0]);
-                if (KnownId(buff) == item.Instance && buff.LifeTime == item.Lifetime &&
-                    buff.PlusStat.def == item.Defense && buff.StackInfo.Select(s => s.RemainTime).SequenceEqual(item.Remaining) &&
-                    buff.StackInfo.Select(s => s.UseState).SequenceEqual(item.Sources.Select(Source))) continue;
-                ids[buff] = item.Instance;
-                defense[buff] = item.Defense;
-                buff.StackInfo.Clear();
-                for (int i = 0; i < item.Remaining.Length; i++)
-                    buff.StackInfo.Add(new StackBuff { UseState = Source(item.Sources[i]), RemainTime = item.Remaining[i] });
-                buff.LifeTime = item.Lifetime;
-                buff.PlusStat.def = item.Defense;
-                if (buff.Timer != null && item.Lifetime > 0)
-                    buff.Timer.fillAmount = 1f - (float)item.Remaining.Max() / item.Lifetime;
-                buff.BuffStatUpdate();
+                var removed = new HashSet<string>(change.Removed);
+                int count = buff.StackInfo.RemoveAll(layer => layers.TryGetValue(layer, out var added) && removed.Contains(added.Layer));
+                if (count == 0) return;
+                if (buff.StackNum == 0) buff.SetDestroyBuffTrue(false);
+                else buff.BuffStatUpdate();
                 target.Info.GetStatUpdate();
             }
         }

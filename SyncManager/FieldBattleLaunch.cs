@@ -1,0 +1,137 @@
+using System;
+using System.Collections.Generic;
+using GameDataEditor;
+using HarmonyLib;
+using System.Linq;
+using UnityEngine;
+using MultiplayerDeck.Network;
+using MultiplayerDeck.Network.Messages;
+
+namespace MultiplayerDeck
+{
+    internal static class FieldBattleLaunch
+    {
+        private static ILobby lobby;
+        private static BattleStartMessage outgoing, pending;
+        private static readonly HashSet<string> seen = new HashSet<string>();
+        private static bool queued, receiving;
+        private static string starting;
+        private static BattleStartMessage proposal;
+        private static float retryAt;
+
+        private static void CheckLobby()
+        {
+            if (lobby == TogetherManager.ActiveLobby) return;
+            lobby = TogetherManager.ActiveLobby;
+            outgoing = pending = proposal = null;
+            starting = null;
+            queued = false;
+            seen.Clear();
+        }
+
+        [HarmonyPatch(typeof(FieldSystem), "BattleStart")]
+        private static class RequestEncounter
+        {
+            private static bool Prefix(GDEEnemyQueueData QueueData, string MapKey, bool NomalBattle, bool Curse,
+                string RewardKey, string Preset, bool NoGameover)
+            {
+                CheckLobby();
+                if (lobby == null || lobby.IsOwner() || receiving) return true;
+                if (proposal == null && pending == null && starting == null)
+                    proposal = new BattleStartMessage { QueueData = QueueData.Key, Map = MapKey, NormalBattle = NomalBattle,
+                        Cursed = Curse, RewardKey = RewardKey, Preset = Preset, NoGameover = NoGameover,
+                        Id = Guid.NewGuid().ToString("N"), Stage = PlayData.TSavedata.StageNum,
+                        StageKey = StageSystem.instance?.Map?.StageData?.Key, MapGeneration = StageMapTransfer.CurrentGeneration };
+                return false;
+            }
+        }
+
+        internal static void Announce(BattleStartMessage message)
+        {
+            CheckLobby();
+            starting = message.QueueData;
+            if (receiving && !lobby.IsOwner()) { outgoing = null; return; }
+            message.Id = Guid.NewGuid().ToString("N");
+            message.Stage = PlayData.TSavedata.StageNum;
+            message.MapGeneration = StageMapTransfer.CurrentGeneration;
+            message.StageKey = StageSystem.instance?.Map?.StageData?.Key;
+            outgoing = message;
+            MessageDispatcher.Send(message);
+        }
+
+        internal static void Retry(string queue)
+        {
+            CheckLobby();
+            starting = null;
+            if (outgoing?.QueueData == queue) MessageDispatcher.Send(outgoing);
+        }
+
+        private static bool OnEncounterMap(BattleStartMessage request)
+        {
+            if (PlayData.TSavedata?.StageNum != request.Stage || StageMapTransfer.CurrentGeneration != request.MapGeneration) return false;
+            string key = StageSystem.instance?.Map?.StageData?.Key;
+            if (request.NormalBattle && string.IsNullOrEmpty(key)) return false;
+            return (key ?? "") == (request.StageKey ?? "");
+        }
+
+        internal static void Receive(RemotePlayer player, BattleStartMessage message)
+        {
+            CheckLobby();
+            if (lobby == null || player == null || !OnEncounterMap(message) ||
+                !Guid.TryParseExact(message.Id, "N", out _) || seen.Contains(message.Id)) return;
+            if (!TogetherManager.players.Any(p => p.IsUser(player.steamUser))) return;
+            if (!lobby.IsOwner())
+            {
+                if (!player.IsUser(lobby.ownerID)) return;
+                proposal = null;
+            }
+            else if (pending != null || starting != null || BattleSystem.instance != null) return;
+            var battle = BattleSystem.instance;
+            if (starting == message.QueueData || (battle != null && !battle.ClearEnabled &&
+                battle.MainQueueData?.Key == message.QueueData))
+            {
+                if (!lobby.IsOwner()) message.Mist?.Apply(true);
+                return;
+            }
+            // A peer may still be settling the previous boss when the host rolls the blood mist encounter.
+            seen.Add(message.Id);
+            pending = message;
+            Tick();
+        }
+
+        internal static void Tick()
+        {
+            CheckLobby();
+            if (proposal != null && !OnEncounterMap(proposal)) proposal = null;
+            if (pending != null && !OnEncounterMap(pending)) pending = null;
+            if (proposal != null && Time.unscaledTime >= retryAt)
+            {
+                retryAt = Time.unscaledTime + 1f;
+                MessageDispatcher.Send(proposal);
+            }
+            if (pending == null || queued || !OnEncounterMap(pending) || BattleSystem.instance != null ||
+                FieldSystem.instance == null || StageSystem.instance == null) return;
+            var request = pending;
+            var room = lobby;
+            queued = true;
+            FieldSystem.DelayInput(Start());
+            System.Collections.IEnumerator Start()
+            {
+                if (room != TogetherManager.ActiveLobby) yield break;
+                queued = false;
+                if (request != pending) yield break;
+                if (!OnEncounterMap(request) || BattleSystem.instance != null || FieldSystem.instance == null || FieldSystem.instance.BattleStartFlag) yield break;
+                pending = null;
+                Debug.Log("[FieldBattle] Entering " + request.QueueData + " on " + request.StageKey);
+                if (!room.IsOwner()) request.Mist?.Apply(true);
+                receiving = true;
+                try
+                {
+                    FieldSystem.instance.BattleStart(new GDEEnemyQueueData(request.QueueData),
+                        request.Map, request.NormalBattle, request.Cursed, request.RewardKey, request.Preset, request.NoGameover);
+                }
+                finally { receiving = false; }
+            }
+        }
+    }
+}

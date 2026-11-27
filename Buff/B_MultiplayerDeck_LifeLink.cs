@@ -30,7 +30,10 @@ namespace MultiplayerDeck
         {
             base.BuffOneAwake();
             this.PlusPerStat.MaxHP = (TogetherManager.players.Count - 1) * 100;
-            this.BChar.HP = this.BChar.GetStat.maxhp;
+            var session = EnemyCombatSession.Current;
+            if (session != null) session.InitializingHealth = true;
+            try { this.BChar.HP = this.BChar.GetStat.maxhp; }
+            finally { if (session != null) session.InitializingHealth = false; }
         }
 
     }

@@ -19,6 +19,7 @@ namespace MultiplayerDeck
             fallbackAvatar = MakeTexture(new Color(0.24f, 0.25f, 0.28f, 1f));
 
             windowStyle = new GUIStyle(GUI.skin.window);
+            entryStyle = new GUIStyle(GUI.skin.button) { fontSize = 18, alignment = TextAnchor.MiddleCenter };
             windowStyle.normal.background = panelTexture;
             windowStyle.onNormal.background = panelTexture;
             windowStyle.fontSize = 18;

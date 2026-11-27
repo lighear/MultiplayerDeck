@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using System.Linq;
 using GameDataEditor;
 using HarmonyLib;
 using MultiplayerDeck.Network.Messages;
@@ -15,32 +16,71 @@ namespace MultiplayerDeck
         [HarmonyPatch(typeof(BattleChar), "BuffAdd", new Type[] { typeof(string), typeof(BattleChar), typeof(bool), typeof(int), typeof(bool), typeof(int), typeof(bool) })]
         private static class Added
         {
+            // For routine enemy casts the host rolls once. Boss scripts that own their
+            // phase or depend on a local return value are outside this list.
+            private static bool Prefix(BattleChar __instance, BattleChar UseState, string key, ref Buff __result)
+            {
+                if (!(__instance is BattleEnemy) || !(UseState is BattleEnemy) || !VanillaEnemyBuffs.EnemyCasts.Contains(key) ||
+                    EnemyCombatSession.Current == null || MultiplayerDeck_Plugin.IsLobbyOwner) return true;
+                __result = __instance.BuffReturn(key, false);
+                return false;
+            }
+
             private static void Postfix(BattleChar __instance, string key, BattleChar UseState, Buff __result)
             {
-                if (__result == null || !(__instance is BattleEnemy) || UseState?.Info.Ally != true ||
-                    !EnemyBuffReplica.Supports(key)) return;
+                if (__result == null || !(__instance is BattleEnemy) || !EnemyBuffReplica.Supports(key) || UseState == null) return;
                 var session = EnemyCombatSession.Current;
-                var buff = __instance.BuffReturn(key, false);
-                if (session == null || session.Applying || buff == null || buff.StackNum == 0) return;
+                if (session == null || session.ApplyingBuff || __result.StackNum == 0) return;
+                string sourceEnemy = null;
+                if (UseState is BattleEnemy)
+                {
+                    if (!MultiplayerDeck_Plugin.IsLobbyOwner || !VanillaEnemyBuffs.EnemyCasts.Contains(key)) return;
+                    var roster = EnemyRoster.For(BattleSystem.instance);
+                    roster.Observe(BattleSystem.instance);
+                    if (!roster.TryIdentify(UseState, out sourceEnemy)) return;
+                }
+                else if (!UseState.Info.Ally) return;
+                var buff = __result;
                 session.Buffs.UseLocalStat(buff);
                 buff.BuffStat();
-                int sequence = session.Report(__instance, new EnemyChange { Kind = EnemyChangeKind.Apply, Key = key,
-                    Source = UseState.Info.KeyData, Amount = buff.StackInfo[buff.StackNum-1].RemainTime,
-                    Defense = buff.PlusStat.def });
-                session.Buffs.Predict(buff, sequence);
+                var change = new EnemyChange { Kind = EnemyChangeKind.Apply, Key = key, SourceEnemy = sourceEnemy,
+                    AppliedBy = TogetherManager.currentUser.steamUser.m_SteamID,
+                    Source = UseState.Info.KeyData, Amount = buff.StackInfo.Last().RemainTime,
+                    Attack = UseState.GetStat.atk, Healing = UseState.GetStat.reg, Defense = buff.PlusStat.def };
+                var caster = HostCallbacks.TransferredCaster;
+                if (caster != null && caster.Key == key)
+                {
+                    change.Source = caster.Source;
+                    change.Attack = caster.Attack;
+                    change.Healing = caster.Healing;
+                    change.Remote = true;
+                }
+                if (session.Buffs.TrackLocal(buff, change)) session.Report(__instance, change);
             }
+        }
+
+        // Natural expiry belongs to the local timeline. A callback can still dispel a
+        // different buff. Keep the actual object here, and restore it on exceptions.
+        [HarmonyPatch]
+        private static class Expiry
+        {
+            internal static Buff Current;
+            private static IEnumerable<MethodBase> TargetMethods()
+            {
+                yield return AccessTools.Method(typeof(Buff), "TurnUpdate");
+                yield return AccessTools.Method(typeof(Common_Buff_Rest), "TurnUpdate");
+                yield return AccessTools.Method(typeof(B_BlackJack_BlockDamage), "TurnEnd");
+            }
+            private static void Prefix(Buff __instance, out Buff __state) { __state = Current; Current = __instance; }
+            private static void Finalizer(Buff __state) { Current = __state; }
         }
 
         [HarmonyPatch(typeof(Buff), "StackRemove")]
         private static class StackRemoved
         {
-            private static void Prefix(Buff __instance, out int __state) =>
-                __state = Shared(__instance) && __instance.Usestate_F?.Info.Ally == true ? __instance.StackNum : 0;
-            private static void Postfix(Buff __instance, int __state)
+            private static void Prefix(Buff __instance, int __0)
             {
-                int removed = __state - __instance.StackNum;
-                if (removed > 0 && Shared(__instance))
-                    ReportRemoval(__instance, EnemyChangeKind.RemoveStacks, removed);
+                if (__0 > 0) ReportRemoval(__instance, __instance.StackInfo.Take(__0), EnemyChangeKind.RemoveStacks);
             }
         }
 
@@ -49,29 +89,63 @@ namespace MultiplayerDeck
         {
             private static void Prefix(Buff __instance)
             {
-                if (Shared(__instance) && !__instance.DestroyBuff && __instance.StackNum > 0 && !__instance.BChar.IsDead)
-                    ReportRemoval(__instance, EnemyChangeKind.Remove, 0);
+                if (!__instance.DestroyBuff) ReportRemoval(__instance, __instance.StackInfo, EnemyChangeKind.Remove);
             }
         }
 
-        private static void ReportRemoval(Buff buff, EnemyChangeKind kind, int amount)
+        private static void ReportRemoval(Buff buff, IEnumerable<StackBuff> selected, EnemyChangeKind kind)
         {
+            if (Expiry.Current == buff || !Shared(buff) || buff.BChar.IsDead || buff.BChar.HP <= 0) return;
             var session = EnemyCombatSession.Current;
-            session.Report(buff.BChar, new EnemyChange { Kind = kind, Key = buff.BuffData.Key,
-                Instance = session.Buffs.KnownId(buff), Amount = amount });
+            if (session.ApplyingBuff) return;
+            if (buff.StackNum == 0) return;
+            string[] ids = kind == EnemyChangeKind.Remove ? session.Buffs.DispelledLayers(buff) : session.Buffs.LayerIds(selected);
+            if (ids.Length > 0) session.Report(buff.BChar, new EnemyChange { Kind = kind, Key = buff.BuffData.Key, Removed = ids });
         }
 
         [HarmonyPatch]
         private static class HostCallbacks
         {
+            internal static EnemyChange TransferredCaster;
             private static IEnumerable<MethodBase> TargetMethods()
             {
-                yield return AccessTools.Method(typeof(Buff), "TurnUpdate");
                 yield return AccessTools.Method(typeof(B_Queen_1_T), "Dead");
                 yield return AccessTools.Method(typeof(B_Queen_1_T), "DestroyByTurn");
+                yield return AccessTools.Method(typeof(B_ShadowPriest_1_T), "Dead");
+                yield return AccessTools.Method(typeof(B_ShadowPriest_11_T), "Dead");
             }
-            private static bool Prefix(Buff __instance) => !Shared(__instance) ||
-                __instance.Usestate_F?.Info.Ally != true || MultiplayerDeck_Plugin.IsLobbyOwner;
+            private static bool Prefix(Buff __instance, out EnemyChange __state)
+            {
+                __state = TransferredCaster;
+                if (!Shared(__instance) || __instance.Usestate_F?.Info.Ally != true) return true;
+                if (!MultiplayerDeck_Plugin.IsLobbyOwner) return false;
+                if ((__instance is B_ShadowPriest_1_T || __instance is B_ShadowPriest_11_T) && __instance.StackNum > 0)
+                    TransferredCaster = EnemyCombatSession.Current.Buffs.RemoteLayer(__instance.StackInfo.Last());
+                return true;
+            }
+            private static void Finalizer(EnemyChange __state) { TransferredCaster = __state; }
+        }
+
+        [HarmonyPatch(typeof(B_SilverStein_13_T), "DeadAfter")]
+        private static class TargetMarkDeath
+        {
+            private static bool Prefix(Buff __instance)
+            {
+                var session = EnemyCombatSession.Current;
+                if (session == null || !(__instance.BChar is BattleEnemy)) return true;
+                return MultiplayerDeck_Plugin.IsLobbyOwner && session.OnTargetMarkDeath(__instance);
+            }
+        }
+
+        [HarmonyPatch(typeof(Buff), "Tick")]
+        private static class DamageOverTime
+        {
+            private static bool Prefix(Buff __instance, ref int __result)
+            {
+                if (!Shared(__instance) || (__instance.Usestate_F?.Info.Ally != true && !VanillaEnemyBuffs.EnemyCasts.Contains(__instance.BuffData.Key))) return true;
+                if (SharedPoisonTiming.SuppressSharedTicks) { __result = 0; return false; }
+                return !EnemyCombatSession.Current.Buffs.TryTick(__instance, out __result);
+            }
         }
 
         [HarmonyPatch(typeof(B_Queen_1_T), "BuffStat")]
@@ -104,7 +178,7 @@ namespace MultiplayerDeck
                 if (!(__instance is BattleEnemy) || !MultiplayerDeck_Plugin.IsMultiplayer || MultiplayerDeck_Plugin.IsLobbyOwner ||
                     !__instance.BuffFind(ModItemKeys.Buff_B_MultiplayerDeck_LifeLink, false)) return;
                 var session = EnemyCombatSession.Current;
-                if (session == null || session.Applying || __instance.IsDead) return;
+                if (session == null || session.Applying || session.InitializingHealth || __instance.IsDead) return;
                 int previous = __instance.HP;
                 int next = Math.Max(0, Math.Min(__instance.GetStat.maxhp, __0));
                 if (previous == next) return;

@@ -44,7 +44,7 @@ namespace MultiplayerDeck
             {
                 return;
             }
-            if (!battleStartDeckManager.localDeck)
+            if (battleStartDeckManager.Active && battleStartDeckManager.deckReceived)
             {
                 SendDeckStateWhenChanged();
                 SendDeckMutationReportWhenChanged();
@@ -98,6 +98,7 @@ namespace MultiplayerDeck
             targetDeck.Clear();
             targetDeck.AddRange(newDeck);
             UpdateDeckHashes();
+            deckSyncing = false;
         }
 
         public void RequestDraw(int count)
@@ -108,6 +109,47 @@ namespace MultiplayerDeck
             }
 
             MessageDispatcher.Send(new RequestDrawMessage { Count = count });
+        }
+
+        internal static Skill FindTargetMarkCard()
+        {
+            var team = BattleSystem.instance.AllyTeam;
+            return team.Skills_UsedDeck.Concat(team.Skills_Deck)
+                .FirstOrDefault(s => GetSkillKey(s) == GDEItemKeys.Skill_S_SilverStein_13);
+        }
+
+        internal TargetMarkDraw TakeTargetMarkCard(ulong recipient, int ticket)
+        {
+            var card = FindTargetMarkCard();
+            if (card == null) return null;
+            var dto = SkillSerializer.SkillToDTO(card);
+            if (dto == null) return null;
+            var team = BattleSystem.instance.AllyTeam;
+            bool used = team.Skills_UsedDeck.Contains(card);
+            var pile = used ? team.Skills_UsedDeck : team.Skills_Deck;
+            pile.Remove(card);
+            if (used) lastUsedHash = SkillListHash(pile);
+            else lastDeckHash = SkillListHash(pile);
+            deckStateVersion++;
+            PublishPile(used, pile);
+            return new TargetMarkDraw { Recipient = recipient, Ticket = ticket, Card = dto,
+                FromDiscard = used, PileVersion = deckStateVersion };
+        }
+
+        internal void ReceiveTargetMarkCard(TargetMarkDraw draw, bool mine)
+        {
+            var team = BattleSystem.instance.AllyTeam;
+            var card = mine ? SkillSerializer.CreateSkillFromDTO(draw.Card) : null;
+            // The pile snapshot can arrive before or after this ordered reward.
+            // Only remove the reserved card locally if the snapshot hasn't done it.
+            if (draw.PileVersion > (draw.FromDiscard ? lastAppliedUsedDeckVersion : lastAppliedDeckVersion))
+            {
+                var pile = draw.FromDiscard ? team.Skills_UsedDeck : team.Skills_Deck;
+                RemoveSkillFromList(pile, draw.Card);
+                if (draw.FromDiscard) lastUsedHash = SkillListHash(pile);
+                else lastDeckHash = SkillListHash(pile);
+            }
+            if (card != null) BattleSystem.instance.StartCoroutine(AddDrawnSkills(new List<Skill> { card }));
         }
 
         public void ReceiveDrawRequest(RemotePlayer player, int count)
@@ -447,31 +489,6 @@ namespace MultiplayerDeck
             }
 
             return others[UnityEngine.Random.Range(0, others.Count)].steamUser.m_SteamID;
-        }
-
-        public void SendRequestForBattleStartDeck()
-        {
-            battleStartDeckManager.SendRequestForBattleStartDeck();
-        }
-
-        public void SendPersonalDeck()
-        {
-            battleStartDeckManager.SendPersonalDeck();
-        }
-
-        public void ReceiveDeckContribution(RemotePlayer player, List<SkillNetworkDTO> deck)
-        {
-            battleStartDeckManager.ReceiveDeckContribution(player, deck);
-        }
-
-        public void SendCombinedDeck()
-        {
-            battleStartDeckManager.SendCombinedDeck();
-        }
-
-        public void ReceiveCombinedDeck(RemotePlayer player, List<Skill> deck)
-        {
-           battleStartDeckManager.ReceiveCombinedDeck(player, deck);
         }
     }
 }

@@ -25,28 +25,13 @@ namespace MultiplayerDeck
                 __result = WaitForCombinedDeckReceived(__result);
                 IEnumerator WaitForCombinedDeckReceived(IEnumerator origin)
                 {
+                    MultiplayerDeckMainUI.PreparePracticeMist();
                     BattleSyncManager.Instance.Initialize();
-                    if (IsLobbyOwner)
+                    var opening = BattleSyncManager.Instance.battleStartDeckManager;
+                    while (opening.Waiting)
                     {
-                        Debug.Log("[DeckSync] Host Start Waiting For Combined Deck Received.");
-                        BattleSyncManager.Instance.SendRequestForBattleStartDeck();
-                    }
-                    else
-                    {
-                        Debug.Log("[DeckSync] Client Start Waiting For Combined Deck Received.");
-                    }
-                    int waitFrame = 0;
-                    while (!BattleSyncManager.Instance.battleStartDeckManager.deckReceived)
-                    {
-                        waitFrame++;
-                        if (waitFrame >= timeoutMaxFrame)
-                        {
-                            Debug.LogError("[DeckSync] Timed out waiting for battle start deck. Continuing with local deck.");
-                            BattleSyncManager.Instance.battleStartDeckManager.localDeck = true;
-                            BattleSyncManager.Instance.battleStartDeckManager.deckReceived = true;
-                            break;
-                        }
-                        yield return new WaitForFixedUpdate();
+                        opening.Poll();
+                        yield return null;
                     }
                     yield return origin;
                 }
@@ -65,7 +50,6 @@ namespace MultiplayerDeck
                     return true;
                 }
 
-                __instance.ActWindow.On = false;
                 VoteManager.Instance.Vote(VoteManager.VoteTheme.TurnEnd);
                 return false;
             }
@@ -82,11 +66,34 @@ namespace MultiplayerDeck
                 __result = ForceTurnEndIEnumerator(__result);
                 IEnumerator ForceTurnEndIEnumerator(IEnumerator origin)
                 {
-                    __instance.ActWindow.On = false;
+
                     VoteManager.Instance.Vote(VoteManager.VoteTheme.TurnEnd);
                     yield break;
                 }
             }
+        }
+
+        [HarmonyPatch(typeof(BattleActWindow), "set_On")]
+        private static class VotedHandLock
+        {
+            private static void Prefix(ref bool __0)
+            {
+                if (__0 && HandLocked) __0 = false;
+            }
+        }
+
+        private static bool HandLocked => IsMultiplayer && VoteManager.Instance.HasLocalPlayerVotedYes(VoteManager.VoteTheme.TurnEnd);
+
+        [HarmonyPatch]
+        private static class VotedHandInput
+        {
+            private static System.Collections.Generic.IEnumerable<System.Reflection.MethodBase> TargetMethods()
+            {
+                yield return AccessTools.Method(typeof(SkillButton), "Click");
+                yield return AccessTools.Method(typeof(SkillButton), "ClickWaste");
+                yield return AccessTools.Method(typeof(BattleActWindow), "KeySkillUse");
+            }
+            private static bool Prefix() => !HandLocked;
         }
 
         [HarmonyPatch(typeof(SkillButton), "_Waste")]

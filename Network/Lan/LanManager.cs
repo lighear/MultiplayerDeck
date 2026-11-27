@@ -189,16 +189,6 @@ namespace MultiplayerDeck.Network
         public void Pump()
         {
             PollDiscovery();
-            if (Connecting && Time.unscaledTime > joinDeadline)
-            {
-                Disconnect();
-                Status = "连接超时，请核对房主地址、端口和防火墙。";
-            }
-            if (Connecting && Time.unscaledTime >= retryAt)
-            {
-                retryAt = Time.unscaledTime + 1f;
-                SendConnectRequest();
-            }
             for (int i = 0; i < 128 && _running && _udpClient.Available > 0; i++)
             {
                 try
@@ -259,6 +249,16 @@ namespace MultiplayerDeck.Network
                         Debug.LogError("[LanManager] Receive error: " + ex.Message);
                     }
                 }
+            }
+            if (Connecting && Time.unscaledTime > joinDeadline)
+            {
+                Disconnect();
+                Status = "连接超时，请核对房主地址、端口和防火墙。";
+            }
+            if (Connecting && Time.unscaledTime >= retryAt)
+            {
+                retryAt = Time.unscaledTime + 1f;
+                SendConnectRequest();
             }
         }
 

@@ -19,7 +19,6 @@ namespace MultiplayerDeck
             this.harmony.UnpatchSelf();
         }
 
-        private static readonly int timeoutMaxFrame = 1800;
         public static bool IsMultiplayer => TogetherManager.ActiveLobby != null;
         public static bool IsLobbyOwner
         {

@@ -1,46 +1,37 @@
 using System.Collections.Generic;
 using System.IO;
-using UnityEngine;
 
 namespace MultiplayerDeck.Network.Messages
 {
-    /// <summary>
-    /// 战斗开始时的牌组同步消息。
-    /// 客户端发送时 IsDto=false，携带 SkillList；房主发送合并后的牌组时 IsDto=true，携带 SkillDTOList。
-    /// </summary>
+    public enum OpeningDeckPhase : byte { Contribution, Prepare, Prepared, Release }
+
     public class BattleStartDeckMessage : NetworkMessage
     {
-        public bool IsDto;
-        public List<Skill> Deck;
+        public string Battle, Client;
+        public OpeningDeckPhase Phase;
+        public BloodMistMessage Mist;
         public List<SkillNetworkDTO> DeckDto;
 
-        public override void Serialize(BinaryWriter bw)
+        public override void Serialize(BinaryWriter writer)
         {
-            bw.Write(IsDto);
-            if (IsDto)
-                SkillSerializer.SkillDTOListSerialize(bw, DeckDto ?? new List<SkillNetworkDTO>());
-            else
-                SkillSerializer.SkillListSerialize(bw, Deck ?? new List<Skill>());
+            writer.Write(Battle);
+            writer.Write(Client);
+            writer.Write((byte)Phase);
+            if (Phase == OpeningDeckPhase.Prepare) Mist.Serialize(writer);
+            if (Phase == OpeningDeckPhase.Prepare || Phase == OpeningDeckPhase.Contribution)
+                SkillSerializer.SkillDTOListSerialize(writer, DeckDto);
         }
 
-        public override void Deserialize(BinaryReader br)
+        public override void Deserialize(BinaryReader reader)
         {
-            IsDto = br.ReadBoolean();
-            DeckDto = SkillSerializer.SkillDTOListDeserialize(br);
+            Battle = reader.ReadString();
+            Client = reader.ReadString();
+            Phase = (OpeningDeckPhase)reader.ReadByte();
+            if (Phase == OpeningDeckPhase.Prepare) { Mist = new BloodMistMessage(); Mist.Deserialize(reader); }
+            if (Phase == OpeningDeckPhase.Prepare || Phase == OpeningDeckPhase.Contribution)
+                DeckDto = SkillSerializer.SkillDTOListDeserialize(reader);
         }
 
-        public override void Handle(RemotePlayer sender)
-        {
-            Debug.Log("[DeckSync] Received BattleStartDeck. IsOwner=" + NetworkHelper.IsLobbyOwner());
-            if (NetworkHelper.IsLobbyOwner())
-            {
-                if (!IsDto) BattleSyncManager.Instance.ReceiveDeckContribution(sender, DeckDto);
-            }
-            else
-            {
-                if (IsDto && sender != null && sender.IsUser(TogetherManager.ActiveLobby.ownerID))
-                    BattleSyncManager.Instance.ReceiveCombinedDeck(sender, DeckDto?.ConvertAll(SkillSerializer.CreateSkillFromDTO).FindAll(card => card != null));
-            }
-        }
+        public override void Handle(RemotePlayer sender) => BattleSyncManager.Instance.battleStartDeckManager.Receive(sender, this);
     }
 }

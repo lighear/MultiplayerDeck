@@ -72,33 +72,9 @@ namespace MultiplayerDeck
                 }
             }
 
-            CSteamID sid = new CSteamID(SteamId);
-            string name = SteamFriends.GetFriendPersonaName(sid);
-
-            if (string.IsNullOrEmpty(name) || name == "Unknown")
-            {
-                CSteamID myId = SteamUser.GetSteamID();
-                name = SteamFriends.GetFriendPersonaName(myId);
-                if (string.IsNullOrEmpty(name)) name = "Player";
-                name += "（测试）";
-
-                int myAvatar = SteamFriends.GetLargeFriendAvatar(myId);
-                if (myAvatar != -1)
-                {
-                    _avatarHandle = myAvatar;
-                    LoadAvatarTexture();
-                }
-            }
-            else
-            {
-                _avatarHandle = SteamFriends.GetLargeFriendAvatar(sid);
-                if (_avatarHandle != -1)
-                {
-                    LoadAvatarTexture();
-                }
-            }
-
-            _nameText.text = name;
+            var member = TogetherManager.players.Find(p => p.steamUser.m_SteamID == SteamId);
+            _nameText.text = member?.userName ?? "玩家";
+            _avatarRenderer.enabled = CanUseSteamAvatar;
             AdjustNameTextSize();
             LayoutAvatarAndName();
         }
@@ -131,14 +107,17 @@ namespace MultiplayerDeck
             _nameText.alignment = TextAlignment.Left;
 
             float nameWidth = _nameText.text.Length * _nameText.characterSize * _nameText.fontSize * 0.05f;
-            float totalWidth = AvatarSize + AvatarNameGap + nameWidth;
+            float avatarWidth = _avatarRenderer.enabled ? AvatarSize + AvatarNameGap : 0f;
+            float totalWidth = avatarWidth + nameWidth;
             float halfWidth = totalWidth * 0.5f;
 
             _avatarRenderer.transform.localPosition = new Vector3(-halfWidth, 0f, 0f);
 
-            float nameOffsetX = -halfWidth + AvatarSize + AvatarNameGap;
+            float nameOffsetX = -halfWidth + avatarWidth;
             _nameText.transform.localPosition = new Vector3(nameOffsetX, 0f, 0f);
         }
+
+        private static bool CanUseSteamAvatar => TogetherManager.currentLobby != null && SteamManager.Initialized;
 
         private void LateUpdate()
         {
@@ -148,7 +127,7 @@ namespace MultiplayerDeck
                 transform.Rotate(0f, 180f, 0f);
             }
 
-            if (!_avatarLoaded && _avatarHandle == -1)
+            if (_avatarRenderer != null && CanUseSteamAvatar && !_avatarLoaded && _avatarHandle == -1)
             {
                 int currentHandle = SteamFriends.GetLargeFriendAvatar(new CSteamID(SteamId));
                 if (currentHandle != -1)

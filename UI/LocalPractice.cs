@@ -13,7 +13,7 @@ namespace MultiplayerDeck
         private IEnumerator StartPracticeWhenReady()
         {
             while (TogetherManager.players.Count < 2 || SaveManager.NowData == null) yield return null;
-            yield return new WaitForSecondsRealtime(3f);
+            yield return new WaitForSecondsRealtime(verifySession && !MultiplayerDeck_Plugin.IsLobbyOwner ? 48f : 3f);
             BeginPractice();
         }
 
@@ -24,6 +24,7 @@ namespace MultiplayerDeck
             windowShow = false;
             PlayData.init();
             SceneManager.LoadScene("Battle");
+            if (verifySession) StartCoroutine(CheckPracticeSession());
             if (verifyBuffs) StartCoroutine(CheckPracticeSync());
         }
 
@@ -60,15 +61,25 @@ namespace MultiplayerDeck
                 for (int turn = 0; turn < turns && turn < 10 && buff.StackNum > 0; turn++) buff.TurnUpdate();
                 Debug.Log("[Practice] After expiry: stacks=" + buff.StackNum + ", cards=" + CountConstrict(battle) + ", original=" + before);
             }
-            while (enemy.BuffFind(key, false) || CountConstrict(battle) == before)
+            while (CountConstrict(battle) == before)
             {
                 if (Time.realtimeSinceStartup > limit) { Debug.LogError("[Practice] Expiry or deck sync timed out"); yield break; }
                 yield return null;
+            }
+            if (!MultiplayerDeck_Plugin.IsLobbyOwner)
+            {
+                yield return new WaitForSecondsRealtime(1f);
+                if (!enemy.BuffFind(key, false)) { Debug.LogError("[Practice] Peer lost Disarm on host expiry"); yield break; }
+                Debug.Log("[Practice] PASS independent expiry");
+                int remaining = buff.StackInfo[0].RemainTime;
+                for (int i = 0; i < remaining; i++) buff.TurnUpdate();
             }
             yield return new WaitForSecondsRealtime(1f);
             if (CountConstrict(battle) == before + 1) Debug.Log("[Practice] PASS Disarm expiry added exactly one Constrict");
             else { Debug.LogError("[Practice] Unexpected Constrict count " + CountConstrict(battle)); yield break; }
             yield return VerifyStackAndHealth(enemy, source);
+            yield return VerifyDispel(enemy);
+            yield return VerifyContagion(enemy, source);
         }
 
         private IEnumerator VerifyStackAndHealth(BattleChar enemy, BattleChar source)
@@ -106,6 +117,84 @@ namespace MultiplayerDeck
             else Debug.Log("[Practice] PASS nonlethal hit left one HP with no shared guard");
             yield return new WaitForSecondsRealtime(2f);
             if (host) enemy.HP = initialHp;
+        }
+
+        private IEnumerator VerifyDispel(BattleChar enemy)
+        {
+            bool host = MultiplayerDeck_Plugin.IsLobbyOwner;
+            string key = GDEItemKeys.Buff_B_Joey_T_2;
+            // Both AI simulations attempt the same cast. Only the host decides the result.
+            enemy.BuffAdd(key, enemy, false, 999, false, 1, true);
+            if (host) enemy.BuffAdd(key, enemy, false, 999, false, 4, true);
+            yield return new WaitForSecondsRealtime(2);
+            var poison = enemy.BuffReturn(key, false);
+            if (poison?.StackNum != 2) { Debug.LogError("[Practice] Enemy cast duplicated or missing"); yield break; }
+            if (host) poison.TurnUpdate();
+            yield return new WaitForSecondsRealtime(1);
+            if (poison.StackNum != (host ? 1 : 2)) { Debug.LogError("[Practice] Enemy buff timers coupled"); yield break; }
+            if (host) enemy.BuffRemove(key, true);
+            yield return new WaitForSecondsRealtime(2);
+            if (enemy.BuffFind(key, false)) Debug.LogError("[Practice] Dispel missed a divergent layer");
+            else Debug.Log("[Practice] PASS enemy cast, divergent timers and full dispel");
+        }
+
+        private IEnumerator VerifyContagion(BattleChar enemy, BattleChar source)
+        {
+            var battle = BattleSystem.instance;
+            bool host = MultiplayerDeck_Plugin.IsLobbyOwner;
+            string key = GDEItemKeys.Buff_B_ShadowPriest_1_T;
+            int missing = 3 - battle.EnemyTeam.AliveChars.Count;
+            for (int i = 0; i < missing; i++)
+                yield return battle.NewEnemy(enemy.Info.KeyData, enemy.transform.position + Vector3.right * (i + 1));
+            // Leave time for both clients' native spawn coroutines to finish.
+            yield return new WaitForSecondsRealtime(2);
+            string mark = GDEItemKeys.Buff_B_SilverStein_13_T;
+            string skillKey = GDEItemKeys.Skill_S_SilverStein_13;
+            var team = battle.AllyTeam;
+            int handBefore = team.Skills.Count(s => BattleSyncManager.GetSkillKey(s) == skillKey);
+            if (host)
+            {
+                team.Skills_UsedDeck.Add(Skill.TempSkill(skillKey, source, team));
+                enemy.BuffAdd(mark, source, false, 999, false, 4, true);
+            }
+            while (!enemy.BuffFind(mark, false)) yield return null;
+            if (!host)
+            {
+                // Refresh the host's mark before the host strikes the killing blow.
+                enemy.BuffAdd(mark, source, false, 999, false, 4, true);
+                source.BuffAdd(key, source, false, 999, false, 4, true);
+                enemy.BuffAdd(key, source, false, 999, false, 4, true);
+                enemy.BuffAdd(key, source, false, 999, false, 4, true);
+            }
+            float limit = Time.realtimeSinceStartup + 24;
+            while ((enemy.BuffReturn(key, false)?.StackNum ?? 0) != 2)
+            {
+                if (Time.realtimeSinceStartup >= limit) { Debug.LogError("[Practice] Missing two infection stacks"); yield break; }
+                yield return null;
+            }
+            if (host)
+            {
+                if (source.BuffFind(key, false)) { Debug.LogError("[Practice] Ally buff crossed network"); yield break; }
+                yield return new WaitForSecondsRealtime(1);
+                enemy.HP = 0;
+            }
+            yield return new WaitForSecondsRealtime(4);
+            var alive = battle.EnemyTeam.AliveChars;
+            string targets = string.Join(", ", alive.Select(c =>
+            {
+                EnemyRoster.For(battle).TryIdentify(c, out string id);
+                return id + "=" + (c.BuffReturn(key, false)?.StackNum ?? 0);
+            }));
+            if (!enemy.IsDead || alive.Sum(c => c.BuffReturn(key, false)?.StackNum ?? 0) != 2)
+                Debug.LogError("[Practice] Incorrect infection transfer " + targets);
+            else Debug.Log("[Practice] PASS infection transfer " + targets);
+            float drawDeadline = Time.realtimeSinceStartup + 12;
+            while (!host && team.Skills.Count(s => BattleSyncManager.GetSkillKey(s) == skillKey) == handBefore &&
+                Time.realtimeSinceStartup < drawDeadline) yield return null;
+            int gained = team.Skills.Count(s => BattleSyncManager.GetSkillKey(s) == skillKey) - handBefore;
+            if (gained != (host ? 0 : 1) || team.Skills_UsedDeck.Any(s => BattleSyncManager.GetSkillKey(s) == skillKey))
+                Debug.LogError("[Practice] Incorrect target mark draw: gained=" + gained);
+            else Debug.Log("[Practice] PASS target mark draw: gained=" + gained);
         }
 
         private static int CountConstrict(BattleSystem battle) =>

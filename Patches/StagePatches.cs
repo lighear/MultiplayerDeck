@@ -20,7 +20,7 @@ namespace MultiplayerDeck
                 {
                     return;
                 }
-                MessageDispatcher.Send(new BattleStartMessage { QueueData = QueueData.Key, NormalBattle = NomalBattle, Cursed = curse, RewardKey = RewardKey, Preset = Preset, NoGameover = NoGameOver });
+                FieldBattleLaunch.Announce(new BattleStartMessage { Map = MapKey, Mist = IsLobbyOwner ? BloodMistMessage.Capture() : null, QueueData = QueueData.Key, NormalBattle = NomalBattle, Cursed = curse, RewardKey = RewardKey, Preset = Preset, NoGameover = NoGameOver });
             }
         }
 
@@ -55,20 +55,21 @@ namespace MultiplayerDeck
         [HarmonyPatch]
         public static class ActivateNextStageVotePatch
         {
-            [HarmonyPatch(typeof(CharSelectMainUIV2), "Apply")]
+            [HarmonyPatch(typeof(CharSelectMainUIV2), "Co_Apply")]
             [HarmonyPostfix]
-            public static void CharSelectionApply()
+            public static void CharSelectionApply(ref IEnumerator __result)
             {
-                if (!IsMultiplayer)
-                {
-                    return;
-                }
-                if (!VoteManager.Instance.HasActiveVote(VoteManager.VoteTheme.FirstStage))
-                {
-                    VoteManager.Instance.StartVote(VoteManager.VoteTheme.FirstStage);
-                }
+                if (IsMultiplayer) __result = AfterSelection(__result);
             }
 
+            private static IEnumerator AfterSelection(IEnumerator selection)
+            {
+                while (selection.MoveNext()) yield return selection.Current;
+                if (IsMultiplayer && PlayData.TSavedata?.Party?.Count > 0 &&
+                    PlayData.TSavedata.StageNum == 0 && !PlayData.TSavedata.GameStarted &&
+                    !VoteManager.Instance.HasActiveVote(VoteManager.VoteTheme.FirstStage))
+                    VoteManager.Instance.StartVote(VoteManager.VoteTheme.FirstStage);
+            }
 
             [HarmonyPatch(typeof(FieldSystem), "BattleEnd")]
             [HarmonyPostfix]
@@ -170,20 +171,18 @@ namespace MultiplayerDeck
                 {
                     return true;
                 }
-                if (PlayData.TSavedata != null && PlayData.TSavedata.IsLoaded)
-                {
-                    return true;
-                }
+                return !StageMapTransfer.TryLoad(ref __result);
+            }
 
-                if (StageMapSerializer.mapPacket != null)
-                {
-                    var packet = StageMapSerializer.mapPacket;
-                    StageMapSerializer.mapPacket = null;
-                    __result = StageMapSerializer.LoadRemoteMap(packet);
-                    return false;
-                }
-                Debug.LogError("[MultiplayerDeck] StageMapSyncHelper.mapPacket is null. Map Not Synchronized");
-                return true;
+            [HarmonyPatch(typeof(FieldSystem), "StageStart")]
+            [HarmonyPrefix]
+            public static void UseRoomStage(ref string __0)
+            {
+                if (!IsMultiplayer || IsLobbyOwner) return;
+                var incoming = StageMapTransfer.Incoming;
+                if (incoming == null) return;
+                __0 = incoming.StageKey;
+                PlayData.TSavedata.StageNum = incoming.StageNum;
             }
 
             [HarmonyPatch(typeof(FieldSystem), "StageStart")]
@@ -194,21 +193,18 @@ namespace MultiplayerDeck
                 {
                     return;
                 }
-                if (PlayData.TSavedata != null && PlayData.TSavedata.IsLoaded)
+                if (PlayData.TSavedata?.IsLoaded == true && StageMapTransfer.Incoming == null)
                 {
                     return;
                 }
 
                 if (IsLobbyOwner)
                 {
-                    StageMapSerializer.NetStageMapPacket packet = StageMapSerializer.CreateMapPacket();
-                    byte[] xmlPayload = StageMapSerializer.SerializeMapPayload(packet);
-                    Debug.Log("[MultiplayerDeck] Map Packet Size: " + xmlPayload.Length);
-                    MessageDispatcher.Send(new StageMapMessage { Payload = xmlPayload });
+                    StageMapTransfer.Publish();
                 }
                 else
                 {
-                    MessageDispatcher.Send(new NextStageCompleteMessage());
+                    StageMapTransfer.ClientStageStarted();
                 }
 
                 MultiLucySkelController.InitializeRemotePlayers();

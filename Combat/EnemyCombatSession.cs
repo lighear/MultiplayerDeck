@@ -18,10 +18,16 @@ namespace MultiplayerDeck
         private readonly EnemyRoster roster;
         private readonly Queue<EnemyChange> pending = new Queue<EnemyChange>();
         private readonly Dictionary<(ulong,string), int> accepted = new Dictionary<(ulong,string), int>();
-        private readonly Dictionary<(ulong,string,int), int> predictedInstances = new Dictionary<(ulong,string,int), int>();
+        private readonly List<EnemyBuffEvent> buffEvents = new List<EnemyBuffEvent>();
+        private readonly HashSet<Buff> resolvedMarks = new HashSet<Buff>();
+        private readonly Dictionary<int,ulong> markClaims = new Dictionary<int,ulong>();
+        private readonly Dictionary<string,int> clientCursors = new Dictionary<string,int>();
+        private int buffCursor;
+        internal bool ApplyingBuff { get; private set; }
         private string authority = "";
         private int acknowledged, revision;
         private float pollAt;
+        internal bool InitializingHealth { get; set; }
         internal readonly EnemyBuffReplica Buffs = new EnemyBuffReplica();
         internal bool Applying { get; private set; }
 
@@ -48,8 +54,18 @@ namespace MultiplayerDeck
 
         internal int Report(BattleChar enemy, EnemyChange change)
         {
-            if (Applying || lobby.IsOwner() || enemy == null || !roster.TryIdentify(enemy, out var id)) return 0;
+            if ((change.Kind == EnemyChangeKind.Health ? Applying : ApplyingBuff) || enemy == null) return 0;
+            if (!roster.TryIdentify(enemy, out var id))
+            {
+                roster.Observe(battle);
+                if (!roster.TryIdentify(enemy, out id)) return 0;
+            }
             change.Enemy = id;
+            if (lobby.IsOwner())
+            {
+                if (change.Kind != EnemyChangeKind.Health) Remember(nonce, change);
+                return 0;
+            }
             pending.Enqueue(change);
             if (pending.Count == 1) pollAt = 0;
             return acknowledged + pending.Count;
@@ -62,7 +78,7 @@ namespace MultiplayerDeck
             pollAt = Time.unscaledTime + 0.45f;
             bool send = pending.Count > 0 && authority.Length > 0;
             MessageDispatcher.Send(new EnemyCombatRequest {
-                Client = nonce, Battle = authority, Queue = battle.MainQueueData.Key,
+                Client = nonce, Battle = authority, Queue = battle.MainQueueData.Key, BuffCursor = buffCursor,
                 Sequence = acknowledged + 1, Change = send ? pending.Peek() : null
             });
         }
@@ -73,20 +89,20 @@ namespace MultiplayerDeck
             if (lastFinished != null && lastFinished != active && request.Battle == lastFinished.nonce && sender != null &&
                 lastFinished.accepted.ContainsKey((sender.steamUser.m_SteamID, request.Client)))
             {
-                lastFinished.SendSnapshot(request.Client, request.Sequence, lastFinished.finalState);
+                lastFinished.SendSnapshot(request.Client, lastFinished.accepted[(sender.steamUser.m_SteamID, request.Client)], lastFinished.finalState, request.BuffCursor);
                 return;
             }
             active?.Answer(sender, request);
         }
 
-        private List<EnemyState> Capture() => roster.Actors.Select(pair => Buffs.Capture(pair.Key, pair.Value)).ToList();
+        private List<EnemyState> Capture() => roster.Actors.Select(pair => new EnemyState { Enemy = pair.Key, Hp = pair.Value == null ? 0 : pair.Value.HP, MaxHp = pair.Value == null ? 0 : pair.Value.GetStat.maxhp }).ToList();
 
         internal void PublishDeath(BattleChar enemy)
         {
             if (!lobby.IsOwner() || !roster.TryIdentify(enemy, out _) || enemy.HP > 0) return;
             var state = Capture();
             if (state.All(s => s.Hp <= 0)) { finalState = state; lastFinished = this; }
-            foreach (var client in accepted) SendSnapshot(client.Key.Item2, client.Value, state);
+            foreach (var client in accepted) SendSnapshot(client.Key.Item2, client.Value, state, clientCursors[client.Key.Item2]);
         }
 
         private void Answer(RemotePlayer sender, EnemyCombatRequest request)
@@ -94,12 +110,22 @@ namespace MultiplayerDeck
             if (!lobby.IsOwner() || sender == null || !Guid.TryParseExact(request.Client, "N", out _) ||
                 request.Queue != battle.MainQueueData?.Key || !TogetherManager.players.Any(p => p.IsUser(sender.steamUser))) return;
             var client = (sender.steamUser.m_SteamID, request.Client);
+            clientCursors[request.Client] = request.Battle == nonce ? request.BuffCursor : 0;
             accepted.TryGetValue(client, out int ack);
             accepted[client] = ack;
             if (request.Battle == nonce && request.Change != null && request.Sequence == ack + 1)
             {
                 var change = request.Change;
-                if (roster.Actors.TryGetValue(change.Enemy, out var actor) && actor != null && !actor.IsDead)
+                if (change.Kind == EnemyChangeKind.ClaimTargetMark)
+                {
+                    if (markClaims.TryGetValue(change.Amount, out var recipient) && recipient == client.Item1)
+                    {
+                        markClaims.Remove(change.Amount);
+                        var draw = BattleSyncManager.Instance.TakeTargetMarkCard(recipient, change.Amount);
+                        if (draw != null) AddMarkEvent(draw);
+                    }
+                }
+                else if (roster.Actors.TryGetValue(change.Enemy, out var actor) && actor != null && !actor.IsDead)
                 {
                     if (change.Kind == EnemyChangeKind.Health)
                     {
@@ -108,27 +134,73 @@ namespace MultiplayerDeck
                         try { actor.HP = (int)Math.Min(actor.GetStat.maxhp, Math.Max(change.Nonlethal ? 1L : 0L, hp)); }
                         finally { Applying = false; }
                     }
-                    else
+                    else if (EnemyBuffReplica.Supports(change.Key) && string.IsNullOrEmpty(change.SourceEnemy))
                     {
-                        if (change.Instance < 0) predictedInstances.TryGetValue((client.Item1, client.Item2, -change.Instance), out change.Instance);
-                        Buffs.ApplyCommand(actor, change);
-                        if (change.Kind == EnemyChangeKind.Apply && EnemyBuffReplica.Supports(change.Key))
-                        {
-                            var buff = actor.BuffReturn(change.Key, false);
-                            if (buff != null) predictedInstances[(client.Item1,client.Item2,request.Sequence)] = Buffs.AssignId(buff);
-                        }
+                        change.AppliedBy = client.Item1;
+                        ApplyBuff(actor, change);
+                        Remember(request.Client, change);
                     }
                 }
                 accepted[client] = ++ack;
             }
-            SendSnapshot(request.Client, ack, Capture());
+            SendSnapshot(request.Client, ack, Capture(), request.Battle == nonce ? request.BuffCursor : 0);
         }
 
-        private void SendSnapshot(string client, int ack, List<EnemyState> state)
+        // True lets vanilla resolve a locally owned mark. Remote marks get a ticket
+        // so the caster's draw restrictions run before the host removes the shared card.
+        internal bool OnTargetMarkDeath(Buff buff)
+        {
+            if (!resolvedMarks.Add(buff)) return false;
+            ulong player = Buffs.LastApplier(buff);
+            if (player == 0 || player == lobby.ownerID.m_SteamID) return true;
+            if (BattleSyncManager.FindTargetMarkCard() == null) return false;
+            int ticket = buffEvents.Count + 1;
+            markClaims.Add(ticket, player);
+            AddMarkEvent(new TargetMarkDraw { Recipient = player, Ticket = ticket });
+            return false;
+        }
+
+        private void AddMarkEvent(TargetMarkDraw draw) =>
+            buffEvents.Add(new EnemyBuffEvent { Number = buffEvents.Count + 1, MarkDraw = draw });
+
+        private void ReceiveMarkEvent(TargetMarkDraw draw)
+        {
+            bool mine = TogetherManager.currentUser.steamUser.m_SteamID == draw.Recipient;
+            if (draw.Card != null)
+            {
+                BattleSyncManager.Instance.ReceiveTargetMarkCard(draw, mine);
+            }
+            else if (mine)
+            {
+                if (battle.AllyTeam.CantDraw)
+                {
+                    // Let the native cannot-draw callbacks run on the caster's team.
+                    var card = BattleSyncManager.FindTargetMarkCard();
+                    if (card != null) battle.AllyTeam.ForceDrawF(card);
+                    return;
+                }
+                pending.Enqueue(new EnemyChange { Kind = EnemyChangeKind.ClaimTargetMark, Amount = draw.Ticket });
+                pollAt = 0;
+            }
+        }
+
+        private void Remember(string origin, EnemyChange change)
+        {
+            buffEvents.Add(new EnemyBuffEvent { Number = buffEvents.Count + 1, Origin = origin, Change = change });
+        }
+
+        private void ApplyBuff(BattleChar actor, EnemyChange change)
+        {
+            ApplyingBuff = true;
+            try { Buffs.ApplyCommand(actor, change, roster); }
+            finally { ApplyingBuff = false; }
+        }
+
+        private void SendSnapshot(string client, int ack, List<EnemyState> state, int cursor)
         {
             MessageDispatcher.Send(new EnemyCombatSnapshot {
                 Client = client, Battle = nonce, Revision = ++revision, Accepted = ack,
-                Enemies = state
+                Events = buffEvents.Skip(Math.Max(0, cursor)).Take(16).ToList(), Enemies = state
             });
         }
 
@@ -147,12 +219,29 @@ namespace MultiplayerDeck
             Applying = true;
             try
             {
+                foreach (var item in snapshot.Events)
+                {
+                    if (item.Number <= buffCursor) continue;
+                    if (item.Number != buffCursor + 1) break;
+                    if (item.MarkDraw != null)
+                    {
+                        ReceiveMarkEvent(item.MarkDraw);
+                        buffCursor++;
+                        continue;
+                    }
+                    if (!roster.Actors.TryGetValue(item.Change.Enemy, out var target)) break;
+                    if (target != null && !target.IsDead)
+                    {
+                        if (item.Origin != nonce) ApplyBuff(target, item.Change);
+                        else Buffs.ConfirmLocal(target, item.Change, roster);
+                    }
+                    buffCursor++;
+                }
                 foreach (var state in snapshot.Enemies)
                 {
                     if (!roster.Actors.TryGetValue(state.Enemy, out var enemy) || enemy == null || enemy.IsDead) continue;
+                    EnemyMaximumHealth.Receive(enemy.Info, state.MaxHp);
                     // Keep local predictions until the specific mutation is acknowledged.
-                    if (!pending.Any(c => c.Enemy == state.Enemy && c.Kind != EnemyChangeKind.Health))
-                        Buffs.Reconcile(enemy, state);
                     if (enemy.HP != state.Hp && !pending.Any(c => c.Enemy == state.Enemy && c.Kind == EnemyChangeKind.Health))
                         enemy.HP = state.Hp;
                 }

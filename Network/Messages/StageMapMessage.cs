@@ -7,28 +7,24 @@ namespace MultiplayerDeck.Network.Messages
     /// </summary>
     public class StageMapMessage : NetworkMessage
     {
+        public int Generation;
         public byte[] Payload;
 
         public override void Serialize(BinaryWriter bw)
         {
+            bw.Write(Generation);
             bw.Write(Payload.Length);
             bw.Write(Payload);
         }
 
         public override void Deserialize(BinaryReader br)
         {
+            Generation = br.ReadInt32();
             int len = br.ReadInt32();
+            if (len <= 0 || len != br.BaseStream.Length - br.BaseStream.Position) throw new InvalidDataException("Invalid map length");
             Payload = br.ReadBytes(len);
         }
 
-        public override void Handle(RemotePlayer sender)
-        {
-            UnityEngine.Debug.Log("[MultiplayerDeck] Received StageMap, IsLobbyOwner=" + MultiplayerDeck_Plugin.IsLobbyOwner);
-            if (!MultiplayerDeck_Plugin.IsLobbyOwner)
-            {
-                StageMapSerializer.mapPacket = StageMapSerializer.DeserializeMapPacketFromPayload(Payload);
-                StageSyncManager.Instance.GotoNextStage();
-            }
-        }
+        public override void Handle(RemotePlayer sender) => StageMapTransfer.Receive(sender, this);
     }
 }

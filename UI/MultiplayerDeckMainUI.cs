@@ -20,6 +20,7 @@ namespace MultiplayerDeck
         private Rect windowRect = new Rect(16f, 54f, 430f, 0f);
         private Vector2 lobbyScroll;
         private GUIStyle windowStyle;
+        private GUIStyle entryStyle;
         private GUIStyle boxStyle;
         private GUIStyle subTitleStyle;
         private GUIStyle playerNameStyle;
@@ -39,11 +40,14 @@ namespace MultiplayerDeck
             int index = Array.IndexOf(args, "-deck-playtest");
             if (index < 0 || index + 1 >= args.Length) return;
             playtest = true;
+            verifySession = args.Contains("-deck-verify-session");
             verifyBuffs = args.Contains("-deck-verify");
+            if (verifyBuffs) lanPort = "24668";
             string role = args[index + 1];
             Application.runInBackground = true;
             useLanMode = windowShow = true;
             lanPlayerName = role == "Host" ? "试玩房主" : "试玩队友";
+            if (args.Contains("-deck-verify-courtyard")) { lanPort = "24667"; StartCoroutine(CheckCourtyard()); }
             if (args.Contains("-deck-auto-room")) ConnectLan(role == "Host");
             if (args.Contains("-deck-practice")) StartCoroutine(StartPracticeWhenReady());
         }
@@ -59,6 +63,8 @@ namespace MultiplayerDeck
                 windowShow = !windowShow;
             }
 
+            Network.Messages.BloodMistMessage.Tick();
+            SharedBattleEnding.Tick();
             EnemyCombatSession.Current?.Tick();
             BattleSyncManager.Instance.Tick();
             StageSyncManager.Instance.Tick();
@@ -78,38 +84,83 @@ namespace MultiplayerDeck
             }
         }
 
+        private Rect roomEntry;
+        private float nextLayout;
+
+        // Search the screen edges for space beside the game's active menu controls.
+        private Rect FindEntry(float width, float height)
+        {
+            const float margin = 10f;
+            var occupied = new System.Collections.Generic.List<Rect>();
+            var corners = new Vector3[4];
+            foreach (var control in UnityEngine.UI.Selectable.allSelectables)
+            {
+                var rect = control.transform as RectTransform;
+                var canvas = control.GetComponentInParent<Canvas>();
+                if (rect == null || canvas == null || !canvas.isActiveAndEnabled) continue;
+                var camera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+                rect.GetWorldCorners(corners);
+                Vector2 a = RectTransformUtility.WorldToScreenPoint(camera, corners[0]);
+                Vector2 b = RectTransformUtility.WorldToScreenPoint(camera, corners[2]);
+                occupied.Add(Rect.MinMaxRect(a.x - margin, Screen.height - b.y - margin, b.x + margin, Screen.height - a.y + margin));
+            }
+            // The version label and bottom links on the title screen are not Selectables.
+            for (float y = 48f; y + height <= Screen.height - 48f; y += height + margin)
+            {
+                foreach (float x in new[] { Screen.width - width - margin, margin })
+                {
+                    var candidate = new Rect(x, y, width, height);
+                    if (x >= 0 && !occupied.Any(r => r.Overlaps(candidate))) return candidate;
+                }
+            }
+            return new Rect();
+        }
+
         private void OnGUI()
         {
             EnsureGuiResources();
-            float x = BattleSystem.instance == null ? 16f : Screen.width * 0.24f;
-            var entry = new Rect(x, 14f, 120f, 32f);
-            if (GUI.Button(entry, windowShow ? "收起房间" : "联机房间"))
-                windowShow = !windowShow;
-
+            bool inGame = FieldSystem.instance != null || BattleSystem.instance != null;
             if (!windowShow)
             {
-                Rect content = new Rect();
-                if (MultiplayerDeck_Plugin.IsMultiplayer && VoteManager.Instance.GetActiveVotes().Count > 0)
+                var votes = VoteManager.Instance.GetActiveVotes().Where(v =>
+                    v.voteTheme != VoteManager.VoteTheme.TurnEnd || VoteManager.Instance.GetYesVoteCount(v.voteTheme) > 0).ToArray();
+                Rect entry = new Rect();
+                if (!inGame || votes.Length != 0)
                 {
-                    GUILayout.BeginArea(new Rect(x, 54f, 260f, Screen.height - 60f));
-                    DrawVotePanel();
-                    content = GUILayoutUtility.GetLastRect();
-                    content.x += x;
-                    content.y += 54f;
-                    GUILayout.EndArea();
+                    float width = votes.Length == 0 ? 152f : 214f;
+                    float height = 34f * Mathf.Max(1, votes.Length);
+                    if (Time.unscaledTime >= nextLayout || roomEntry.width != width || roomEntry.height != height)
+                    {
+                        nextLayout = Time.unscaledTime + 0.25f;
+                        roomEntry = FindEntry(width, height);
+                    }
+                    entry = roomEntry;
+                    if (entry.width > 0 && votes.Length == 0)
+                    {
+                        if (GUI.Button(entry, "联机房间  [F]", entryStyle)) windowShow = true;
+                    }
+                    else if (entry.width > 0)
+                    {
+                        for (int i = 0; i < votes.Length; i++)
+                            DrawVoteAction(votes[i], new Rect(entry.x, entry.y + i * 34f, entry.width, 34f));
+                    }
                 }
-                if (Event.current.type == EventType.Repaint) shield?.Place(entry, content);
+                if (BattleSyncManager.Instance.battleStartDeckManager.Waiting)
+                    GUI.Box(new Rect((Screen.width - 236f) / 2f, 6f, 236f, 26f), "等待队友进入战斗并合并牌库…");
+                if (Event.current.type == EventType.Repaint) shield?.Place(entry, new Rect());
                 return;
             }
 
+            windowRect.width = Mathf.Min(430f, Screen.width);
             windowRect.x = Mathf.Clamp(windowRect.x, 0, Mathf.Max(0, Screen.width - windowRect.width));
             windowRect.y = Mathf.Clamp(windowRect.y, 0, Mathf.Max(0, Screen.height - windowRect.height));
             windowRect = GUILayout.Window(123, windowRect, Window, "联机房间", windowStyle);
-            if (Event.current.type == EventType.Repaint) shield?.Place(entry, windowRect);
+            if (Event.current.type == EventType.Repaint) shield?.Place(new Rect(), windowRect);
         }
 
         private void Window(int id)
         {
+            if (GUI.Button(new Rect(windowRect.width - 62f, 3f, 54f, 22f), "收起 F")) windowShow = false;
             if (!MultiplayerDeck_Plugin.IsMultiplayer)
             {
                 DrawNoLobby();

@@ -9,46 +9,58 @@ namespace MultiplayerDeck.Network.Messages
     public class EnemyCombatRequest : NetworkMessage
     {
         public string Client, Battle, Queue;
-        public int Sequence;
+        public int Sequence, BuffCursor;
         public EnemyChange Change;
         public override void Serialize(BinaryWriter w)
         {
             w.Write(Client); w.Write(Battle); w.Write(Queue); w.Write(Sequence);
             w.Write(JsonConvert.SerializeObject(Change));
+            w.Write(BuffCursor);
         }
         public override void Deserialize(BinaryReader r)
         {
             Client = r.ReadString(); Battle = r.ReadString(); Queue = r.ReadString(); Sequence = r.ReadInt32();
             Change = JsonConvert.DeserializeObject<EnemyChange>(r.ReadString());
+            BuffCursor = r.ReadInt32();
         }
         public override void Handle(RemotePlayer sender) => EnemyCombatSession.HandleRequest(sender, this);
     }
 
-    public enum EnemyChangeKind { Apply, RemoveStacks, Remove, Health }
+    public enum EnemyChangeKind { Apply, RemoveStacks, Remove, Health, ClaimTargetMark }
 
     public class EnemyChange
     {
         public EnemyChangeKind Kind;
         public string Enemy, Key, Source;
-        public int Amount, Instance;
-        public float Defense;
+        public int Amount;
+        [JsonIgnore] internal ulong AppliedBy;
+        public string Layer, SourceEnemy;
+        public string[] Removed;
+        public float Defense, Attack, Healing;
         public bool Nonlethal;
+        [JsonIgnore] internal bool Remote;
     }
 
-    public class EnemyBuffState
+    public class EnemyBuffEvent
     {
-        public string Key;
-        public int Instance, Lifetime;
-        public float Defense;
-        public int[] Remaining;
-        public string[] Sources;
+        public int Number;
+        public string Origin;
+        public EnemyChange Change;
+        public TargetMarkDraw MarkDraw;
+    }
+
+    public class TargetMarkDraw
+    {
+        public ulong Recipient;
+        public int Ticket, PileVersion;
+        public bool FromDiscard;
+        public SkillNetworkDTO Card;
     }
 
     public class EnemyState
     {
         public string Enemy;
-        public int Hp;
-        public List<EnemyBuffState> Buffs = new List<EnemyBuffState>();
+        public int Hp, MaxHp;
     }
 
     public class EnemyCombatSnapshot : NetworkMessage
@@ -56,15 +68,18 @@ namespace MultiplayerDeck.Network.Messages
         public string Client, Battle;
         public int Revision, Accepted;
         public List<EnemyState> Enemies;
+        public List<EnemyBuffEvent> Events;
         public override void Serialize(BinaryWriter w)
         {
             w.Write(Client); w.Write(Battle); w.Write(Revision); w.Write(Accepted);
             w.Write(JsonConvert.SerializeObject(Enemies));
+            w.Write(JsonConvert.SerializeObject(Events));
         }
         public override void Deserialize(BinaryReader r)
         {
             Client = r.ReadString(); Battle = r.ReadString(); Revision = r.ReadInt32(); Accepted = r.ReadInt32();
             Enemies = JsonConvert.DeserializeObject<List<EnemyState>>(r.ReadString());
+            Events = JsonConvert.DeserializeObject<List<EnemyBuffEvent>>(r.ReadString());
         }
         public override void Handle(RemotePlayer sender) => EnemyCombatSession.Current?.Receive(sender, this);
     }

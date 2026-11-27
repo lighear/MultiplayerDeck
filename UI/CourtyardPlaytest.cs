@@ -1,0 +1,109 @@
+using System.Collections;
+using System.Linq;
+using GameDataEditor;
+using HarmonyLib;
+using MultiplayerDeck.Network.Messages;
+using UnityEngine;
+
+namespace MultiplayerDeck
+{
+    public partial class MultiplayerDeckMainUI
+    {
+        private static bool dropCourtyardMap;
+
+        [HarmonyPatch(typeof(StageMapMessage), nameof(StageMapMessage.Handle))]
+        private static class MissFirstCourtyardMap
+        {
+            private static bool Prefix()
+            {
+                if (!dropCourtyardMap || MultiplayerDeck_Plugin.IsLobbyOwner) return true;
+                dropCourtyardMap = false;
+                Debug.Log("[CourtyardCheck] Dropped first map");
+                return false;
+            }
+        }
+
+        private IEnumerator CheckCourtyard()
+        {
+            float deadline = Time.realtimeSinceStartup + 120f;
+            var run = RunCourtyard();
+            while (Time.realtimeSinceStartup < deadline)
+            {
+                if (!run.MoveNext()) yield break;
+                yield return run.Current;
+            }
+            dropCourtyardMap = false;
+            Debug.LogError("[CourtyardCheck] Timed out, stage=" + PlayData.TSavedata?.NowStageMapKey +
+                " generation=" + StageMapTransfer.CurrentGeneration);
+        }
+
+        private IEnumerator RunCourtyard()
+        {
+            dropCourtyardMap = true;
+            while (TogetherManager.players.Count < 2 || SaveManager.NowData == null) yield return null;
+            bool host = MultiplayerDeck_Plugin.IsLobbyOwner;
+            string localSkin = host ? "skin_1" : "skin_3";
+            string otherSkin = host ? "skin_3" : "skin_1";
+            SaveManager.NowData.LucySkin = localSkin;
+            yield return new WaitForSecondsRealtime(2f);
+            windowShow = false;
+            Debug.Log("[CourtyardCheck] Starting campaign");
+            UnityEngine.SceneManagement.SceneManager.LoadScene("Load");
+            while (FieldSystem.instance == null || FindObjectOfType<ArkCode>() == null) yield return null;
+            yield return new WaitForSecondsRealtime(4f);
+            Debug.Log("[CourtyardCheck] Opening Ark recruitment");
+            var ark = FindObjectOfType<ArkCode>();
+            var select = FindObjectOfType<CharSelectMainUIV2>();
+            if (select == null)
+            {
+                ark.GoArk();
+                yield return new WaitForSecondsRealtime(4f);
+                var mode = FindObjectOfType<UI_ModeSelect>();
+                if (mode != null) mode.PartySelect();
+            }
+            while ((select = FindObjectOfType<CharSelectMainUIV2>()) == null) yield return null;
+            while (select.CharButtons.Count == 0) yield return null;
+            Debug.Log("[CourtyardCheck] Selecting party");
+            foreach (string key in new[] { "Hein", "Joey" })
+            {
+                var button = select.CharButtons.First(b => b.data?.Key == key);
+                button.Click(new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current) { pointerId = -2 });
+                yield return new WaitForSecondsRealtime(0.5f);
+            }
+            Debug.Log("[CourtyardCheck] Confirm selection, enabled=" + select.ApplyOn);
+            select.Apply();
+            yield return new WaitForSecondsRealtime(1);
+            var skills = FindObjectOfType<SkinSkillSelectWindow>();
+            if (skills != null) skills.Apply();
+            yield return new WaitForSecondsRealtime(2);
+            Debug.Log("[CourtyardCheck] Recruitment state: party=" + PlayData.TSavedata?.Party?.Count +
+                " started=" + PlayData.TSavedata?.GameStarted + " door=" + (FindObjectOfType<Door>() != null) +
+                " stage=" + PlayData.TSavedata?.StageNum + " window=" + (FindObjectOfType<CharSelectMainUIV2>() != null));
+            while (PlayData.TSavedata?.Party?.Count < 2 || !VoteManager.Instance.HasActiveVote(VoteManager.VoteTheme.FirstStage)) yield return null;
+            Debug.Log("[CourtyardCheck] Voting with two selected investigators");
+            VoteManager.Instance.Vote(VoteManager.VoteTheme.FirstStage);
+            while (StageMapTransfer.CurrentGeneration == 0 || StageSystem.instance?.Map?.StageData == null) yield return null;
+            var map = StageSystem.instance.Map;
+            uint checksum = 2166136261;
+            foreach (var tile in map.MapObject)
+                foreach (char c in tile.Info.Type.GetType().Name) checksum = unchecked((checksum ^ c) * 16777619u);
+            Debug.Log("[CourtyardCheck] Map " + map.StageData.Key + " tiles " + map.MapObject.Length + " checksum " + checksum);
+            var other = TogetherManager.players.First(p => p != TogetherManager.currentUser);
+            PlayerController remote;
+            while (!MultiLucySkelController.GetPlayerController(other.steamUser.m_SteamID, out remote) ||
+                remote == null || remote.Spinedata?.Skeleton?.Skin?.Name != otherSkin) yield return null;
+            if (FieldSystem.instance.Playercontrol.Spinedata.Skeleton.Skin?.Name != localSkin)
+            {
+                Debug.LogError("[CourtyardCheck] Remote skin changed local Lucy");
+                yield break;
+            }
+            Debug.Log("[CourtyardCheck] PASS Lucy skins local=" + localSkin + " remote=" + otherSkin);
+            if (MultiplayerDeck_Plugin.IsLobbyOwner)
+                FieldSystem.instance.BattleStart(map.StageData.FieldEnemy.First(), map.StageData.BattleMap.Key, true, false, "", "", false);
+            while (BattleSystem.instance?.ActWindow?.On != true || !BattleSyncManager.Instance.battleStartDeckManager.deckReceived ||
+                BattleSystem.instance.AllyTeam.Skills.Count == 0) yield return null;
+            Debug.Log("[CourtyardCheck] PASS " + BattleSystem.instance.MainQueueData.Key + " battle " +
+                BattleSyncManager.Instance.battleStartDeckManager.BattleId + " hand " + BattleSystem.instance.AllyTeam.Skills.Count);
+        }
+    }
+}

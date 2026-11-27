@@ -39,13 +39,28 @@ namespace MultiplayerDeck
             var waiting = TogetherManager.players.Where(p => !VoteManager.Instance.HasPlayerVotedYes(p, session.voteTheme)).Select(p => p.userName);
             GUILayout.Label("等待 " + string.Join("、", waiting), mutedStyle);
             GUILayout.BeginHorizontal();
-            bool voted = VoteManager.Instance.HasLocalPlayerVotedYes(session.voteTheme);
-            GUI.enabled = voted || VoteManager.Instance.UnlockYesVoteButton(session.voteTheme);
-            string action = voted ? "已同意 · 撤回" : "同意" + GetVoteTitle(session.voteTheme);
-            if (GUILayout.Button(action, GUILayout.Height(32f))) VoteManager.Instance.Vote(session.voteTheme, voted);
-            GUI.enabled = true;
+            DrawVoteAction(session, null);
             GUILayout.EndHorizontal();
             GUILayout.EndVertical();
+        }
+
+        private void DrawVoteAction(VoteManager.VoteSession session, Rect? bounds)
+        {
+            var manager = VoteManager.Instance;
+            var theme = session.voteTheme;
+            bool voted = manager.HasLocalPlayerVotedYes(theme);
+            string label = (voted ? "撤回" : "同意") + GetVoteTitle(theme);
+            bool enabled = GUI.enabled;
+            GUI.enabled = enabled && (voted || manager.UnlockYesVoteButton(theme));
+            bool clicked;
+            if (bounds.HasValue)
+            {
+                label += "  " + manager.GetYesVoteCount(theme) + "/" + session.GetTotalPlayerCount();
+                clicked = GUI.Button(bounds.Value, label, entryStyle);
+            }
+            else clicked = GUILayout.Button(label, GUILayout.Height(32f));
+            GUI.enabled = enabled;
+            if (clicked) manager.Vote(theme, voted);
         }
 
         private static string GetVoteTitle(VoteManager.VoteTheme voteTheme)

@@ -38,7 +38,6 @@ namespace MultiplayerDeck
             public float JumpLocalY;
             public bool IsMoving;
             public bool FacingRight;
-            public string SkinName;
         }
 
         private static readonly Dictionary<ulong, List<SyncPacket>> _syncBuffers = new Dictionary<ulong, List<SyncPacket>>();
@@ -135,7 +134,8 @@ namespace MultiplayerDeck
                 float jumpY = __instance.LucyCharMiantr?.localPosition.y ?? 0f;
                 bool isMoving = __instance.Movevec != Vector2.zero;
                 bool facingRight = __instance.Spinedata != null && __instance.Spinedata.transform.localScale.x > 0;
-                string skinName = __instance.Spinedata != null ? __instance.Spinedata.initialSkinName : "skin_1";
+                if (__instance != FieldSystem.instance?.Playercontrol) return;
+                string skinName = __instance.Spinedata?.Skeleton?.Skin?.Name ?? __instance.Spinedata?.initialSkinName;
                 MessageDispatcher.Send(new PlayerPositionMessage { X = __instance.transform.position.x, Y = __instance.transform.position.y, JumpY = jumpY, Timestamp = Time.time, IsMoving = isMoving, FacingRight = facingRight, SkinName = skinName });
             }
         }
@@ -443,6 +443,7 @@ namespace MultiplayerDeck
             }
 
             _playerControllers.Clear();
+            _remotePlayerSkins.Clear();
             _syncBuffers.Clear();
             _createdRemotePlayers.Clear();
             _pendingPlayers.Clear();
@@ -546,39 +547,48 @@ namespace MultiplayerDeck
 
             if (list.Count > 0 && timestamp <= list[list.Count - 1].Timestamp) return;
 
-            list.Add(new SyncPacket { Timestamp = timestamp, WorldPosition = pos, JumpLocalY = jumpY, IsMoving = isMoving, FacingRight = facingRight, SkinName = skinName });
+            list.Add(new SyncPacket { Timestamp = timestamp, WorldPosition = pos, JumpLocalY = jumpY, IsMoving = isMoving, FacingRight = facingRight });
             if (list.Count > MaxBufferSize) list.RemoveRange(0, list.Count - MaxBufferSize);
 
             if (!string.IsNullOrEmpty(skinName))
             {
-                ApplyRemotePlayerSkin(steamId, skinName);
+                _remotePlayerSkins[steamId] = skinName;
+                if (_playerControllers.TryGetValue(steamId, out var controller)) ApplyRemotePlayerSkin(controller, skinName);
             }
         }
 
-        private static void ApplyRemotePlayerSkin(ulong steamId, string skinName)
+        [HarmonyPatch(typeof(PlayerController), "RoguelikePartSpine")]
+        [HarmonyPostfix]
+        private static void AfterNativeSkinSetup(PlayerController __instance)
         {
-            if (_remotePlayerSkins.TryGetValue(steamId, out var currentSkin) && currentSkin == skinName)
-            {
-                return;
-            }
+            if (_remotePlayerSkins.TryGetValue(GetRemotePlayerSteamId(__instance), out var skin))
+                ApplyRemotePlayerSkin(__instance, skin);
+        }
 
-            _remotePlayerSkins[steamId] = skinName;
-
-            if (_playerControllers.TryGetValue(steamId, out var controller) && controller != null && controller.Spinedata != null)
-            {
-                controller.Spinedata.initialSkinName = skinName;
-                controller.Spinedata.Initialize(overwrite: true);
-            }
+        private static void ApplyRemotePlayerSkin(PlayerController controller, string name)
+        {
+            if (controller == null || controller.Spinedata == null) return;
+            var spine = controller.Spinedata;
+            var skeleton = spine.Skeleton;
+            if (skeleton == null || skeleton.Skin?.Name == name) return;
+            var skin = skeleton.Data.FindSkin(name) ?? skeleton.Data.FindSkin("skin_1");
+            if (skin == null || skeleton.Skin == skin) return;
+            spine.initialSkinName = skin.Name;
+            skeleton.SetSkin(skin);
+            skeleton.SetSlotsToSetupPose();
+            spine.AnimationState?.Apply(skeleton);
         }
 
         public static void RegisterPlayerController(ulong steamId, PlayerController controller)
         {
             _playerControllers[steamId] = controller;
+            if (_remotePlayerSkins.TryGetValue(steamId, out var skin)) ApplyRemotePlayerSkin(controller, skin);
         }
 
         public static void UnregisterPlayerController(ulong steamId)
         {
             _playerControllers.Remove(steamId);
+            _remotePlayerSkins.Remove(steamId);
             _syncBuffers.Remove(steamId);
         }
 

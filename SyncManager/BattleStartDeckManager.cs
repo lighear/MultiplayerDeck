@@ -1,158 +1,144 @@
-﻿using GameDataEditor;
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using MultiplayerDeck.Network;
 using MultiplayerDeck.Network.Messages;
-using System;
-using System.Collections;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using System.Web.Services.Description;
 using UnityEngine;
 
 namespace MultiplayerDeck
 {
     public class BattleStartDeckManager
     {
-        private List<SkillNetworkDTO> combinedDeck = new List<SkillNetworkDTO>();
-        private HashSet<ulong> deckContributions = new HashSet<ulong>();
-        private bool deckSent;
-        public bool deckReceived;
-        public bool localDeck;
+        private readonly Dictionary<ulong, BattleStartDeckMessage> contributions = new Dictionary<ulong, BattleStartDeckMessage>();
+        private readonly HashSet<ulong> ready = new HashSet<ulong>();
+        private List<SkillNetworkDTO> personal, combined;
+        internal bool Prepared { get; private set; }
+        private BloodMistMessage openingMist;
+        private BattleSystem battle;
+        private ILobby lobby;
+        private string client, host;
+        private float nextPoll;
+        public bool deckReceived { get; private set; }
+        internal string BattleId => host;
+        internal bool Active => battle != null && battle == BattleSystem.instance && lobby != null && lobby == TogetherManager.ActiveLobby;
+        internal bool Waiting => Active && !deckReceived;
+        private string Queue => battle.MainQueueData?.Key ?? "";
 
         public void Initialize()
         {
-            combinedDeck.Clear();
-            deckContributions.Clear();
-            deckSent = false;
+            battle = BattleSystem.instance;
+            lobby = TogetherManager.ActiveLobby;
+            client = Guid.NewGuid().ToString("N");
+            host = lobby.IsOwner() ? client : "";
+            personal = battle.AllyTeam.Skills_Deck.Select(SkillSerializer.SkillToDTO).Where(s => s != null).ToList();
+            contributions.Clear();
+            ready.Clear();
+            Prepared = false;
+            combined = null;
+            openingMist = lobby.IsOwner() ? BloodMistMessage.Capture() : null;
             deckReceived = false;
-            localDeck = false;
+            nextPoll = 0;
         }
 
-        public void SendRequestForBattleStartDeck()
+        public void Poll()
         {
-            if (TogetherManager.ActiveLobby == null || !MultiplayerDeck_Plugin.IsLobbyOwner)
+            if (!Waiting || Time.unscaledTime < nextPoll) return;
+            nextPoll = Time.unscaledTime + 1f;
+            FieldBattleLaunch.Retry(Queue);
+            if (!lobby.IsOwner())
             {
+                if (host.Length > 0) Contribute();
                 return;
             }
 
-            if (BattleSystem.instance == null || BattleSystem.instance.AllyTeam == null)
+            var peers = TogetherManager.players.Where(p => !p.IsUser(lobby.ownerID)).ToList();
+            if (!Prepared && peers.Any(p => !contributions.ContainsKey(p.steamUser.m_SteamID)))
             {
-                Debug.LogWarning("[DeckSync] Cannot request deck before BattleSystem is ready.");
+                MessageDispatcher.Send(new RequestForBattleStartDeckMessage { Battle = host, Queue = Queue });
                 return;
             }
-
-            combinedDeck.AddRange(BattleSystem.instance.AllyTeam.Skills_Deck
-                .Select(s => SkillSerializer.SkillToDTO(s))
-                .Where(dto => dto != null));
-
-            Debug.Log("[DeckSync] Host deck DTO count: " + combinedDeck.Count);
-
-            if (TogetherManager.players.Count <= 1)
+            if (!Prepared)
             {
-                deckReceived = true;
+                combined = BattleTeam.Shuffle(personal.Concat(peers.SelectMany(p => contributions[p.steamUser.m_SteamID].DeckDto)).ToList());
+                if (!Apply(combined)) return;
+            }
+            var participants = peers.Where(p => contributions.ContainsKey(p.steamUser.m_SteamID)).ToList();
+            if (participants.All(p => ready.Contains(p.steamUser.m_SteamID))) Release();
+            foreach (var peer in participants)
+                if (deckReceived || !ready.Contains(peer.steamUser.m_SteamID)) Reply(contributions[peer.steamUser.m_SteamID].Client);
+        }
+
+        internal void Request(RemotePlayer sender, string battleId, string queue)
+        {
+            if (!Waiting || lobby.IsOwner() || sender == null || !sender.IsUser(lobby.ownerID) || queue != Queue ||
+                !Guid.TryParseExact(battleId, "N", out _)) return;
+            if (Prepared && host != battleId) return;
+            host = battleId;
+            Contribute();
+        }
+
+        private void Contribute() => MessageDispatcher.Send(new BattleStartDeckMessage {
+            Battle = host, Client = client, Phase = Prepared ? OpeningDeckPhase.Prepared : OpeningDeckPhase.Contribution, DeckDto = personal
+        });
+
+        internal void Receive(RemotePlayer sender, BattleStartDeckMessage message)
+        {
+            if (lobby == null || lobby != TogetherManager.ActiveLobby || sender == null || message.Battle != host) return;
+            if (!Active)
+            {
+                if (lobby.IsOwner() && deckReceived && message.Phase == OpeningDeckPhase.Prepared &&
+                    contributions.TryGetValue(sender.steamUser.m_SteamID, out var previous) && previous.Client == message.Client)
+                    Reply(message.Client);
                 return;
             }
-
-            BattleSystem.instance.StartCoroutine(SendRequest());
-            IEnumerator SendRequest()
+            if (!lobby.IsOwner())
             {
-                while (deckContributions.Count < TogetherManager.players.Count - 1)
+                if (deckReceived || message.Client != client || !sender.IsUser(lobby.ownerID)) return;
+                if (message.Phase == OpeningDeckPhase.Prepare)
                 {
-                    Debug.Log("[DeckSync] Host sending request for battle start deck");
-
-                    MessageDispatcher.Send(new RequestForBattleStartDeckMessage());
-                    yield return new WaitForSecondsRealtime(1f);
+                    if (!Prepared)
+                    {
+                        message.Mist.Apply(true);
+                        if (!Apply(message.DeckDto)) return;
+                    }
+                    Contribute();
                 }
+                else if (message.Phase == OpeningDeckPhase.Release && Prepared) Release();
+                return;
             }
+            if (!Guid.TryParseExact(message.Client, "N", out _) ||
+                !TogetherManager.players.Any(p => p.IsUser(sender.steamUser))) return;
+            ulong id = sender.steamUser.m_SteamID;
+            if (!Prepared && message.Phase == OpeningDeckPhase.Contribution) contributions[id] = message;
+            if (!Prepared || !contributions.TryGetValue(id, out var original) || original.Client != message.Client) return;
+            if (message.Phase == OpeningDeckPhase.Prepared) ready.Add(id);
+            if (deckReceived || message.Phase == OpeningDeckPhase.Contribution) Reply(message.Client);
         }
 
-        public void SendPersonalDeck()
+        private void Reply(string recipient) => MessageDispatcher.Send(new BattleStartDeckMessage {
+            Battle = host, Client = recipient, Phase = deckReceived ? OpeningDeckPhase.Release : OpeningDeckPhase.Prepare,
+            DeckDto = combined, Mist = openingMist
+        });
+
+        private void Release()
         {
-            if (BattleSystem.instance == null || deckSent)
-            {
-                return;
-            }
-
-            int deckCount = BattleSystem.instance.AllyTeam?.Skills_Deck?.Count ?? 0;
-            Debug.Log("[DeckSync] Client received request. Send personal deck count: " + deckCount);
-
-            MessageDispatcher.Send(new BattleStartDeckMessage { IsDto = false, Deck = BattleSystem.instance.AllyTeam.Skills_Deck });
-
-            deckSent = true;
-        }
-
-        public void ReceiveDeckContribution(RemotePlayer player, List<SkillNetworkDTO> deck)
-        {
-            if (player == null)
-            {
-                return;
-            }
-            ulong playerID = player.steamUser.m_SteamID;
-            if (!deckContributions.Contains(playerID))
-            {
-                if (deck != null)
-                {
-                    combinedDeck.AddRange(deck.Where(dto => dto != null));
-                }
-                deckContributions.Add(playerID);
-
-                Debug.Log("[DeckSync] Host received deck contribution. Player ID: " + playerID + ", dto count: " + (deck == null ? -1 : deck.Count));
-            }
-
-            if (deckContributions.Count == TogetherManager.players.Count - 1)
-            {
-                combinedDeck = BattleTeam.Shuffle<SkillNetworkDTO>(combinedDeck);
-
-                List<Skill> newDeck = combinedDeck
-                    .Select(s => SkillSerializer.CreateSkillFromDTO(s))
-                    .Where(s => s != null).ToList();
-
-                Debug.Log("[DeckSync] Host rebuilt combined deck count: " + newDeck.Count);
-                if (combinedDeck.Count > 0 && newDeck.Count == 0)
-                {
-                    Debug.LogError("[DeckSync] Host rebuilt combined deck as 0. Keeping local deck to avoid clearing it.");
-                }
-                else
-                {
-                    BattleSyncManager.Instance.ApplyDeckState(false, newDeck);
-                }
-                deckReceived = true;
-
-                SendCombinedDeck();
-            }
-        }
-
-        public void SendCombinedDeck()
-        {
-            if (BattleSystem.instance == null)
-            {
-                return;
-            }
-
-            Debug.Log("[DeckSync] Host sending combined DTO count: " + combinedDeck.Count);
-            MessageDispatcher.Send(new BattleStartDeckMessage { IsDto = true, DeckDto = combinedDeck });
-        }
-
-        public void ReceiveCombinedDeck(RemotePlayer player, List<Skill> deck)
-        {
-            Debug.Log("[DeckSync] Client ReceiveCombinedDeck deck count: " + (deck == null ? -1 : deck.Count));
-
-            if (TogetherManager.ActiveLobby == null || MultiplayerDeck_Plugin.IsLobbyOwner)
-            {
-                return;
-            }
-
-            if (deck == null || deck.Count == 0)
-            {
-                Debug.LogError("[DeckSync] Client received empty combined deck. Keeping local deck and releasing battle start wait.");
-                deckReceived = true;
-                return;
-            }
-
-            BattleSyncManager.Instance.ApplyDeckState(false, deck);
+            SharedBattleEnding.Initialize(battle, host);
             deckReceived = true;
+            Debug.Log("[DeckSync] All opening decks prepared: " + host);
+        }
+
+        private bool Apply(List<SkillNetworkDTO> deck)
+        {
+            var skills = deck.Select(SkillSerializer.CreateSkillFromDTO).ToList();
+            if (skills.Any(s => s == null))
+            {
+                Debug.LogError("[DeckSync] Cannot reconstruct a shared card. Check that all players have the same mods.");
+                return false;
+            }
+            BattleSyncManager.Instance.ApplyDeckState(false, skills);
+            Prepared = true;
+            Debug.Log("[DeckSync] Shared opening deck ready: " + skills.Count);
+            return true;
         }
     }
 }

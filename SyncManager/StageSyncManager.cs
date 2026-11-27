@@ -33,94 +33,70 @@ namespace MultiplayerDeck
 
         public bool bossClear;
         public bool forceNextStage;
-        private HashSet<ulong> playersNextStageComplete = new HashSet<ulong>();
 
         public void Initialize()
         {
             bossClear = false;
-            playersNextStageComplete.Clear();
             VoteManager.Instance.AbortAllVotes();
         }
 
         public void Tick()
         {
-            if (StageSystem.instance == null)
-            {
-                return;
-            }
+            StageMapTransfer.Tick();
+            FieldBattleLaunch.Tick();
         }
 
-        public void StartBattleFromNetwork(string QueueData, bool NormalBattle, bool Cursed, string RewardKey, string Preset, bool NoGameover)
+        public bool EnterCourtyard()
         {
-            if (BattleSystem.instance != null || FieldSystem.instance == null || StageSystem.instance == null)
-            {
-                return;
-            }
-
-            FieldSystem.DelayInput(BattleStart());
-            IEnumerator BattleStart()
-            {
-                FieldSystem.instance.BattleStart(new GDEEnemyQueueData(QueueData), StageSystem.instance.StageData.BattleMap.Key, NormalBattle, Cursed, RewardKey, Preset, NoGameover);
-                yield break;
-            }
-        }
-
-        public void GotoNextStage(bool crimson = false, bool azar = false)
-        {
-            forceNextStage = true;
+            var field = FieldSystem.instance;
+            var save = PlayData.TSavedata;
+            if (field == null || save?.Party == null || save.Party.Count == 0 || save.GameStarted) return false;
             VoteManager.Instance.syncing = true;
             Initialize();
-
-            if (crimson)
-            {
-                UnityEngine.Object.FindObjectOfType<RedWall>()?.Enter();
-                return;
-            }
-
-            if (azar)
-            {
-                StageSystem.instance?.Map?.MainCamp?.NextMap_Master();
-                return;
-            }
-
-            var camp = StageSystem.instance?.Map?.MainCamp;
-            if (camp != null)
-            {
-                camp.NextMap();
-                return;
-            }
-
-            var miniBossObject = UnityEngine.Object.FindObjectOfType<MiniBossObject>();
-            if (miniBossObject != null)
-            {
-                miniBossObject.GoCamp();
-                return;
-            }
-
-            var stage1Events = UnityEngine.Object.FindObjectOfType<Stage1Events>();
-            if (stage1Events != null)
-            {
-                FieldSystem.instance.ReturnArkButton();
-                return;
-            }
-
-            var door = UnityEngine.Object.FindObjectOfType<Door>();
+            var door = MultiplayerDeck_Plugin.IsLobbyOwner ? Object.FindObjectOfType<Door>() : null;
             if (door != null)
             {
-                door.Trigger();
-                return;
+                forceNextStage = true;
+                try { door.Trigger(); }
+                finally { forceNextStage = false; }
+                return true;
             }
+            // Recruitment can finish in the Ark before the physical door is active.
+            field.StageStart(GDEItemKeys.Stage_Stage1_1);
+            return true;
         }
 
-        public void PlayerNextStageComplete(RemotePlayer playerInfo)
+        public bool GotoNextStage(bool crimson = false, bool azar = false)
         {
-            playersNextStageComplete.Add(playerInfo.steamUser.m_SteamID);
-
-            if (playersNextStageComplete.Count == TogetherManager.players.Count - 1)
+            Action enter = null;
+            if (crimson)
             {
-                MessageDispatcher.Send(new NextStageCompleteMessage());
-                VoteManager.Instance.syncing = false;
+                var wall = Object.FindObjectOfType<RedWall>();
+                if (wall != null) enter = wall.Enter;
             }
+            else if (azar)
+            {
+                var camp = StageSystem.instance?.Map?.MainCamp;
+                if (camp != null) enter = camp.NextMap_Master;
+            }
+            else
+            {
+                var camp = StageSystem.instance?.Map?.MainCamp;
+                var boss = Object.FindObjectOfType<MiniBossObject>();
+                var door = Object.FindObjectOfType<Door>();
+                if (camp != null) enter = camp.NextMap;
+                else if (boss != null) enter = boss.GoCamp;
+                else if (Object.FindObjectOfType<Stage1Events>() != null) enter = FieldSystem.instance.ReturnArkButton;
+                else if (door != null) enter = door.Trigger;
+            }
+
+            if (enter == null) return false;
+            VoteManager.Instance.syncing = true;
+            Initialize();
+            forceNextStage = true;
+            try { enter(); }
+            finally { forceNextStage = false; }
+            return true;
         }
 
         public void MonsterClear(Vector2 Pos)

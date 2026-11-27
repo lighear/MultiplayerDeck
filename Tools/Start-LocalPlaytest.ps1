@@ -1,12 +1,14 @@
-# Run with PowerShell 7 from a local game installation.
+﻿# Run with Windows PowerShell 5.1 or later from a local game installation.
 [CmdletBinding()]
-param([switch]$PrepareOnly, [switch]$JoinRoom, [switch]$Practice, [switch]$VerifyBuffs)
+param([switch]$PrepareOnly, [switch]$JoinRoom, [switch]$Practice, [switch]$VerifyBuffs, [switch]$VerifySession, [switch]$VerifyCourtyard)
 
 $ErrorActionPreference = 'Stop'
 $project = (Resolve-Path "$PSScriptRoot/..").Path
 $game = (Resolve-Path "$project/../../..").Path
 $package = Join-Path $game 'Mod/MultiplayerDeck'
 $test = Join-Path $project 'bin/LocalPlaytest'
+if ($VerifyCourtyard) { $test = Join-Path $project 'bin/CourtyardCheck' }
+elseif ($VerifyBuffs) { $test = Join-Path $project 'bin/BuffCheck' }
 $build = Join-Path $test 'build'
 $variant = Join-Path $game 'x64/Master'
 if (!(Test-Path "$variant/ChronoArk.exe")) { $variant = $game }
@@ -35,12 +37,42 @@ function Set-TestProduct($path, $name) {
     [IO.File]::WriteAllBytes($path, $bytes)
 }
 
-$stamp = (Get-FileHash $PSCommandPath).Hash + (Get-FileHash "$game/ChronoArk_Data/Managed/Assembly-CSharp.dll").Hash + (Get-FileHash "$game/ChronoArk_Data/globalgamemanagers").Hash
+function Get-TestHash($path) {
+    $hash = [Security.Cryptography.SHA256]::Create()
+    $stream = [IO.File]::OpenRead($path)
+    try { [BitConverter]::ToString($hash.ComputeHash($stream)).Replace('-', '') }
+    finally { $stream.Dispose(); $hash.Dispose() }
+}
+
+$stamp = (Get-TestHash $PSCommandPath) + (Get-TestHash "$game/ChronoArk_Data/Managed/Assembly-CSharp.dll") + (Get-TestHash "$game/ChronoArk_Data/globalgamemanagers")
+$workshop = Join-Path $game '../../workshop/content/1188930'
+$testMods = [ordered]@{ DebugMode = '2949757673'; QualityLife = '2949998001'; NoWakeUp = '3250423551' }
 foreach ($role in 'Host','Peer') {
     $root = Join-Path $test $role
     $data = Join-Path $root 'ChronoArk_Data'
     $testDataRoot = Join-Path $root 'userdata'
     $null = New-Item -ItemType Directory -Force -Path "$testDataRoot/Save1BackUp", "$root/Mod"
+    $name = if ($VerifyCourtyard) { "Yard_$role" } elseif ($VerifyBuffs) { "Buff_$role" } else { "Deck_$role" }
+    # DebugMode writes its command presets through Unity's own persistentDataPath.
+    $unityData = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) "../LocalLow/AlFine/$name/Mod"
+    $null = New-Item -ItemType Directory -Force -Path $unityData
+    $settingsFile = "$testDataRoot/modsettings.json"
+    $settings = if (Test-Path $settingsFile) { Get-Content $settingsFile -Raw -Encoding UTF8 | ConvertFrom-Json } else { [pscustomobject]@{enabled_Mods=@()} }
+    $enabled = @($settings.enabled_Mods | Where-Object { $_ }) + 'MultiplayerDeck'
+    foreach ($id in $testMods.Keys) {
+        $source = Join-Path $workshop $testMods[$id]
+        if (!(Test-Path "$source/ChronoArkMod.json")) { $source = Join-Path "$game/Mod" $id }
+        if (!(Test-Path "$source/ChronoArkMod.json")) { Write-Warning "未安装试玩辅助 Mod $id"; continue }
+        if ((Get-Content "$source/ChronoArkMod.json" -Raw -Encoding UTF8 | ConvertFrom-Json).id -ne $id) { throw "Mod 清单与 $id 不匹配" }
+        Copy-Tree $source "$root/Mod/$id" @()
+        $enabled += $id
+    }
+    $settings.enabled_Mods = @($enabled | Select-Object -Unique)
+    [IO.File]::WriteAllText($settingsFile, ($settings | ConvertTo-Json -Depth 64))
+    if ($VerifyCourtyard -or $VerifyBuffs) {
+        $slot = Join-Path $project "bin/LocalPlaytest/$role/userdata/Save1.sav"
+        if (Test-Path $slot) { Copy-Item -LiteralPath $slot -Destination "$testDataRoot/Save1.sav" -Force }
+    }
     $marker = Join-Path $root "prepared.txt"
     if ((Test-Path $marker) -and (Get-Content $marker -Raw).Trim() -eq $stamp) {
         Copy-Tree $package "$root/Mod/MultiplayerDeck" @()
@@ -56,11 +88,10 @@ foreach ($role in 'Host','Peer') {
     $bundles = "$game/ChronoArk_Data/StreamingAssets/aa/StandaloneWindows64"
     $link = "$data/StreamingAssets/aa/StandaloneWindows64"
     if (!(Test-Path -LiteralPath $link)) { $null = New-Item -ItemType Junction -Path $link -Target $bundles }
-    if ((Get-Item $link).LinkType -ne 'Junction' -or [IO.Path]::GetFullPath((Get-Item $link).Target) -ne [IO.Path]::GetFullPath($bundles)) {
+    if ((Get-Item $link).LinkType -ne 'Junction' -or [IO.Path]::GetFullPath(@((Get-Item $link).Target)[0]) -ne [IO.Path]::GetFullPath($bundles)) {
         throw "测试资源目录未指向预期位置 $link"
     }
     Copy-Item "$game/ChronoArk_Data/globalgamemanagers" $data -Force
-    $name = "Deck_$role"
     Set-TestProduct "$data/globalgamemanagers" $name
     [IO.File]::WriteAllLines("$data/app.info", @('AlFine', $name))
     $boot = Get-Content "$game/ChronoArk_Data/boot.config" | Where-Object { $_ -notmatch '^single-instance=' }
@@ -99,7 +130,6 @@ foreach ($role in 'Host','Peer') {
     $resolver.Dispose()
     Copy-Tree $package "$root/Mod/MultiplayerDeck" @()
     Copy-Item "$build/MultiplayerDeck.dll" "$root/Mod/MultiplayerDeck/Assemblies/MultiplayerDeck.dll" -Force
-    [IO.File]::WriteAllText("$testDataRoot/modsettings.json",'{"enabled_Mods":["MultiplayerDeck"]}')
     Set-Content $marker $stamp
     Write-Host "$role 已准备好，独立存档 $testDataRoot"
 }
@@ -110,8 +140,10 @@ if (!$PrepareOnly) {
             '-screen-fullscreen','0','-screen-width','900','-screen-height','560',
             '-logFile','"userdata/output_log.txt"','-deck-playtest',$role
         )
-        if ($JoinRoom -or $Practice -or $VerifyBuffs) { $arguments += '-deck-auto-room' }
-        if ($Practice -or $VerifyBuffs) { $arguments += '-deck-practice' }
+        if ($JoinRoom -or $Practice -or $VerifyBuffs -or $VerifySession -or $VerifyCourtyard) { $arguments += '-deck-auto-room' }
+        if ($Practice -or $VerifyBuffs -or $VerifySession) { $arguments += '-deck-practice' }
+        if ($VerifyCourtyard) { $arguments += '-deck-verify-courtyard' }
+        if ($VerifySession) { $arguments += '-deck-verify-session' }
         if ($VerifyBuffs) { $arguments += '-deck-verify' }
         Start-Process -FilePath "$root/ChronoArk.exe" -WorkingDirectory $root -ArgumentList $arguments
     }

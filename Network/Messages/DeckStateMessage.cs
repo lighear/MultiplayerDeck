@@ -27,7 +27,7 @@ namespace MultiplayerDeck.Network.Messages
 
         public override void Handle(RemotePlayer sender)
         {
-            if (!BattleSyncManager.Instance.battleStartDeckManager.deckReceived)
+            if (!BattleSyncManager.Instance.battleStartDeckManager.Active || !BattleSyncManager.Instance.battleStartDeckManager.Prepared)
             {
                 Debug.Log("[DeckSync] Ignored DeckState before battle start deck sync completed.");
                 return;

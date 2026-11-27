@@ -3,6 +3,7 @@ using MultiplayerDeck.Network;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -12,7 +13,8 @@ namespace MultiplayerDeck
 {
     public static class StageMapSerializer
     {
-        public static NetStageMapPacket mapPacket;
+        private static XmlSerializer mapSerializer;
+        private static XmlSerializer Serializer => mapSerializer ?? (mapSerializer = new XmlSerializer(typeof(NetStageMapPacket), ExtraTypes));
 
         [Serializable]
         public class NetStageMapPacket
@@ -41,13 +43,10 @@ namespace MultiplayerDeck
         /// </summary>
         public static byte[] SerializeMapPayload(NetStageMapPacket packet)
         {
-            var serializer = new XmlSerializer(typeof(NetStageMapPacket), ExtraTypes);
-
             using (var payloadStream = new MemoryStream())
-            using (var writer = new StreamWriter(payloadStream, Encoding.UTF8))
             {
-                serializer.Serialize(writer, packet);
-                writer.Flush();
+                using (var gzip = new GZipStream(payloadStream, CompressionMode.Compress, true))
+                    Serializer.Serialize(gzip, packet);
                 return payloadStream.ToArray();
             }
         }
@@ -57,12 +56,11 @@ namespace MultiplayerDeck
         /// </summary>
         public static NetStageMapPacket DeserializeMapPacketFromPayload(byte[] payload)
         {
-            var serializer = new XmlSerializer(typeof(NetStageMapPacket), ExtraTypes);
-
             using (var payloadStream = new MemoryStream(payload))
-            using (var reader = new StreamReader(payloadStream, Encoding.UTF8))
+            using (var gzip = new GZipStream(payloadStream, CompressionMode.Decompress))
+            using (var reader = System.Xml.XmlReader.Create(gzip, new System.Xml.XmlReaderSettings { MaxCharactersInDocument = 16 * 1024 * 1024 }))
             {
-                return (NetStageMapPacket)serializer.Deserialize(reader);
+                return (NetStageMapPacket)Serializer.Deserialize(reader);
             }
         }
 
@@ -97,34 +95,6 @@ namespace MultiplayerDeck
             }
         }
 
-        public static HexMap BuildMapFromData(Data_Map data, GDEStageData stageData)
-        {
-            HexMap hexMap = new HexMap();
-            hexMap.StageData = stageData;
-            hexMap.MapObject = new MapTile[(int)data.MapSize.x, (int)data.MapSize.y];
-
-            for (int x = 0; x < data.MapSize.x; x++)
-            {
-                for (int y = 0; y < data.MapSize.y; y++)
-                {
-                    Data_MapTileData tileData = data.MapTileInfo[x][y];
-
-                    hexMap.MapObject[x, y] = new MapTile();
-                    hexMap.MapObject[x, y].Info = tileData.MainTileInfo;
-                    hexMap.MapObject[x, y].MyMap = hexMap;
-                    hexMap.MapObject[x, y].SaveMapTileData = tileData;
-
-                    if (tileData.BaseEvent != null)
-                        tileData.BaseEvent.Load();
-
-                    if (tileData.IsEventList)
-                        hexMap.EventTileList.Add(hexMap.MapObject[x, y]);
-                }
-            }
-
-            return hexMap;
-        }
-
         public static HexMap LoadRemoteMap(NetStageMapPacket packet)
         {
             if (packet == null || packet.MapData == null)
@@ -135,7 +105,7 @@ namespace MultiplayerDeck
             PlayData.TSavedata.Data_StageMapData = packet.MapData;
             PlayData.TSavedata.NowStageMapKey = packet.StageKey;
 
-            return BuildMapFromData(packet.MapData, stageData);
+            return packet.MapData.GeneratorMap_Load(stageData);
         }
     }
 }

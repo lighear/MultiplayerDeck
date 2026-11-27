@@ -28,6 +28,7 @@ namespace MultiplayerDeck.Network
             Lobby = new LanLobby(this);
 
             _udpClient = socket;
+            _udpClient.Client.ReceiveBufferSize = 1024 * 1024;
             _udpClient.EnableBroadcast = true;
             _running = true;
 
@@ -55,13 +56,14 @@ namespace MultiplayerDeck.Network
             IsHost = false;
 
             _udpClient = new UdpClient(0, AddressFamily.InterNetwork); // ephemeral port
+            _udpClient.Client.ReceiveBufferSize = 1024 * 1024;
             _udpClient.EnableBroadcast = true;
             _running = true;
 
             IPEndPoint hostEp = new IPEndPoint(IPAddress.Parse(ip), port);
             _playerEndpoints[1] = hostEp; // host is always ID 1
 
-            joinDeadline = Time.unscaledTime + 8f;
+            joinDeadline = Time.unscaledTime + 30f;
             retryAt = Time.unscaledTime + 1f;
             // Send connect request
             SendConnectRequest();
