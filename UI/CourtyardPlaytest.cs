@@ -68,6 +68,18 @@ namespace MultiplayerDeck
                 " ark=" + (FindObjectOfType<ArkCode>() != null) + " modal=" + UIManager.NowActiveUI);
         }
 
+        private bool CheckMapVoteLayout(int count)
+        {
+            var shieldRect = (RectTransform)transform.Find("Multiplayer UI input/Room button");
+            var hitArea = BoundsOnScreen(shieldRect, shieldRect.GetComponentInParent<Canvas>());
+            var map = MinimapBounds();
+            bool clear = !windowShow && map.width > 0 && roomEntry.width > 0 && roomEntry.height == 34f * count &&
+                !map.Overlaps(roomEntry) && !map.Overlaps(hitArea) &&
+                hitArea.Contains(roomEntry.min + Vector2.one) && hitArea.Contains(roomEntry.max - Vector2.one);
+            if (!clear) Debug.LogError("[CourtyardCheck] Vote layout: map=" + map + " votes=" + roomEntry + " shield=" + hitArea);
+            return clear;
+        }
+
         private static bool PressPortrait(RectTransform target)
         {
             var system = UnityEngine.EventSystems.EventSystem.current;
@@ -252,6 +264,21 @@ namespace MultiplayerDeck
                 yield return null;
             }
             if (clicked != other) { Debug.LogError("[CourtyardCheck] Remote avatar hit test failed"); yield break; }
+            var votes = VoteManager.Instance;
+            while (votes.syncing) yield return null;
+            votes.StartVoteFromNetwork(VoteManager.VoteTheme.NextStage);
+            yield return new WaitForEndOfFrame();
+            if (!CheckMapVoteLayout(1)) yield break;
+            ScreenCapture.CaptureScreenshot("../userdata/next-stage-vote.png");
+            yield return new WaitForEndOfFrame();
+            // Exercise the withdraw label and an additional vote without transitioning the test map.
+            votes.VoteFromNetwork(VoteManager.VoteTheme.NextStage, TogetherManager.currentUser.steamUser.m_SteamID, false);
+            votes.StartVoteFromNetwork(VoteManager.VoteTheme.EnterCrimson);
+            yield return new WaitForEndOfFrame();
+            if (!CheckMapVoteLayout(2)) yield break;
+            votes.AbortVote(VoteManager.VoteTheme.EnterCrimson);
+            votes.AbortVote(VoteManager.VoteTheme.NextStage);
+            Debug.Log("[CourtyardCheck] PASS collapsed votes and click area clear of minimap");
             OpenParty(clicked);
             deadline = Time.realtimeSinceStartup + 12f;
             while (partyStatus == null && Time.realtimeSinceStartup < deadline) yield return null;

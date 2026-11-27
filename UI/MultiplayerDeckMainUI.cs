@@ -79,24 +79,66 @@ namespace MultiplayerDeck
         private Rect roomEntry;
         private float nextLayout;
         private Vector2 requestedLayout;
+        private readonly Vector3[] layoutCorners = new Vector3[4];
+
+        private Rect MinimapBounds()
+        {
+            var field = FieldSystem.instance;
+            var frame = field != null ? field.MainMiniMap as RectTransform : null;
+            if (frame == null || !frame.gameObject.activeInHierarchy) return Rect.zero;
+            var canvas = frame.GetComponentInParent<Canvas>();
+            if (canvas == null || !canvas.isActiveAndEnabled) return Rect.zero;
+            var bounds = BoundsOnScreen(frame, canvas);
+            // The native shortcut label hangs below the clipped map viewport.
+            var prompt = frame.Find("Minimap (1)/Open") as RectTransform;
+            if (prompt != null && prompt.gameObject.activeInHierarchy)
+            {
+                var shortcut = BoundsOnScreen(prompt, canvas);
+                bounds.min = Vector2.Min(bounds.min, shortcut.min);
+                bounds.max = Vector2.Max(bounds.max, shortcut.max);
+            }
+            return bounds;
+        }
+
+        private Rect BoundsOnScreen(RectTransform rect, Canvas canvas)
+        {
+            rect.GetWorldCorners(layoutCorners);
+            var root = canvas.rootCanvas;
+            var camera = root.renderMode == RenderMode.ScreenSpaceOverlay ? null : root.worldCamera;
+            var min = new Vector2(float.PositiveInfinity, float.PositiveInfinity);
+            var max = new Vector2(float.NegativeInfinity, float.NegativeInfinity);
+            foreach (var corner in layoutCorners)
+            {
+                var p = RectTransformUtility.WorldToScreenPoint(camera, corner);
+                p.y = Screen.height - p.y;
+                min = Vector2.Min(min, p);
+                max = Vector2.Max(max, p);
+            }
+            return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+        }
 
         // Search the screen edges for space beside the game's active menu controls.
-        private Rect FindEntry(float width, float height)
+        private Rect FindEntry(float width, float height, Rect minimap)
         {
             const float margin = 10f;
             var occupied = new System.Collections.Generic.List<Rect>();
-            var corners = new Vector3[4];
             foreach (var control in UnityEngine.UI.Selectable.allSelectables)
             {
                 if (control == null || !control.isActiveAndEnabled) continue;
                 var rect = control.transform as RectTransform;
                 var canvas = control.GetComponentInParent<Canvas>();
                 if (rect == null || canvas == null || !canvas.isActiveAndEnabled) continue;
-                var camera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
-                rect.GetWorldCorners(corners);
-                Vector2 a = RectTransformUtility.WorldToScreenPoint(camera, corners[0]);
-                Vector2 b = RectTransformUtility.WorldToScreenPoint(camera, corners[2]);
-                occupied.Add(Rect.MinMaxRect(a.x - margin, Screen.height - b.y - margin, b.x + margin, Screen.height - a.y + margin));
+                var bounds = BoundsOnScreen(rect, canvas);
+                occupied.Add(Rect.MinMaxRect(bounds.xMin - margin, bounds.yMin - margin, bounds.xMax + margin, bounds.yMax + margin));
+            }
+            if (minimap.width > 0 && minimap.height > 0)
+            {
+                occupied.Add(Rect.MinMaxRect(minimap.xMin - margin, minimap.yMin - margin,
+                    minimap.xMax + margin, minimap.yMax + margin));
+                var below = new Rect(Mathf.Clamp(minimap.xMax - width, margin, Screen.width - width - margin),
+                    Mathf.Max(48f, minimap.yMax + margin), width, height);
+                if (below.xMin >= 0 && below.xMax <= Screen.width && below.yMax <= Screen.height - 48f &&
+                    !occupied.Any(r => r.Overlaps(below))) return below;
             }
             // The version label and bottom links on the title screen are not Selectables.
             for (float y = 48f; y + height <= Screen.height - 48f; y += height + margin)
@@ -129,11 +171,13 @@ namespace MultiplayerDeck
                 {
                     float width = votes.Length == 0 ? 152f : 214f;
                     float height = 34f * Mathf.Max(1, votes.Length);
-                    if (Time.unscaledTime >= nextLayout || requestedLayout != new Vector2(width, height))
+                    var minimap = votes.Length == 0 ? Rect.zero : MinimapBounds();
+                    if (Time.unscaledTime >= nextLayout || requestedLayout != new Vector2(width, height) ||
+                        roomEntry.Overlaps(minimap))
                     {
                         requestedLayout = new Vector2(width, height);
                         nextLayout = Time.unscaledTime + 0.25f;
-                        roomEntry = FindEntry(width, height);
+                        roomEntry = FindEntry(width, height, minimap);
                     }
                     entry = roomEntry;
                     if (entry.width > 0 && votes.Length == 0)
