@@ -22,7 +22,8 @@ namespace MultiplayerDeck
         private static readonly Dictionary<ulong, MemberProgress> members = new Dictionary<ulong, MemberProgress>();
         private static readonly Dictionary<ulong, long> lastIntent = new Dictionary<ulong, long>();
         private static long localRevision;
-        private static bool loading, opened, sawPicker, visitedStage;
+        private static bool loading, recruitmentStarted, pickerShown, visitedStage;
+        private static ArkCode openingArk;
         private static float syncAt, inspectAt;
 
         private static bool AtTitle => SceneManager.GetActiveScene().name == "Main";
@@ -67,11 +68,43 @@ namespace MultiplayerDeck
             {
                 if (phase == DeparturePhase.Launched && !InRun) return "正在进入迷雾庭院…";
                 if (local == MemberProgress.Selected && !InRun)
-                    return $"等待队友选人  {TogetherManager.players.Count(p => Progress(p) == MemberProgress.Selected)}/{TogetherManager.players.Count}";
+                    return "等待队友选人";
                 if (phase == DeparturePhase.Selecting && local == MemberProgress.Ready)
-                    return "请选择调查员并确认初始技能";
+                    return "选择调查员";
                 return null;
             }
+        }
+
+        internal static string StatusDetail => phase == DeparturePhase.Launched ? "全员已就绪" :
+            local == MemberProgress.Selected ? $"已确认队伍  {TogetherManager.players.Count(p => Progress(p) == MemberProgress.Selected)} / {TogetherManager.players.Count}" :
+            "选好队伍后，请确认初始技能";
+
+        private static bool Selecting => phase == DeparturePhase.Selecting && AmReady && room == TogetherManager.ActiveLobby;
+        internal static bool Choosing => Selecting && local == MemberProgress.Ready;
+
+        // GoArk starts a delayed coroutine. Both the Ark (including skip-animation mods)
+        // and the room can request it before the first picker exists.
+        internal static System.Collections.IEnumerator OpenRecruitment(ArkCode ark, System.Collections.IEnumerator native)
+        {
+            if (Selecting)
+            {
+                if (local == MemberProgress.Selected || recruitmentStarted || openingArk == ark ||
+                    Object.FindObjectOfType<CharSelectMainUIV2>() != null || Object.FindObjectOfType<UI_ModeSelect>() != null) yield break;
+                recruitmentStarted = true;
+            }
+            openingArk = ark;
+            try { while (native.MoveNext()) yield return native.Current; }
+            finally { if (openingArk == ark) openingArk = null; }
+        }
+
+        internal static void PickerOpened()
+        {
+            if (Selecting) recruitmentStarted = pickerShown = true;
+        }
+
+        internal static void ReturnFromPicker()
+        {
+            if (Selecting && local == MemberProgress.Ready) recruitmentStarted = pickerShown = false;
         }
 
         private static void ResetRound(string id)
@@ -82,7 +115,7 @@ namespace MultiplayerDeck
             localRevision = DateTime.UtcNow.Ticks;
             phase = DeparturePhase.Room;
             local = MemberProgress.Idle;
-            loading = opened = sawPicker = visitedStage = false;
+            loading = recruitmentStarted = pickerShown = visitedStage = false;
             syncAt = inspectAt = 0;
         }
 
@@ -194,16 +227,12 @@ namespace MultiplayerDeck
                 return;
             }
             if (FieldSystem.instance == null || UIManager.inst == null || InRun) return;
-            if (Object.FindObjectOfType<CharSelectMainUIV2>() != null) { sawPicker = true; return; }
+            if (pickerShown) return;
+            if (Object.FindObjectOfType<CharSelectMainUIV2>() != null) { PickerOpened(); return; }
             var mode = Object.FindObjectOfType<UI_ModeSelect>();
             if (mode != null) { mode.PartySelect(); return; }
             var ark = Object.FindObjectOfType<ArkCode>();
-            if (ark != null && (!opened || sawPicker))
-            {
-                opened = true;
-                sawPicker = false;
-                ark.GoArk();
-            }
+            if (ark != null && openingArk == null && !recruitmentStarted) ark.GoArk();
         }
     }
 }

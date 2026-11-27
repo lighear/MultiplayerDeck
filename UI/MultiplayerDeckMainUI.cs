@@ -129,6 +129,7 @@ namespace MultiplayerDeck
                 if (Event.current.type == EventType.Repaint) shield?.Place(new Rect(), new Rect());
                 return;
             }
+            DrawStatusNotice();
             bool inGame = FieldSystem.instance != null || BattleSystem.instance != null;
             if (!windowShow)
             {
@@ -156,12 +157,6 @@ namespace MultiplayerDeck
                             DrawVoteAction(votes[i], new Rect(entry.x, entry.y + i * 34f, entry.width, 34f));
                     }
                 }
-                string status = RoomDeparture.Status;
-                if (FieldBattleLaunch.WaitingForChoice) status = "队友已发起战斗，完成当前选择后自动加入";
-                if (status != null)
-                    GUI.Box(new Rect((Screen.width - 310f) / 2f, 6f, 310f, 26f), status);
-                else if (BattleSyncManager.Instance.battleStartDeckManager.Waiting)
-                    GUI.Box(new Rect((Screen.width - 236f) / 2f, 6f, 236f, 26f), "等待队友进入战斗并合并牌库…");
                 DrawMapPartyTarget(entry);
                 if (Event.current.type == EventType.Repaint) shield?.Place(entry, new Rect());
                 return;

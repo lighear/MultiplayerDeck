@@ -55,6 +55,21 @@ namespace MultiplayerDeck
         [HarmonyPatch]
         public static class ActivateNextStageVotePatch
         {
+            [HarmonyPatch(typeof(ArkCode), "_Goark")]
+            [HarmonyPostfix]
+            public static void TrackRecruitment(ArkCode __instance, ref IEnumerator __result)
+            {
+                if (IsMultiplayer) __result = RoomDeparture.OpenRecruitment(__instance, __result);
+            }
+
+            [HarmonyPatch(typeof(CharSelectMainUIV2), "Init")]
+            [HarmonyPostfix]
+            public static void OnPickerOpened() => RoomDeparture.PickerOpened();
+
+            [HarmonyPatch(typeof(CharSelectMainUIV2), "ReturnToArk")]
+            [HarmonyPostfix]
+            public static void OnReturnToArk() => RoomDeparture.ReturnFromPicker();
+
             [HarmonyPatch(typeof(CharSelectMainUIV2), "Co_Apply")]
             [HarmonyPostfix]
             public static void CharSelectionApply(ref IEnumerator __result)

@@ -11,13 +11,32 @@ namespace MultiplayerDeck
 {
     public partial class MultiplayerDeckMainUI
     {
-        private static bool dropCourtyardMap, peerCheckedParty;
+        private static bool dropCourtyardMap, peerCheckedParty, peerEquipped, repeatRecruitment;
+
+        [HarmonyPatch(typeof(ArkCode), nameof(ArkCode.GoArk))]
+        private static class RepeatRecruitmentRequest
+        {
+            private static void Postfix(ArkCode __instance)
+            {
+                if (!repeatRecruitment) return;
+                repeatRecruitment = false;
+                __instance.GoArk(); // A second source requests recruitment before the first coroutine creates its UI.
+            }
+        }
+
+        private static int ScenePickerCount() => Resources.FindObjectsOfTypeAll<CharSelectMainUIV2>()
+            .Count(p => p.gameObject.scene.isLoaded);
 
         public sealed class CourtyardPartyReady : NetworkMessage
         {
-            public override void Serialize(System.IO.BinaryWriter writer) { }
-            public override void Deserialize(System.IO.BinaryReader reader) { }
-            public override void Handle(RemotePlayer sender) { peerCheckedParty = true; }
+            internal bool Equipped;
+            public override void Serialize(System.IO.BinaryWriter writer) => writer.Write(Equipped);
+            public override void Deserialize(System.IO.BinaryReader reader) => Equipped = reader.ReadBoolean();
+            public override void Handle(RemotePlayer sender)
+            {
+                if (Equipped) peerEquipped = true;
+                else peerCheckedParty = true;
+            }
         }
 
         [HarmonyPatch(typeof(StageMapMessage), nameof(StageMapMessage.Handle))]
@@ -117,7 +136,8 @@ namespace MultiplayerDeck
         private IEnumerator RunCourtyard()
         {
             dropCourtyardMap = true;
-            peerCheckedParty = false;
+            repeatRecruitment = true;
+            peerCheckedParty = peerEquipped = false;
             while (TogetherManager.players.Count < 2 || SaveManager.NowData == null) yield return null;
             bool host = MultiplayerDeck_Plugin.IsLobbyOwner;
             string localSkin = host ? "skin_1" : "skin_3";
@@ -126,6 +146,14 @@ namespace MultiplayerDeck
             yield return new WaitForSecondsRealtime(2f);
             Debug.Log("[CourtyardCheck] Room ready check: " + RoomDeparture.BlockReason);
             while (!RoomDeparture.CanToggle) yield return null;
+            // The developer mod opens its command console by default in these test copies.
+            var console = AccessTools.TypeByName("DebugMode.DebugMode");
+            var consoleInstance = console != null ? FindObjectOfType(console) : null;
+            var consoleVisible = consoleInstance != null ? AccessTools.Field(console, "windowShow") : null;
+            if (consoleVisible?.FieldType == typeof(bool)) consoleVisible.SetValue(consoleInstance, false);
+            yield return new WaitForSecondsRealtime(1f);
+            ScreenCapture.CaptureScreenshot("../userdata/room-ready.png");
+            yield return new WaitForEndOfFrame();
             if (host)
             {
                 RoomDeparture.ToggleReady();
@@ -138,6 +166,16 @@ namespace MultiplayerDeck
             CharSelectMainUIV2 select;
             while ((select = FindObjectOfType<CharSelectMainUIV2>()) == null) yield return null;
             while (select.CharButtons.Count == 0) yield return null;
+            if (!host)
+            {
+                select.OpenCharacterSkinUI();
+                yield return new WaitForSecondsRealtime(1f);
+                var skins = FindObjectOfType<CharacterSkinUI>();
+                if (skins == null || ScenePickerCount() != 0)
+                { Debug.LogError("[CourtyardCheck] Recruitment reopened underneath skin selection"); yield break; }
+                skins.ESC();
+                while ((select = FindObjectOfType<CharSelectMainUIV2>()) == null || select.CharButtons.Count == 0) yield return null;
+            }
             Debug.Log("[CourtyardCheck] Selecting party");
             foreach (string key in new[] { host ? "Hein" : "Azar", "Joey" })
             {
@@ -146,18 +184,30 @@ namespace MultiplayerDeck
                 yield return new WaitForSecondsRealtime(0.5f);
             }
             Debug.Log("[CourtyardCheck] Confirm selection, enabled=" + select.ApplyOn);
+            if (repeatRecruitment || ScenePickerCount() != 1)
+            { Debug.LogError("[CourtyardCheck] Expected one recruitment window after two requests"); yield break; }
+            ScreenCapture.CaptureScreenshot("../userdata/room-select.png");
+            yield return new WaitForEndOfFrame();
             if (!host)
             {
                 var owner = TogetherManager.players.First(p => p != TogetherManager.currentUser);
                 while (RoomDeparture.Progress(owner) != MemberProgress.Selected) yield return null;
                 if (StageMapTransfer.CurrentGeneration != 0) { Debug.LogError("[CourtyardCheck] Premature departure"); yield break; }
                 Debug.Log("[CourtyardCheck] PASS host waiting while peer is still choosing");
+                yield return new WaitForSecondsRealtime(4f);
             }
             select.Apply();
             yield return new WaitForSecondsRealtime(1);
             var skills = FindObjectOfType<SkinSkillSelectWindow>();
             if (skills != null) skills.Apply();
             yield return new WaitForSecondsRealtime(2);
+            if (ScenePickerCount() != 0) { Debug.LogError("[CourtyardCheck] Second picker after confirming"); yield break; }
+            Debug.Log("[CourtyardCheck] PASS single picker from concurrent recruitment requests through confirmation");
+            if (host)
+            {
+                ScreenCapture.CaptureScreenshot("../userdata/room-wait.png");
+                yield return new WaitForEndOfFrame();
+            }
             Debug.Log("[CourtyardCheck] Recruitment state: party=" + PlayData.TSavedata?.Party?.Count +
                 " started=" + PlayData.TSavedata?.GameStarted + " door=" + (FindObjectOfType<Door>() != null) +
                 " stage=" + PlayData.TSavedata?.StageNum + " window=" + (FindObjectOfType<CharSelectMainUIV2>() != null));
@@ -170,6 +220,8 @@ namespace MultiplayerDeck
             learned.Insert(0, quickSkill);
             bool originalColorBlind = SaveManager.NowData.GameOptions.ColorBlindness;
             SaveManager.NowData.GameOptions.ColorBlindness = !host;
+            MessageDispatcher.Send(new CourtyardPartyReady { Equipped = true });
+            while (!peerEquipped) yield return null;
             while (StageMapTransfer.CurrentGeneration == 0 || StageSystem.instance?.Map?.StageData == null) yield return null;
             var map = StageSystem.instance.Map;
             uint checksum = 2166136261;
@@ -200,11 +252,6 @@ namespace MultiplayerDeck
                 yield return null;
             }
             if (clicked != other) { Debug.LogError("[CourtyardCheck] Remote avatar hit test failed"); yield break; }
-            // The developer mod opens its command console by default in these test copies.
-            var console = AccessTools.TypeByName("DebugMode.DebugMode");
-            var consoleInstance = console != null ? FindObjectOfType(console) : null;
-            var consoleVisible = consoleInstance != null ? AccessTools.Field(console, "windowShow") : null;
-            if (consoleVisible?.FieldType == typeof(bool)) consoleVisible.SetValue(consoleInstance, false);
             OpenParty(clicked);
             deadline = Time.realtimeSinceStartup + 12f;
             while (partyStatus == null && Time.realtimeSinceStartup < deadline) yield return null;
@@ -218,6 +265,8 @@ namespace MultiplayerDeck
             if (!partySheet.ShowsLucy) { Debug.LogError("[CourtyardCheck] Did not open on Lucy"); yield break; }
             yield return new WaitForSecondsRealtime(0.5f);
             var sheet = partySheet.GetComponentInChildren<CharStatV4>(true);
+            if (sheet.GetComponentsInChildren<TMPro.TMP_Text>().Any(t => t.text.Contains("XBOX_LB_KEY") || t.text.Contains("XBOX_RB_KEY")))
+            { Debug.LogError("[CourtyardCheck] Visible shoulder hints on teammate sheet"); yield break; }
             if (!CheckHover(sheet.LucySkillAlign, popup => popup.GetComponent<SkillToolTip>() != null)) yield break;
             var equippedFace = sheet.CharFaceAlignTr[1].GetComponentInChildren<CharFace>();
             if (!CheckHover(equippedFace.Equip.Align.transform, popup => popup.GetComponent<ToolTipWindow>()?.Description.text == partyStatus[1].EquipmentDetails[0]))
@@ -302,8 +351,17 @@ namespace MultiplayerDeck
             equipped[0] = originalEquipment;
             learned.Remove(quickSkill);
             SaveManager.NowData.GameOptions.ColorBlindness = originalColorBlind;
+            bool deckNoticeCaptured = false;
             while (BattleSystem.instance?.ActWindow?.On != true || !BattleSyncManager.Instance.battleStartDeckManager.deckReceived ||
-                BattleSystem.instance.AllyTeam.Skills.Count == 0) yield return null;
+                BattleSystem.instance.AllyTeam.Skills.Count == 0)
+            {
+                if (!deckNoticeCaptured && BattleSyncManager.Instance.battleStartDeckManager.Waiting)
+                {
+                    ScreenCapture.CaptureScreenshot("../userdata/room-deck.png");
+                    deckNoticeCaptured = true;
+                }
+                yield return null;
+            }
             Debug.Log("[CourtyardCheck] PASS " + BattleSystem.instance.MainQueueData.Key + " battle " +
                 BattleSyncManager.Instance.battleStartDeckManager.BattleId + " hand " + BattleSystem.instance.AllyTeam.Skills.Count);
         }

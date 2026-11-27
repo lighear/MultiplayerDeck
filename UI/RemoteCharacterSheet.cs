@@ -96,6 +96,9 @@ namespace MultiplayerDeck
         {
             Silence(view.gameObject);
             view.gameObject.SetActive(true);
+            // Both the portrait strip and the alternate tabs ship with shoulder glyphs.
+            foreach (var path in new[] { "PadKey", "Select/LBKey", "Select/RBKey" })
+                view.transform.Find(path)?.gameObject.SetActive(false);
             // A player may already have opened the ordinary Tab sheet this run.
             foreach (var slot in view.CharFaceAlignTr) Clear(slot);
             Clear(view.LucyAlign);

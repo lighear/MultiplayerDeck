@@ -41,6 +41,17 @@ namespace MultiplayerDeck
             GUILayout.EndHorizontal();
 
             GUILayout.Space(8f);
+            if (RoomDeparture.ShowInRoom && BattleSystem.instance == null)
+            {
+                if (RoomDeparture.Status == null)
+                {
+                    DrawReadyAction();
+                    GUILayout.Label(RoomDeparture.BlockReason ?? (TogetherManager.players.Count < 2 ?
+                        "等待伙伴加入，可提前准备" : "全员准备后开始选人，选定后自动进入迷雾庭院"), mutedStyle);
+                }
+                else GUILayout.Label(RoomDeparture.Status + " · " + RoomDeparture.StatusDetail, mutedStyle);
+                GUILayout.Space(4f);
+            }
             if (TogetherManager.IsLanMode && isLobbyOwner)
             {
                 GUILayout.Label("邀请同一网络的朋友，发送下方地址和端口", mutedStyle);
@@ -52,18 +63,6 @@ namespace MultiplayerDeck
             }
             if (!TogetherManager.IsLanMode && GUILayout.Button("邀请 Steam 好友"))
                 Steamworks.SteamFriends.ActivateGameOverlayInviteDialog(lobby.GetID());
-            if (RoomDeparture.ShowInRoom && BattleSystem.instance == null)
-            {
-                GUILayout.Label(RoomDeparture.Status ?? RoomDeparture.BlockReason ??
-                    (TogetherManager.players.Count < 2 ? "等待伙伴加入，可提前准备" : "全员准备后开始选人，选定后自动进入迷雾庭院"), mutedStyle);
-                if (RoomDeparture.Status == null)
-                {
-                    GUI.enabled = RoomDeparture.CanToggle;
-                    if (GUILayout.Button(RoomDeparture.AmReady ? "撤销准备" : "准备出发", GUILayout.Height(32f)))
-                        RoomDeparture.ToggleReady();
-                    GUI.enabled = true;
-                }
-            }
             if (FieldBattleLaunch.WaitingForChoice) GUILayout.Label("队友已发起战斗，完成当前选择后自动加入", mutedStyle);
             if (playtest && !practiceStarted && BattleSystem.instance == null && TogetherManager.players.Count >= 2 && GUILayout.Button("进入练习战斗（两个窗口各点一次）")) BeginPractice();
             DrawPlayers();
