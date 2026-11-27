@@ -5,6 +5,7 @@ using HarmonyLib;
 using MultiplayerDeck.Network;
 using MultiplayerDeck.Network.Messages;
 using UnityEngine;
+using UnityEngine.EventSystems;
 
 namespace MultiplayerDeck
 {
@@ -63,6 +64,33 @@ namespace MultiplayerDeck
             return UnityEngine.EventSystems.ExecuteEvents.Execute(target.gameObject, pointer, UnityEngine.EventSystems.ExecuteEvents.pointerClickHandler);
         }
 
+        private static bool CheckHover(Transform area, System.Func<GameObject, bool> check, bool leaveOpen = false)
+        {
+            var hover = area.GetComponentInChildren<RemoteSheetHover>();
+            if (hover == null) { Debug.LogError("[CourtyardCheck] Missing hover surface on " + area.name); return false; }
+            var rect = (RectTransform)hover.transform;
+            var canvas = rect.GetComponentInParent<Canvas>().rootCanvas;
+            var pointer = new PointerEventData(EventSystem.current) { position = RectTransformUtility.WorldToScreenPoint(
+                canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera, rect.TransformPoint(rect.rect.center)) };
+            var hits = new System.Collections.Generic.List<RaycastResult>();
+            EventSystem.current.RaycastAll(pointer, hits);
+            var top = hits.FirstOrDefault().gameObject;
+            if (top == null || ExecuteEvents.GetEventHandler<IPointerEnterHandler>(top) != hover.gameObject)
+            { Debug.LogError("[CourtyardCheck] Hover on " + area.name + " hit " + top); return false; }
+            ExecuteEvents.Execute(hover.gameObject, pointer, ExecuteEvents.pointerEnterHandler);
+            var popup = ToolTipWindow.ToolTip;
+            bool ok = popup != null && popup.activeInHierarchy && check(popup);
+            hits.Clear();
+            EventSystem.current.RaycastAll(pointer, hits);
+            top = hits.FirstOrDefault().gameObject;
+            ok &= top != null && ExecuteEvents.GetEventHandler<IPointerEnterHandler>(top) == hover.gameObject;
+            if (ok && leaveOpen) return true;
+            ExecuteEvents.Execute(hover.gameObject, pointer, ExecuteEvents.pointerExitHandler);
+            if (!ok || ToolTipWindow.ToolTip != null)
+            { Debug.LogError("[CourtyardCheck] Wrong or lingering tooltip for " + area.name); return false; }
+            return true;
+        }
+
         private IEnumerator RunCourtyard()
         {
             dropCourtyardMap = true;
@@ -107,6 +135,9 @@ namespace MultiplayerDeck
                 " started=" + PlayData.TSavedata?.GameStarted + " door=" + (FindObjectOfType<Door>() != null) +
                 " stage=" + PlayData.TSavedata?.StageNum + " window=" + (FindObjectOfType<CharSelectMainUIV2>() != null));
             while (PlayData.TSavedata?.Party?.Count < 2 || !VoteManager.Instance.HasActiveVote(VoteManager.VoteTheme.FirstStage)) yield return null;
+            var equipped = PlayData.TSavedata.Party[1].Equip;
+            var originalEquipment = equipped[0];
+            equipped[0] = ItemBase.GetItem("WoodenSword");
             Debug.Log("[CourtyardCheck] Voting with two selected investigators");
             VoteManager.Instance.Vote(VoteManager.VoteTheme.FirstStage);
             while (StageMapTransfer.CurrentGeneration == 0 || StageSystem.instance?.Map?.StageData == null) yield return null;
@@ -156,6 +187,11 @@ namespace MultiplayerDeck
             }
             if (!partySheet.ShowsLucy) { Debug.LogError("[CourtyardCheck] Did not open on Lucy"); yield break; }
             yield return new WaitForSecondsRealtime(0.5f);
+            var sheet = partySheet.GetComponentInChildren<CharStatV4>(true);
+            if (!CheckHover(sheet.LucySkillAlign, popup => popup.GetComponent<SkillToolTip>() != null)) yield break;
+            var equippedFace = sheet.CharFaceAlignTr[1].GetComponentInChildren<CharFace>();
+            if (!CheckHover(equippedFace.Equip.Align.transform, popup => popup.GetComponent<ToolTipWindow>()?.Description.text == partyStatus[1].EquipmentDetails[0]))
+                yield break;
             ScreenCapture.CaptureScreenshot("../userdata/teammate-lucy.png");
             yield return new WaitForEndOfFrame();
             for (int i = 1; i <= partyStatus.Length; i++)
@@ -165,9 +201,23 @@ namespace MultiplayerDeck
                 yield return null;
             }
             yield return new WaitForSecondsRealtime(0.2f);
+            var member = partyStatus[1];
+            if (!CheckHover(sheet.FixedSkillAlign, popup => popup.GetComponent<SkillToolTip>()?.Values.SkillData.BasicSkill == true) ||
+                !CheckHover(sheet.CharSkillAlign, popup => popup.GetComponent<SkillToolTip>()?.Values.data.Info.KeyData == member.Key) ||
+                !CheckHover(sheet.Equip.Align.transform, popup => popup.GetComponent<ToolTipWindow>()?.Description.text == member.EquipmentDetails[0]) ||
+                !CheckHover(sheet.PPreview.transform, popup => popup.GetComponent<PassiveUnlock>()?.Desc.text == member.PassiveDescription))
+                yield break;
+            Debug.Log("[CourtyardCheck] PASS hover details for Lucy, fixed skill, learned skill, equipment and passive");
             ScreenCapture.CaptureScreenshot("../userdata/teammate-investigator.png");
             yield return new WaitForEndOfFrame();
-            if (!PressPortrait(partySheet.PortraitButton(0)) || !partySheet.ShowsLucy)
+            if (!CheckHover(sheet.CharSkillAlign, popup => {
+                var skill = popup.GetComponent<SkillToolTip>();
+                return skill != null && skill.Values.data.GetStat.atk == member.Attack && !string.IsNullOrEmpty(skill.Desc.text);
+            }, leaveOpen: true)) yield break;
+            yield return new WaitForSecondsRealtime(.45f);
+            ScreenCapture.CaptureScreenshot("../userdata/teammate-skill-hover.png");
+            yield return new WaitForEndOfFrame();
+            if (!PressPortrait(partySheet.PortraitButton(0)) || !partySheet.ShowsLucy || ToolTipWindow.ToolTip != null)
             { Debug.LogError("[CourtyardCheck] Failed to return to Lucy"); yield break; }
             Debug.Log("[CourtyardCheck] PASS Lucy and both native portrait targets");
             Debug.Log("[CourtyardCheck] PASS inspected " + leader.Key + " HP " + leader.Hp + "/" + leader.MaxHp);
@@ -187,6 +237,7 @@ namespace MultiplayerDeck
                 if (!peerCheckedParty) { Debug.LogError("[CourtyardCheck] Peer did not finish its Tab check"); yield break; }
             }
             else MessageDispatcher.Send(new CourtyardPartyReady());
+            equipped[0] = originalEquipment;
             if (host)
                 FieldSystem.instance.BattleStart(map.StageData.FieldEnemy.First(), map.StageData.BattleMap.Key, true, false, "", "", false);
             while (BattleSystem.instance?.ActWindow?.On != true || !BattleSyncManager.Instance.battleStartDeckManager.deckReceived ||

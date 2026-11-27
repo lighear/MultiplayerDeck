@@ -72,6 +72,9 @@ namespace MultiplayerDeck.Network.Messages
     {
         public string Key, Name, FixedSkill, Skin, FixedSkillKey;
         public string[] SkillKeys, EquipKeys;
+        public Stat SkillStats;
+        public string[] EquipmentDetails, SkillUpgrades;
+        public string FixedUpgrade, PassiveName, PassiveDescription;
         public float DeathResist;
         public float[] Resists, Chances;
         public int Level, Hp, MaxHp, LevelCost;
@@ -93,6 +96,10 @@ namespace MultiplayerDeck.Network.Messages
                 Key = c.KeyData, Name = c.Name, LevelCost = c.UpgradeStoneNum, Level = c.LV, Hp = actor != null ? actor.HP : c.Hp, MaxHp = stat.maxhp,
                 Attack = stat.atk, Healing = stat.reg, Defense = stat.def, Hit = stat.hit, Dodge = stat.dod, Critical = stat.cri,
                 Skin = CharacterSkinData.SkinCheck(c.KeyData) ? CharacterSkinData.GetSkinData(c.KeyData).Key : null,
+                SkillStats = stat, PassiveName = c.PassiveName, PassiveDescription = c.PassiveDes,
+                EquipmentDetails = c.Equip?.Select(item => item?.ToolTip()).ToArray(),
+                SkillUpgrades = c.SkillDatas?.Where(s => s?.SkillInfo != null).Select(s => s.SKillExtended?.Data?.Key).ToArray(),
+                FixedUpgrade = c.BasicSkill?.SKillExtended?.Data?.Key,
                 DeathResist = stat.DeadImmune,
                 Resists = new[] { (float)stat.RES_DEBUFF, stat.RES_CC, stat.RES_DOT },
                 Chances = new[] { (float)stat.HIT_DEBUFF, stat.HIT_CC, stat.HIT_DOT },

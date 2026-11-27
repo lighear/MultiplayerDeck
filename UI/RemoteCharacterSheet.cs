@@ -16,6 +16,10 @@ namespace MultiplayerDeck
     internal sealed class RemoteCharacterSheet : UI, IDropHandler
     {
         private CharStatV4 view;
+        private RemoteSheetHover passiveHover;
+        private BattleAlly previewActor;
+        private static readonly System.Reflection.FieldInfo statFrame = HarmonyLib.AccessTools.Field(typeof(Character), "getstat_BeforeFrameCount");
+        private static readonly System.Reflection.FieldInfo characterData = HarmonyLib.AccessTools.Field(typeof(Character), "_Data");
         private readonly List<CharFace> portraits = new List<CharFace>();
         private readonly List<Button> portraitButtons = new List<Button>();
         private PartyMemberStatus[] members = Array.Empty<PartyMemberStatus>();
@@ -115,6 +119,12 @@ namespace MultiplayerDeck
             }
             view.BG.color = new Color(0, 0, 0, .84f);
             view.BG.raycastTarget = true;
+            passiveHover = RemoteSheetHover.Attach(view.PPreview.transform);
+            var actorObject = new GameObject("Investigator preview");
+            actorObject.SetActive(false);
+            actorObject.transform.SetParent(transform, false);
+            previewActor = actorObject.AddComponent<BattleAlly>();
+            previewActor.Dummy = true;
             portraits.Add(view.LucyFace);
             portraitButtons.Add(Hit(view.LucyFace.transform, () => Select(0)));
             foreach (var slot in view.CharFaceAlignTr)
@@ -322,12 +332,27 @@ namespace MultiplayerDeck
             view.RoleText.text = tank ? ScriptLocalization.System_Character_Role.Tank :
                 support ? ScriptLocalization.System_Character_Role.Sup : ScriptLocalization.System_Character_Role.Deal;
             view.PassiveLockObj.SetActive(m.Level <= 1 && !data.PassiveUnlockLV1);
-            view.PassiveNameText.text = data.PassiveName;
+            var info = new Character {
+                KeyData = m.Key, Name = m.Name, Ally = true, LV = m.Level, Hp = m.Hp,
+                PassiveName = m.PassiveName ?? data.PassiveName, PassiveDes = m.PassiveDescription ?? data.PassiveDes,
+                G_get_stat = m.SkillStats ?? new Stat { maxhp = m.MaxHp, atk = m.Attack, reg = m.Healing,
+                    def = m.Defense, hit = m.Hit, cri = m.Critical, dod = m.Dodge }
+            };
+            // The normal character initializer rolls starting skills and runs passive scripts.
+            characterData.SetValue(info, data);
+            previewActor.Info = info;
+            previewActor.MyTeam = PlayData.TempBattleTeam;
+            view.PassiveNameText.text = info.PassiveName;
+            passiveHover.Bind(anchor => {
+                var window = ToolTipWindow.WindowToolTip(view.PPreview.PassiveDesObject);
+                window.GetComponent<PassiveUnlock>().Init(info, false);
+                return window;
+            });
             SpriteInto(data.PassiveIcon_Path, view.PassiveImage);
             Equipment(view.Equip, m);
             string face = skin?.Face_SmallButton_Path ?? data.Face_SmallButton_Path;
-            Cards(view.FixedSkillAlign, new[] { m.FixedSkillKey }, new[] { m.FixedSkill }, face);
-            Cards(view.CharSkillAlign, m.SkillKeys, m.Skills, face);
+            Cards(view.FixedSkillAlign, new[] { m.FixedSkillKey }, new[] { m.FixedSkill }, face, new[] { m.FixedUpgrade });
+            Cards(view.CharSkillAlign, m.SkillKeys, m.Skills, face, m.SkillUpgrades);
             view.ParamSkillNum.SetParameterValue("SkillNum", (m.Skills?.Length ?? 0).ToString());
             if (m.Buffs?.Length > 0) view.RoleText.text += "  ·  " + string.Join("、", m.Buffs);
         }
@@ -342,8 +367,10 @@ namespace MultiplayerDeck
         {
             var parent = inventory.Align.transform;
             Clear(parent);
-            foreach (var key in member.EquipKeys ?? Array.Empty<string>())
+            var keys = member.EquipKeys ?? Array.Empty<string>();
+            for (int i = 0; i < keys.Length; i++)
             {
+                string key = keys[i];
                 var slot = new GameObject("Equipment", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
                 slot.transform.SetParent(parent, false);
                 var layout = slot.GetComponent<LayoutElement>();
@@ -356,12 +383,19 @@ namespace MultiplayerDeck
                 {
                     var item = new GDEItem_EquipData(key);
                     SpriteInto(item.image_Path, image);
-                    slot.AddComponent<SimpleTooltip>().TooltipString = item.name;
+                    string details = member.EquipmentDetails?.ElementAtOrDefault(i);
+                    RemoteSheetHover.Attach(slot.transform).Bind(anchor => {
+                        if (string.IsNullOrEmpty(details)) return ToolTipWindow.itemTooltip(anchor, ItemBase.GetItem(key));
+                        var popup = ToolTipWindow.NewToolTip(anchor, details, 350, Vector2.one, Vector2.one, Vector2.up);
+                        if (ToolTipWindow.ModInfoCheck(key))
+                            ToolTipWindow.ModInfoToolTip(key, popup.transform.Find("PlusTooltip"), "Item");
+                        return popup;
+                    });
                 }
             }
         }
 
-        private void Cards(Transform parent, string[] keys, string[] names, string face)
+        private void Cards(Transform parent, string[] keys, string[] names, string face, string[] upgrades = null)
         {
             Clear(parent);
             int count = keys?.Length ?? names?.Length ?? 0;
@@ -384,11 +418,43 @@ namespace MultiplayerDeck
                 card.Name.enabled = false;
                 card.MP.enabled = false;
                 CardText(card.Name, skill?.Name ?? names?[i]);
-                var cost = Label(card.transform, skill?.UseAp.ToString() ?? "");
-                cost.rectTransform.anchorMin = new Vector2(.87f, 0);
-                cost.rectTransform.anchorMax = Vector2.one;
-                cost.fontSize = 26;
-                if (skill != null) card.gameObject.AddComponent<SimpleTooltip>().TooltipString = skill.Description;
+                if (skill == null) continue;
+                var cost = Label(card.MPIcon.rectTransform, skill.UseAp.ToString());
+                cost.font = card.MP.font;
+                cost.fontSize = card.MP.fontSize;
+                cost.alignment = TextAlignmentOptions.Center;
+                var master = parent == view.LucySkillAlign ? PlayData.BattleDummy : previewActor;
+                string upgrade = upgrades?.ElementAtOrDefault(i);
+                bool basic = parent == view.FixedSkillAlign;
+                RemoteSheetHover.Attach(card.transform).Bind(anchor => ShowSkillDetails(anchor, key, master, upgrade, basic));
+            }
+        }
+
+        private GameObject ShowSkillDetails(Transform anchor, string key, BattleChar master, string upgrade, bool basic)
+        {
+            // Extensions can query Info.get_stat directly. Keep the peer's snapshot for
+            // this calculation rather than letting the game recalculate it from our run.
+            if (master == previewActor) statFrame.SetValue(master.Info, Time.frameCount);
+            var random = UnityEngine.Random.state;
+            try
+            {
+                var preview = Skill.TempSkill(key, master, master.MyTeam);
+                preview.BasicSkill = basic;
+                if (!string.IsNullOrEmpty(upgrade))
+                {
+                    var extension = Skill_Extended.DataToExtended(upgrade);
+                    if (extension != null)
+                    {
+                        preview.ExtendedAdd_Battle(extension);
+                        preview.CharinfoSkilldata.SKillExtended = extension;
+                    }
+                }
+                return ToolTipWindow.SkillToolTip(anchor, preview, master, ForceManaView: true);
+            }
+            finally
+            {
+                // TempSkill generates a new seed even for a mouse-over preview.
+                UnityEngine.Random.state = random;
             }
         }
 
