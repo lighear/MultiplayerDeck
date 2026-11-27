@@ -12,6 +12,10 @@ namespace MultiplayerDeck
 {
     public static class SkillSerializer
     {
+        // Local investigators may differ. Keep the shared identity when a card is
+        // reconstructed under another investigator or assigned a local temporary seed.
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Skill, SkillNetworkDTO> identities =
+            new System.Runtime.CompilerServices.ConditionalWeakTable<Skill, SkillNetworkDTO>();
         public static void SkillListSerialize(BinaryWriter writer, List<Skill> list)
         {
             writer.Write(list?.Count ?? 0);
@@ -29,6 +33,8 @@ namespace MultiplayerDeck
         {
             List<Skill> list = new List<Skill>();
             int skillCount = reader.ReadInt32();
+            if (skillCount < 0 || skillCount > (reader.BaseStream.Length - reader.BaseStream.Position) / 6)
+                throw new InvalidDataException("Invalid skill count");
             for (int i = 0; i < skillCount; i++)
             {
                 Skill skill = CreateSkillFromDTO(ReadDTO(reader));
@@ -57,6 +63,8 @@ namespace MultiplayerDeck
         {
             List<SkillNetworkDTO> list = new List<SkillNetworkDTO>();
             int skillCount = reader.ReadInt32();
+            if (skillCount < 0 || skillCount > (reader.BaseStream.Length - reader.BaseStream.Position) / 6)
+                throw new InvalidDataException("Invalid card count");
             for (int i = 0; i < skillCount; i++)
             {
                 list.Add(ReadDTO(reader));
@@ -99,6 +107,14 @@ namespace MultiplayerDeck
             };
         }
 
+        internal static bool Matches(Skill skill, SkillNetworkDTO dto)
+        {
+            if (dto == null || skill?.MySkill == null || BattleSyncManager.GetSkillKey(skill) != dto.SkillKey) return false;
+            if (identities.TryGetValue(skill, out var shared)) return shared.Equals(dto);
+            return (skill.Master?.IsLucy == true ? "Lucy" : skill.Master?.Info?.KeyData ?? "") == dto.MasterKey &&
+                (skill.CharinfoSkilldata?.Seed ?? 0) == dto.Seed;
+        }
+
         // 转 DTO
         public static SkillNetworkDTO SkillToDTO(Skill skill)
         {
@@ -106,7 +122,8 @@ namespace MultiplayerDeck
             {
                 return null;
             }
-            if (skill.Master.IsLucy)
+            if (identities.TryGetValue(skill, out var dto) && BattleSyncManager.GetSkillKey(skill) == dto.SkillKey) return dto;
+            if (skill.Master != null && skill.Master.IsLucy)
             {
                 return new SkillNetworkDTO
                 {
@@ -153,6 +170,11 @@ namespace MultiplayerDeck
                 skill = Skill.TempSkill(dto.SkillKey, master, master.MyTeam);
             }
 
+            if (skill != null)
+            {
+                identities.Remove(skill);
+                identities.Add(skill, dto);
+            }
             return skill;
         }
 
@@ -178,9 +200,7 @@ namespace MultiplayerDeck
             IEnumerable<Skill> candidates = BattleSystem.instance.AllyTeam.Skills_Deck
                 .Concat(BattleSystem.instance.AllyTeam.Skills_UsedDeck);
 
-            return candidates.FirstOrDefault(skill =>
-                skill.CharinfoSkilldata != null &&
-                skill.CharinfoSkilldata.Seed == dto.Seed);
+            return candidates.FirstOrDefault(skill => dto.Equals(SkillToDTO(skill)));
         }
 
         public static BattleChar FindBestLocalMaster(string originalMaster)
@@ -223,8 +243,13 @@ namespace MultiplayerDeck
     }
 
     [Serializable]
-    public class SkillNetworkDTO
+    public class SkillNetworkDTO : IEquatable<SkillNetworkDTO>
     {
+        public bool Equals(SkillNetworkDTO other) => other != null && SkillKey == other.SkillKey &&
+            MasterKey == other.MasterKey && Seed == other.Seed;
+        public override bool Equals(object other) => Equals(other as SkillNetworkDTO);
+        public override int GetHashCode() => unchecked(((SkillKey?.GetHashCode() ?? 0) * 397 ^
+            (MasterKey?.GetHashCode() ?? 0)) * 397 ^ Seed);
         // 只传输必要的最小数据
         public string SkillKey;              // GDESkillData.Key
         public string MasterKey;              // 角色唯一标识

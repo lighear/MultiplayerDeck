@@ -2,6 +2,7 @@ using System.Collections;
 using System.Linq;
 using GameDataEditor;
 using HarmonyLib;
+using MultiplayerDeck.Network;
 using MultiplayerDeck.Network.Messages;
 using UnityEngine;
 
@@ -64,7 +65,7 @@ namespace MultiplayerDeck
             while ((select = FindObjectOfType<CharSelectMainUIV2>()) == null) yield return null;
             while (select.CharButtons.Count == 0) yield return null;
             Debug.Log("[CourtyardCheck] Selecting party");
-            foreach (string key in new[] { "Hein", "Joey" })
+            foreach (string key in new[] { host ? "Hein" : "Azar", "Joey" })
             {
                 var button = select.CharButtons.First(b => b.data?.Key == key);
                 button.Click(new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current) { pointerId = -2 });
@@ -98,6 +99,32 @@ namespace MultiplayerDeck
                 yield break;
             }
             Debug.Log("[CourtyardCheck] PASS Lucy skins local=" + localSkin + " remote=" + otherSkin);
+            var deadline = Time.realtimeSinceStartup + 25f;
+            RemotePlayer clicked = null;
+            while (Time.realtimeSinceStartup < deadline)
+            {
+                var renderer = remote.Spinedata.GetComponent<Renderer>();
+                var camera = FieldSystem.instance.MainCamera;
+                if (renderer != null && camera != null)
+                {
+                    var point = camera.WorldToScreenPoint(renderer.bounds.center);
+                    if (TryFindMapPlayer(new Vector2(point.x, Screen.height - point.y), out clicked, out _)) break;
+                }
+                yield return null;
+            }
+            if (clicked != other) { Debug.LogError("[CourtyardCheck] Remote avatar hit test failed"); yield break; }
+            OpenParty(clicked);
+            deadline = Time.realtimeSinceStartup + 12f;
+            while (partyStatus == null && Time.realtimeSinceStartup < deadline) yield return null;
+            if (partyStatus == null) { Debug.LogError("[CourtyardCheck] Remote party request timed out"); yield break; }
+            var leader = partyStatus.FirstOrDefault(c => c.Key == (host ? "Azar" : "Hein"));
+            if (leader == null || leader.MaxHp <= 0 || leader.Skills == null || leader.Equipment == null)
+            {
+                Debug.LogError("[CourtyardCheck] Wrong remote party");
+                yield break;
+            }
+            Debug.Log("[CourtyardCheck] PASS inspected " + leader.Key + " HP " + leader.Hp + "/" + leader.MaxHp);
+            CloseParty();
             if (MultiplayerDeck_Plugin.IsLobbyOwner)
                 FieldSystem.instance.BattleStart(map.StageData.FieldEnemy.First(), map.StageData.BattleMap.Key, true, false, "", "", false);
             while (BattleSystem.instance?.ActWindow?.On != true || !BattleSyncManager.Instance.battleStartDeckManager.deckReceived ||

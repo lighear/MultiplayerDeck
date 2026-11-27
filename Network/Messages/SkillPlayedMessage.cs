@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 
 namespace MultiplayerDeck.Network.Messages
 {
@@ -17,8 +18,7 @@ namespace MultiplayerDeck.Network.Messages
                 SkillName = skill.MySkill.Name,
                 skillKey = string.IsNullOrEmpty(skill.MySkill.KeyID) ? skill.MySkill.Key : skill.MySkill.KeyID,
                 battleKey = BattleSystem.instance.MainQueueData?.Key ?? "",
-                targets = BattleTarget.Capture(targets == null || targets.Count == 0
-                    ? new List<BattleChar> { skill.Master } : targets)
+                targets = BattleTarget.Capture(targets?.Where(target => target is BattleEnemy))
             };
         }
 

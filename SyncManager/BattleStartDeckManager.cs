@@ -135,7 +135,7 @@ namespace MultiplayerDeck
                 Debug.LogError("[DeckSync] Cannot reconstruct a shared card. Check that all players have the same mods.");
                 return false;
             }
-            BattleSyncManager.Instance.ApplyDeckState(false, skills);
+            BattleSyncManager.Instance.ApplyOpeningDeck(skills);
             Prepared = true;
             Debug.Log("[DeckSync] Shared opening deck ready: " + skills.Count);
             return true;

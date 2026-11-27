@@ -61,6 +61,7 @@ namespace MultiplayerDeck
 
         private void OnDestroy()
         {
+            CloseParty();
             Destroy(panelTexture);
             Destroy(rowTexture);
             Destroy(ownerTexture);

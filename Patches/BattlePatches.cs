@@ -131,18 +131,17 @@ namespace MultiplayerDeck
             }
         }
 
-        [HarmonyPatch(typeof(BattleTeam), "Draw", new Type[] { typeof(int) })]
+        [HarmonyPatch(typeof(BattleTeam), "_DrawAction")]
         public static class DrawRequestPatch
         {
             [HarmonyPrefix]
-            public static bool Prefix(BattleTeam __instance, int Num)
+            public static bool Prefix(BattleTeam __instance, BattleTeam.DrawInput input, ref IEnumerator __result)
             {
-                if (!IsMultiplayer || IsLobbyOwner || BattleSyncManager.Instance.drawResultApplying)
-                {
-                    return true;
-                }
+                var sync = BattleSyncManager.Instance;
+                if (!IsMultiplayer || IsLobbyOwner || __instance != BattleSystem.instance?.AllyTeam ||
+                    !sync.battleStartDeckManager.Active || !sync.battleStartDeckManager.deckReceived) return true;
 
-                BattleSyncManager.Instance.RequestDraw(Num);
+                __result = sync.DrawFromHost(input);
                 return false;
             }
         }

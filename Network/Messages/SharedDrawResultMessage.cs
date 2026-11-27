@@ -4,14 +4,18 @@ using System.IO;
 namespace MultiplayerDeck.Network.Messages
 {
     /// <summary>抽牌结果消息。</summary>
-    public class DrawResultMessage : NetworkMessage
+    public class SharedDrawResultMessage : NetworkMessage
     {
         public ulong TargetPlayerId;
         public int Version;
         public List<SkillNetworkDTO> Cards;
 
+        internal string Battle;
+        internal int Sequence;
+
         public override void Serialize(BinaryWriter bw)
         {
+            bw.Write(Battle); bw.Write(Sequence);
             bw.Write(TargetPlayerId);
             bw.Write(Version);
             SkillSerializer.SkillDTOListSerialize(bw, Cards ?? new List<SkillNetworkDTO>());
@@ -19,6 +23,7 @@ namespace MultiplayerDeck.Network.Messages
 
         public override void Deserialize(BinaryReader br)
         {
+            Battle = br.ReadString(); Sequence = br.ReadInt32();
             TargetPlayerId = br.ReadUInt64();
             Version = br.ReadInt32();
             Cards = SkillSerializer.SkillDTOListDeserialize(br);
@@ -26,7 +31,7 @@ namespace MultiplayerDeck.Network.Messages
 
         public override void Handle(RemotePlayer sender)
         {
-            BattleSyncManager.Instance.ApplyDrawResult(TargetPlayerId, Version, Cards);
+            BattleSyncManager.Instance.ReceiveDrawResult(sender, this);
         }
     }
 }

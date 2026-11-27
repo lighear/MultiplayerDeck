@@ -1,6 +1,8 @@
 using System.Collections;
 using System.Linq;
 using GameDataEditor;
+using MultiplayerDeck.Network;
+using MultiplayerDeck.Network.Messages;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -80,6 +82,7 @@ namespace MultiplayerDeck
             yield return VerifyStackAndHealth(enemy, source);
             yield return VerifyDispel(enemy);
             yield return VerifyContagion(enemy, source);
+            yield return VerifySharedPiles(battle, source);
         }
 
         private IEnumerator VerifyStackAndHealth(BattleChar enemy, BattleChar source)
@@ -199,5 +202,82 @@ namespace MultiplayerDeck
 
         private static int CountConstrict(BattleSystem battle) =>
             battle.AllyTeam.Skills_Deck.Count(s => BattleSyncManager.GetSkillKey(s) == GDEItemKeys.Skill_S_Queen_1);
+
+        private static bool dropDraw, repeatDraw;
+        private static bool? readyToDiscard;
+
+        public sealed class PracticeDiscardReady : NetworkMessage
+        {
+            public override void Serialize(System.IO.BinaryWriter w) { }
+            public override void Deserialize(System.IO.BinaryReader r) { }
+            public override void Handle(RemotePlayer sender)
+            {
+                if (readyToDiscard.HasValue) readyToDiscard = true;
+            }
+        }
+        [HarmonyLib.HarmonyPatch(typeof(Network.Messages.SharedDrawResultMessage), "Handle")]
+        private static class MissDrawResult
+        {
+            private static bool Prefix(SharedDrawResultMessage __instance, RemotePlayer sender)
+            {
+                if (repeatDraw && !dropDraw)
+                {
+                    repeatDraw = false;
+                    BattleSyncManager.Instance.ReceiveDrawResult(sender, __instance);
+                    Debug.Log("[Practice] Replayed draw result");
+                }
+                if (!dropDraw) return true;
+                dropDraw = false;
+                Debug.Log("[Practice] Dropped one draw result");
+                return false;
+            }
+        }
+
+        private IEnumerator VerifySharedPiles(BattleSystem battle, BattleChar source)
+        {
+            var team = battle.AllyTeam;
+            bool host = MultiplayerDeck_Plugin.IsLobbyOwner;
+            readyToDiscard = false;
+            string key = "S_Hein_1";
+            if (host)
+            {
+                team.Skills_Deck.Clear();
+                team.Skills_UsedDeck.Clear();
+                team.Skills_Deck.Add(Skill.TempSkill(key, source, team));
+                for (int i = 0; i < 2; i++) team.Skills_UsedDeck.Add(Skill.TempSkill(key, source, team));
+            }
+            float limit = Time.realtimeSinceStartup + 24;
+            while (team.Skills_Deck.Count != 1 || team.Skills_UsedDeck.Count != 2)
+            {
+                if (Time.realtimeSinceStartup > limit) { Debug.LogError("[Practice] Fixture piles missing"); yield break; }
+                yield return null;
+            }
+            int hand = team.Skills.Count;
+            if (!host) { dropDraw = repeatDraw = true; team.Draw(1); }
+            while (Time.realtimeSinceStartup < limit &&
+                (team.Skills_Deck.Count + team.Skills_UsedDeck.Count != 2 || (!host && team.Skills.Count == hand))) yield return null;
+            if (team.Skills_Deck.Count + team.Skills_UsedDeck.Count != 2 || team.Skills.Count != hand + (host ? 0 : 1))
+            { Debug.LogError($"[Practice] Unexpected piles after draw: draw={team.Skills_Deck.Count}, discard={team.Skills_UsedDeck.Count}, hand={team.Skills.Count}, initial hand={hand}"); yield break; }
+            if (!host) MessageDispatcher.Send(new PracticeDiscardReady());
+            while (readyToDiscard != true && Time.realtimeSinceStartup < limit) yield return null;
+            if (readyToDiscard != true) { Debug.LogError("[Practice] Discard barrier timed out"); yield break; }
+            readyToDiscard = null;
+            if (host) MessageDispatcher.Send(new PracticeDiscardReady());
+            team.Skills_UsedDeck.Add(Skill.TempSkill(host ? "S_Hein_1" : "S_Joey_1", source, team));
+            while (team.Skills_Deck.Count + team.Skills_UsedDeck.Count != 4 && Time.realtimeSinceStartup < limit) yield return null;
+            if (team.Skills_Deck.Count + team.Skills_UsedDeck.Count != 4) { Debug.LogError($"[Practice] Concurrent discards lost: draw={team.Skills_Deck.Count}, discard={team.Skills_UsedDeck.Count}"); yield break; }
+            int callbacks = 0;
+            if (!host)
+            {
+                yield return new WaitForSecondsRealtime(1);
+                team.Draw(3, card => { if (card != null && team.LastDraw == card) callbacks++; });
+            }
+            limit = Time.realtimeSinceStartup + 20;
+            while ((team.Skills_Deck.Count + team.Skills_UsedDeck.Count != 1 || (!host && callbacks < 3)) &&
+                Time.realtimeSinceStartup < limit) yield return null;
+            if (team.Skills_Deck.Count + team.Skills_UsedDeck.Count != 1 || team.Skills.Count != hand + (host ? 0 : 4) || (!host && callbacks != 3))
+                Debug.LogError("[Practice] Shared reshuffle lost cards");
+            else Debug.Log("[Practice] PASS repeated draw result, concurrent discards and shared reshuffle");
+        }
     }
 }

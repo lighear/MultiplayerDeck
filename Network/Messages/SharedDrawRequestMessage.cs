@@ -3,23 +3,24 @@ using System.IO;
 namespace MultiplayerDeck.Network.Messages
 {
     /// <summary>抽牌请求消息。</summary>
-    public class RequestDrawMessage : NetworkMessage
+    public class SharedDrawRequestMessage : NetworkMessage
     {
-        public int Count;
+        internal string Battle;
+        internal int Sequence;
 
         public override void Serialize(BinaryWriter bw)
         {
-            bw.Write(Count);
+            bw.Write(Battle); bw.Write(Sequence);
         }
 
         public override void Deserialize(BinaryReader br)
         {
-            Count = br.ReadInt32();
+            Battle = br.ReadString(); Sequence = br.ReadInt32();
         }
 
         public override void Handle(RemotePlayer sender)
         {
-            BattleSyncManager.Instance.ReceiveDrawRequest(sender, Count);
+            BattleSyncManager.Instance.ReceiveDrawRequest(sender, this);
         }
     }
 }

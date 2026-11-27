@@ -10,10 +10,10 @@ namespace MultiplayerDeck
     {
         internal static void Play(BattleSystem battle, string skillKey, List<BattleTarget> targets)
         {
+            var actors = targets.Select(target => target.Resolve(battle)).OfType<BattleEnemy>().Distinct().ToList();
+            if (actors.Count == 0) return;
             var path = new GDESkillData(skillKey).Particle_Path;
             if (string.IsNullOrEmpty(path)) return;
-            var actors = targets.Select(target => target.Resolve(battle)).Where(actor => actor != null).Distinct().ToList();
-            if (actors.Count == 0) return;
 
             // The game owns the addressable handle until battle teardown.
             var load = AddressableLoadManager.LoadManagedAsset<GameObject>(path, AddressableLoadManager.ManageType.Battle);

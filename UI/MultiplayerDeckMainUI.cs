@@ -57,10 +57,12 @@ namespace MultiplayerDeck
             InitializeSteamWhenReady();
 
             NetworkHelper.Update();
+            UpdatePartyInspection();
 
             if (Input.GetKeyDown(KeyCode.F))
             {
-                windowShow = !windowShow;
+                if (inspected != null) CloseParty();
+                else windowShow = !windowShow;
             }
 
             Network.Messages.BloodMistMessage.Tick();
@@ -86,6 +88,7 @@ namespace MultiplayerDeck
 
         private Rect roomEntry;
         private float nextLayout;
+        private Vector2 requestedLayout;
 
         // Search the screen edges for space beside the game's active menu controls.
         private Rect FindEntry(float width, float height)
@@ -95,6 +98,7 @@ namespace MultiplayerDeck
             var corners = new Vector3[4];
             foreach (var control in UnityEngine.UI.Selectable.allSelectables)
             {
+                if (control == null || !control.isActiveAndEnabled) continue;
                 var rect = control.transform as RectTransform;
                 var canvas = control.GetComponentInParent<Canvas>();
                 if (rect == null || canvas == null || !canvas.isActiveAndEnabled) continue;
@@ -119,6 +123,12 @@ namespace MultiplayerDeck
         private void OnGUI()
         {
             EnsureGuiResources();
+            if (inspected != null)
+            {
+                partyRect = GUILayout.Window(124, partyRect, DrawPartyWindow, inspected.userName + " 的队伍", windowStyle);
+                if (Event.current.type == EventType.Repaint) shield?.Place(new Rect(), partyRect);
+                return;
+            }
             bool inGame = FieldSystem.instance != null || BattleSystem.instance != null;
             if (!windowShow)
             {
@@ -129,8 +139,9 @@ namespace MultiplayerDeck
                 {
                     float width = votes.Length == 0 ? 152f : 214f;
                     float height = 34f * Mathf.Max(1, votes.Length);
-                    if (Time.unscaledTime >= nextLayout || roomEntry.width != width || roomEntry.height != height)
+                    if (Time.unscaledTime >= nextLayout || requestedLayout != new Vector2(width, height))
                     {
+                        requestedLayout = new Vector2(width, height);
                         nextLayout = Time.unscaledTime + 0.25f;
                         roomEntry = FindEntry(width, height);
                     }
@@ -147,6 +158,7 @@ namespace MultiplayerDeck
                 }
                 if (BattleSyncManager.Instance.battleStartDeckManager.Waiting)
                     GUI.Box(new Rect((Screen.width - 236f) / 2f, 6f, 236f, 26f), "等待队友进入战斗并合并牌库…");
+                DrawMapPartyTarget(entry);
                 if (Event.current.type == EventType.Repaint) shield?.Place(entry, new Rect());
                 return;
             }

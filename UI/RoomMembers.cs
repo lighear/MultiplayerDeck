@@ -83,6 +83,9 @@ namespace MultiplayerDeck
 
             Rect nameRect = new Rect(rowRect.x + 58f, rowRect.y + 5f, rowRect.width - 170f, 22f);
             GUI.Label(nameRect, string.IsNullOrEmpty(player.userName) ? "未命名玩家" : player.userName + (player == TogetherManager.currentUser ? "（你）" : ""), playerNameStyle);
+            if (CanInspectMap && !player.IsUser(TogetherManager.currentUser.steamUser) &&
+                GUI.Button(new Rect(rowRect.xMax - 118f, rowRect.y + 12f, 66f, 28f), "查看队伍"))
+                OpenParty(player);
 
             if (TogetherManager.ActiveLobby != null && player.IsUser(TogetherManager.ActiveLobby.ownerID))
             {
