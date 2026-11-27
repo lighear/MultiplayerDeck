@@ -1,0 +1,269 @@
+using GameDataEditor;
+using HarmonyLib;
+using MultiplayerDeck.Network.Messages;
+using System.Collections;
+using System.Collections.Generic;
+using System.Reflection;
+using UnityEngine;
+
+namespace MultiplayerDeck
+{
+    public partial class MultiplayerDeck_Plugin
+    {
+        [HarmonyPatch(typeof(FieldSystem), "BattleStartCo")]
+        public static class BattleStartSyncPatch
+        {
+            [HarmonyPostfix]
+            public static void Postfix(GDEEnemyQueueData QueueData, string MapKey, bool curse, string RewardKey, string Preset, bool NomalBattle, bool NoGameOver)
+            {
+                if(!IsMultiplayer)
+                {
+                    return;
+                }
+                MessageDispatcher.Send(new BattleStartMessage { QueueData = QueueData.Key, NormalBattle = NomalBattle, Cursed = curse, RewardKey = RewardKey, Preset = Preset, NoGameover = NoGameOver });
+            }
+        }
+
+        [HarmonyPatch]
+        public static class NextStagePrevention
+        {
+            public static IEnumerable<MethodBase> TargetMethods()
+            {
+                yield return AccessTools.Method(typeof(MiniBossObject), "GoCamp");
+                yield return AccessTools.Method(typeof(FieldSystem), "ReturnArkButton");
+                yield return AccessTools.Method(typeof(Camp), "NextMap");
+                yield return AccessTools.Method(typeof(Door), "Trigger");
+                yield return AccessTools.Method(typeof(RedWall), "Enter");
+                yield return AccessTools.Method(typeof(Camp), "NextMap_Master");
+            }
+
+            public static bool Prefix()
+            {
+                if (!IsMultiplayer)
+                {
+                    return true;
+                }
+                if (StageSyncManager.Instance.forceNextStage)
+                {
+                    StageSyncManager.Instance.forceNextStage = false;
+                    return true;
+                }
+                return false;
+            }
+        }
+
+        [HarmonyPatch]
+        public static class ActivateNextStageVotePatch
+        {
+            [HarmonyPatch(typeof(CharSelectMainUIV2), "Apply")]
+            [HarmonyPostfix]
+            public static void CharSelectionApply()
+            {
+                if (!IsMultiplayer)
+                {
+                    return;
+                }
+                if (!VoteManager.Instance.HasActiveVote(VoteManager.VoteTheme.FirstStage))
+                {
+                    VoteManager.Instance.StartVote(VoteManager.VoteTheme.FirstStage);
+                }
+            }
+
+
+            [HarmonyPatch(typeof(FieldSystem), "BattleEnd")]
+            [HarmonyPostfix]
+            public static void BattleEnd(ref IEnumerator __result)
+            {
+                if (!IsMultiplayer)
+                {
+                    return;
+                }
+
+                __result = StartNextStageVote(__result);
+                IEnumerator StartNextStageVote(IEnumerator origin)
+                {
+                    yield return origin;
+                    VoteManager.Instance.AbortVote(VoteManager.VoteTheme.TurnEnd);
+                    Debug.Log("[MultiplayerDeck] CanNextStage: " + StageSyncManager.Instance.bossClear);
+                    if (StageSyncManager.Instance.bossClear)
+                    {
+                        VoteManager.Instance.StartVote(VoteManager.VoteTheme.NextStage);
+                    }
+                }
+            }
+
+            [HarmonyPatch(typeof(FieldSystem), "CampfireMap")]
+            [HarmonyPostfix]
+            public static void Campfire()
+            {
+                if (!IsMultiplayer)
+                {
+                    return;
+                }
+                VoteManager.Instance.StartVote(VoteManager.VoteTheme.NextStage);
+            }
+
+            [HarmonyPatch(typeof(RedWall), "CrimsonWallOff")]
+            [HarmonyPostfix]
+            public static void CrimsonWilderness()
+            {
+                if (!IsMultiplayer)
+                {
+                    return;
+                }
+                VoteManager.Instance.StartVote(VoteManager.VoteTheme.EnterCrimson);
+            }
+
+            [HarmonyPatch(typeof(StageCrimsonChest), "RDMainReward")]
+            [HarmonyPostfix]
+            public static void LeaveCrimsonWilderness()
+            {
+                if (!IsMultiplayer)
+                {
+                    return;
+                }
+                VoteManager.Instance.StartVote(VoteManager.VoteTheme.NextStage);
+            }
+
+            [HarmonyPatch(typeof(UseNecklaceUI), "On")]
+            [HarmonyPostfix]
+            public static void UltimateAzar()
+            {
+                if (!IsMultiplayer)
+                {
+                    return;
+                }
+                VoteManager.Instance.StartVote(VoteManager.VoteTheme.EnterAzar);
+            }
+
+            [HarmonyPatch(typeof(FieldSystem), "LoadOneSaveMap")]
+            [HarmonyPostfix]
+            public static void AfterLoadSave()
+            {
+                if (!IsMultiplayer)
+                {
+                    return;
+                }
+                if (PlayData.TSavedata.BossClear)
+                {
+                    VoteManager.Instance.StartVote(VoteManager.VoteTheme.NextStage);
+                }
+                if (PlayData.TSavedata.Crimson_Open)
+                {
+                    VoteManager.Instance.StartVote(VoteManager.VoteTheme.EnterCrimson);
+                }
+                if (PlayData.TSavedata.UseNecklaceOn)
+                {
+                    VoteManager.Instance.StartVote(VoteManager.VoteTheme.EnterAzar);
+                }
+            }
+        }
+
+        [HarmonyPatch]
+        public static class StageMapSyncPatch
+        {
+            [HarmonyPatch(typeof(HexGenerator), "GeneratorMap")]
+            [HarmonyPrefix]
+            public static bool ClientLoadReceivedMap(ref HexMap __result)
+            {
+                if (!IsMultiplayer || IsLobbyOwner)
+                {
+                    return true;
+                }
+                if (PlayData.TSavedata != null && PlayData.TSavedata.IsLoaded)
+                {
+                    return true;
+                }
+
+                if (StageMapSerializer.mapPacket != null)
+                {
+                    var packet = StageMapSerializer.mapPacket;
+                    StageMapSerializer.mapPacket = null;
+                    __result = StageMapSerializer.LoadRemoteMap(packet);
+                    return false;
+                }
+                Debug.LogError("[MultiplayerDeck] StageMapSyncHelper.mapPacket is null. Map Not Synchronized");
+                return true;
+            }
+
+            [HarmonyPatch(typeof(FieldSystem), "StageStart")]
+            [HarmonyPostfix]
+            public static void ServerSendMapAndClientLoadMapCompletion()
+            {
+                if (!IsMultiplayer)
+                {
+                    return;
+                }
+                if (PlayData.TSavedata != null && PlayData.TSavedata.IsLoaded)
+                {
+                    return;
+                }
+
+                if (IsLobbyOwner)
+                {
+                    StageMapSerializer.NetStageMapPacket packet = StageMapSerializer.CreateMapPacket();
+                    byte[] xmlPayload = StageMapSerializer.SerializeMapPayload(packet);
+                    Debug.Log("[MultiplayerDeck] Map Packet Size: " + xmlPayload.Length);
+                    MessageDispatcher.Send(new StageMapMessage { Payload = xmlPayload });
+                }
+                else
+                {
+                    MessageDispatcher.Send(new NextStageCompleteMessage());
+                }
+
+                MultiLucySkelController.InitializeRemotePlayers();
+            }
+        }
+
+
+        [HarmonyPatch(typeof(StageSystem), "MonsterTileDelete")]
+        public static class MonsterClearPatch
+        {
+            [HarmonyPostfix]
+            public static void Postfix(Vector2 Pos)
+            {
+                if (!IsMultiplayer)
+                {
+                    return;
+                }
+                MessageDispatcher.Send(new MonsterClearMessage { X = Pos.x, Y = Pos.y });
+            }
+        }
+
+        [HarmonyPatch]
+        public static class BossClearPatch
+        {
+            [HarmonyPatch(typeof(MiniBossObject), "BossClear", MethodType.Setter)]
+            [HarmonyPostfix]
+            public static void MiniBossClear(bool value)
+            {
+                if (!IsMultiplayer)
+                {
+                    return;
+                }
+
+                if (value && !StageSyncManager.Instance.bossClear)
+                {
+                    StageSyncManager.Instance.bossClear = true;
+                    MessageDispatcher.Send(new BossClearMessage());
+                }
+            }
+
+            [HarmonyPatch(typeof(Stage1Events), "BossClear", MethodType.Setter)]
+            [HarmonyPostfix]
+            public static void BossClear(bool value)
+            {
+                if (!IsMultiplayer)
+                {
+                    return;
+                }
+
+                if (value && !StageSyncManager.Instance.bossClear)
+                {
+                    StageSyncManager.Instance.bossClear = true;
+                    MessageDispatcher.Send(new BossClearMessage());
+                }
+            }
+        }
+    }
+}

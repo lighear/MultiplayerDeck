@@ -405,45 +405,9 @@
     </Reference>
 <!-- Extra Reference End-->
   </ItemGroup>
-                                <!-- Compile ItemGroup Start-->
+    <!-- Compile ItemGroup Start-->
   <ItemGroup>
-    <Compile Include="MultiplayerDeckMainUI.cs" />
-    <Compile Include="MultiplayerDeck_ModDefinition.cs" />
-    <Compile Include="MultiplayerDeck_ModItemKeys.cs" />
-    <Compile Include="MultiplayerDeck_Plugin.cs" />
-    <Compile Include="TogetherManager.cs" />
-    <Compile Include="VoteManager.cs" />
-    <Compile Include="Buff\B_MultiplayerDeck_LifeLink.cs" />
-    <Compile Include="BuffSyncAPI\BuffSyncRegistry.cs" />
-    <Compile Include="MultiLucySkelController\MultiLucySkelController.cs" />
-    <Compile Include="MultiLucySkelController\MultiLucySkelControllerTest.cs" />
-    <Compile Include="MultiLucySkelController\PlayerNameTag.cs" />
-    <Compile Include="Network\Interfaces.cs" />
-    <Compile Include="Network\MessageSerializer.cs" />
-    <Compile Include="Network\NetDataType.cs" />
-    <Compile Include="Network\NetworkHelper.cs" />
-    <Compile Include="Network\Packet.cs" />
-    <Compile Include="Network\RemotePlayer.cs" />
-    <Compile Include="Network\Lan\LanLobby.cs" />
-    <Compile Include="Network\Lan\LanManager.cs" />
-    <Compile Include="Network\Messages\BattleMessageHandler.cs" />
-    <Compile Include="Network\Messages\BuffMessageHandler.cs" />
-    <Compile Include="Network\Messages\IMessageHandler.cs" />
-    <Compile Include="Network\Messages\LobbyMessageHandler.cs" />
-    <Compile Include="Network\Messages\MessageDispatcher.cs" />
-    <Compile Include="Network\Messages\PlayerMessageHandler.cs" />
-    <Compile Include="Network\Messages\StageMessageHandler.cs" />
-    <Compile Include="Network\Messages\VoteMessageHandler.cs" />
-    <Compile Include="Network\Steam\SteamCallbacks.cs" />
-    <Compile Include="Network\Steam\SteamIntegration.cs" />
-    <Compile Include="Network\Steam\SteamLobby.cs" />
-    <Compile Include="obj\Debug\.NETFramework,Version=v4.7.2.AssemblyAttributes.cs" />
-    <Compile Include="Skill\SkillExtended_Network.cs" />
-    <Compile Include="SyncManager\BattleSyncManager.cs" />
-    <Compile Include="SyncManager\BuffSyncManager.cs" />
-    <Compile Include="SyncManager\SkillSerializer.cs" />
-    <Compile Include="SyncManager\StageMapSerializer.cs" />
-    <Compile Include="SyncManager\StageSyncManager.cs" />
+    <Compile Include="**\*.cs" Exclude="obj\**;bin\**;.vs\**;.git\**" />
   </ItemGroup>
   <!-- Compile ItemGroup End-->
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
