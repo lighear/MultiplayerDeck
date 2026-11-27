@@ -139,7 +139,8 @@ namespace MultiplayerDeck
             StageSystem.instance.Map.MapObject[(int)Pos.x, (int)Pos.y].Info.Cursed = false;
             if (StageSystem.instance.Map.MapObject[(int)Pos.x, (int)Pos.y].MonsterEffect != null)
             {
-                StageSystem.instance.Map.MapObject[(int)Pos.x, (int)Pos.y].MonsterEffect.GetComponentInChildren<ParticleSystem>().emissionRate = 0f;
+                var particles = StageSystem.instance.Map.MapObject[(int)Pos.x, (int)Pos.y].MonsterEffect.GetComponentInChildren<ParticleSystem>();
+                if (particles != null) particles.Stop(true, ParticleSystemStopBehavior.StopEmitting);
                 Object.Destroy(StageSystem.instance.Map.MapObject[(int)Pos.x, (int)Pos.y].MonsterEffect);
             }
             StageSystem.instance.UpdateMove();

@@ -18,7 +18,7 @@ namespace MultiplayerDeck
 	/// <summary>
 	/// 生命链接
 	/// </summary>
-    public class B_MultiplayerDeck_LifeLink : Buff, IP_HPChange1
+    public class B_MultiplayerDeck_LifeLink : Buff
     {
         public override void Init()
         {
@@ -33,19 +33,5 @@ namespace MultiplayerDeck
             this.BChar.HP = this.BChar.GetStat.maxhp;
         }
 
-        public void HPChange1(BattleChar Char, bool Healed, int PreHPNum, int NewHPNum)
-        {
-            if (BattleSyncManager.Instance.enemyHpSyncing)
-            {
-                return;
-            }
-
-            if (Char == this.BChar)
-            {
-                string key = this.BChar.Info.KeyData;
-                int position = BattleSystem.instance.EnemyTeam.AliveChars.FindAll(enemy => enemy.Info.KeyData == key).FindIndex(enemy => enemy == this.BChar);
-                MessageDispatcher.Send(new EnemyHpChangeMessage { EnemyKey = key, Position = position, Hp = NewHPNum });
-            }
-        }
     }
 }

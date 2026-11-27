@@ -1,5 +1,6 @@
 using UnityEngine;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace MultiplayerDeck
 {
@@ -35,17 +36,13 @@ namespace MultiplayerDeck
             GUILayout.Label(string.Format("{0}/{1}", VoteManager.Instance.GetYesVoteCount(session.voteTheme), session.GetTotalPlayerCount()), mutedStyle, GUILayout.Width(50f));
             GUILayout.EndHorizontal();
 
+            var waiting = TogetherManager.players.Where(p => !VoteManager.Instance.HasPlayerVotedYes(p, session.voteTheme)).Select(p => p.userName);
+            GUILayout.Label("等待 " + string.Join("、", waiting), mutedStyle);
             GUILayout.BeginHorizontal();
-            GUI.enabled = VoteManager.Instance.UnlockYesVoteButton(session.voteTheme);
-            if (GUILayout.Button("同意", GUILayout.Height(28f)))
-            {
-                VoteManager.Instance.Vote(session.voteTheme);
-            }
-            GUI.enabled = VoteManager.Instance.HasLocalPlayerVotedYes(session.voteTheme);
-            if (GUILayout.Button("撤回", GUILayout.Height(28f)))
-            {
-                VoteManager.Instance.Vote(session.voteTheme, true);
-            }
+            bool voted = VoteManager.Instance.HasLocalPlayerVotedYes(session.voteTheme);
+            GUI.enabled = voted || VoteManager.Instance.UnlockYesVoteButton(session.voteTheme);
+            string action = voted ? "已同意 · 撤回" : "同意" + GetVoteTitle(session.voteTheme);
+            if (GUILayout.Button(action, GUILayout.Height(32f))) VoteManager.Instance.Vote(session.voteTheme, voted);
             GUI.enabled = true;
             GUILayout.EndHorizontal();
             GUILayout.EndVertical();

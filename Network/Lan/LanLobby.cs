@@ -27,8 +27,8 @@ namespace MultiplayerDeck.Network
             _manager = manager;
             steamID = new CSteamID(0x4C414E4C4F424259u); // "LANLOBBY" marker
             ownerID = new CSteamID(1u); // host is always ID 1
-            owner = manager.LocalPlayerName;
-            name = manager.LocalPlayerName + "'s LAN Game";
+            owner = manager.GetPlayer(1)?.userName ?? manager.LocalPlayerName;
+            name = owner + " 的房间";
         }
 
         public bool IsOwner()

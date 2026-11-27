@@ -26,10 +26,7 @@ namespace MultiplayerDeck.Network.Messages
         public override void Deserialize(BinaryReader br)
         {
             IsDto = br.ReadBoolean();
-            if (IsDto)
-                DeckDto = SkillSerializer.SkillDTOListDeserialize(br);
-            else
-                Deck = SkillSerializer.SkillListDeserialize(br);
+            DeckDto = SkillSerializer.SkillDTOListDeserialize(br);
         }
 
         public override void Handle(RemotePlayer sender)
@@ -37,11 +34,12 @@ namespace MultiplayerDeck.Network.Messages
             Debug.Log("[DeckSync] Received BattleStartDeck. IsOwner=" + NetworkHelper.IsLobbyOwner());
             if (NetworkHelper.IsLobbyOwner())
             {
-                BattleSyncManager.Instance.ReceiveDeckContribution(sender, DeckDto);
+                if (!IsDto) BattleSyncManager.Instance.ReceiveDeckContribution(sender, DeckDto);
             }
             else
             {
-                BattleSyncManager.Instance.ReceiveCombinedDeck(sender, Deck);
+                if (IsDto && sender != null && sender.IsUser(TogetherManager.ActiveLobby.ownerID))
+                    BattleSyncManager.Instance.ReceiveCombinedDeck(sender, DeckDto?.ConvertAll(SkillSerializer.CreateSkillFromDTO).FindAll(card => card != null));
             }
         }
     }

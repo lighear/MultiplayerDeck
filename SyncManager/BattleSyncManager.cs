@@ -30,16 +30,12 @@ namespace MultiplayerDeck
 
         private int lastDeckHash;
         private int lastUsedHash;
-        private int lastTurnActionNum;
         private int lastAppliedDeckVersion;
         private int lastAppliedUsedDeckVersion;
         private HashSet<int> appliedDrawResultVersions = new HashSet<int>();
         public int deckStateVersion;
         public bool deckSyncing;
         public bool drawResultApplying;
-        public bool enemyHpSyncing;
-        public bool turnActionNumSyncing;
-        public bool turnEnding;
         public BattleStartDeckManager battleStartDeckManager = new BattleStartDeckManager();
 
         public void Tick()
@@ -53,22 +49,18 @@ namespace MultiplayerDeck
                 SendDeckStateWhenChanged();
                 SendDeckMutationReportWhenChanged();
             }
-            SendTurnActionNumWhenChanged();
         }
 
         public void Initialize()
         {
             lastDeckHash = 0;
             lastUsedHash = 0;
-            lastTurnActionNum = 0;
             lastAppliedDeckVersion = 0;
             lastAppliedUsedDeckVersion = 0;
             appliedDrawResultVersions.Clear();
             deckStateVersion = 0;
             deckSyncing = false;
             drawResultApplying = false;
-            enemyHpSyncing = false;
-            turnActionNumSyncing = false;
             battleStartDeckManager.Initialize();
         }
 
@@ -159,8 +151,8 @@ namespace MultiplayerDeck
             lastDeckHash = SkillListHash(team.Skills_Deck);
             lastUsedHash = SkillListHash(team.Skills_UsedDeck);
             MessageDispatcher.Send(new DrawResultMessage { TargetPlayerId = player.steamUser.m_SteamID, Version = deckStateVersion, Cards = cards });
-            MessageDispatcher.Send(new DeckStateMessage { Version = deckStateVersion, UsedDeck = false, Skills = team.Skills_Deck });
-            MessageDispatcher.Send(new DeckStateMessage { Version = deckStateVersion, UsedDeck = true, Skills = team.Skills_UsedDeck });
+            PublishPile(false, team.Skills_Deck);
+            PublishPile(true, team.Skills_UsedDeck);
         }
 
         public void ApplyDrawResult(ulong targetPlayerId, int version, List<SkillNetworkDTO> cards)
@@ -222,7 +214,7 @@ namespace MultiplayerDeck
             drawResultApplying = false;
         }
 
-        public void ReceiveDeckMutationReport(RemotePlayer player, bool usedDeck, List<Skill> newDeck)
+        public void ReceiveDeckMutationReport(RemotePlayer player, bool usedDeck, List<Skill> newDeck, int baseVersion)
         {
             if (!MultiplayerDeck_Plugin.IsLobbyOwner || player == null || BattleSystem.instance == null || newDeck == null)
             {
@@ -230,42 +222,27 @@ namespace MultiplayerDeck
             }
 
             List<Skill> targetDeck = usedDeck ? BattleSystem.instance.AllyTeam.Skills_UsedDeck : BattleSystem.instance.AllyTeam.Skills_Deck;
+            SendDeckStateWhenChanged();
+            if (baseVersion != (usedDeck ? lastAppliedUsedDeckVersion : lastAppliedDeckVersion))
+            {
+                deckStateVersion++;
+                PublishPile(usedDeck, targetDeck);
+                return;
+            }
             targetDeck.Clear();
             targetDeck.AddRange(newDeck);
 
             deckStateVersion++;
             UpdateDeckHashes();
-            MessageDispatcher.Send(new DeckStateMessage { Version = deckStateVersion, UsedDeck = usedDeck, Skills = targetDeck });
+            PublishPile(usedDeck, targetDeck);
             //Debug.Log("[DeckSync] Accepted DeckMutationReport. player=" + player.userName + ", usedDeck=" + usedDeck + ", count=" + newDeck.Count + ", version=" + deckStateVersion);
         }
 
-        public void ApplyEnemyHp(string enemyKey, int position, int hp)
+        private void PublishPile(bool usedDeck, List<Skill> cards)
         {
-            if (BattleSystem.instance == null)
-            {
-                return;
-            }
-            enemyHpSyncing = true;
-            List<BattleChar> list = BattleSystem.instance.EnemyTeam.AliveChars.FindAll(enemy => enemy.Info.KeyData == enemyKey);
-            if (list.IsValidIndex(position))
-            {
-                list[position].HP = hp;
-            }
-            enemyHpSyncing = false;
-        }
-
-        public void ApplyTurnActionNum(int value)
-        {
-            if (BattleSystem.instance != null && BattleSystem.instance.AllyTeam != null)
-            {
-                turnActionNumSyncing = true;
-                BattleSystem.instance.AllyTeam.TurnActionNum = value;
-                if (!BattleSystem.instance.EnemyCheck && !turnEnding)
-                {
-                    BattleSystem.instance.StartCoroutine(BattleSystem.instance.EnemyTurn(false));
-                }
-                turnActionNumSyncing = false;
-            }
+            if (usedDeck) lastAppliedUsedDeckVersion = deckStateVersion;
+            else lastAppliedDeckVersion = deckStateVersion;
+            MessageDispatcher.Send(new DeckStateMessage { UsedDeck = usedDeck, Skills = cards, Version = deckStateVersion });
         }
 
         public void ReceiveExchangedSkill(Skill skill)
@@ -316,12 +293,12 @@ namespace MultiplayerDeck
             if (deckChange)
             {
                 deckStateVersion++;
-                MessageDispatcher.Send(new DeckStateMessage { Version = deckStateVersion, UsedDeck = false, Skills = team.Skills_Deck });
+                PublishPile(false, team.Skills_Deck);
             }
             if (usedChange)
             {
                 deckStateVersion++;
-                MessageDispatcher.Send(new DeckStateMessage { Version = deckStateVersion, UsedDeck = true, Skills = team.Skills_UsedDeck });
+                PublishPile(true, team.Skills_UsedDeck);
             }
             
         }
@@ -352,39 +329,11 @@ namespace MultiplayerDeck
 
             if (deckChange)
             {
-                MessageDispatcher.Send(new DeckMutationReportMessage { UsedDeck = false, Skills = team.Skills_Deck });
+                MessageDispatcher.Send(new DeckMutationReportMessage { BaseVersion = lastAppliedDeckVersion, UsedDeck = false, Skills = team.Skills_Deck });
             }
             if (usedChange)
             {
-                MessageDispatcher.Send(new DeckMutationReportMessage { UsedDeck = true, Skills = team.Skills_UsedDeck });
-            }
-        }
-
-        private void SendTurnActionNumWhenChanged()
-        {
-            if (!MultiplayerDeck_Plugin.IsMultiplayer)
-            {
-                return;
-            }
-
-            if (turnEnding)
-            {
-                return;
-            }
-
-            int newTurnActionNum = BattleSystem.instance.AllyTeam.TurnActionNum;
-            if (newTurnActionNum != lastTurnActionNum)
-            {
-                lastTurnActionNum = newTurnActionNum;
-                if (turnActionNumSyncing)
-                {
-                    turnActionNumSyncing = false;
-                    return;
-                }
-                if (newTurnActionNum > 0)
-                {
-                    MessageDispatcher.Send(new TurnActionNumMessage { Value = newTurnActionNum });
-                }
+                MessageDispatcher.Send(new DeckMutationReportMessage { BaseVersion = lastAppliedUsedDeckVersion, UsedDeck = true, Skills = team.Skills_UsedDeck });
             }
         }
 

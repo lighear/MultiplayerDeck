@@ -67,7 +67,6 @@ namespace MultiplayerDeck
 
         private readonly Dictionary<VoteTheme, VoteSession> activeVotes = new Dictionary<VoteTheme, VoteSession>();
         private readonly Dictionary<VoteTheme, Action> voteCallbacks = new Dictionary<VoteTheme, Action>();
-        private VoteUI currentVoteUI;
 
         public event Action<VoteSession> OnVoteStarted;
         public event Action<VoteSession> OnVoteUpdated;
@@ -320,15 +319,15 @@ namespace MultiplayerDeck
             }
             if (voteTheme == VoteTheme.FirstStage)
             {
-                return PlayData.TSavedata.Party.Count > 0;
+                return PlayData.TSavedata?.Party?.Count > 0;
             }
             if (voteTheme == VoteTheme.EnterCrimson)
             {
-                return PlayData.TSavedata.Crimson_Open;
+                return PlayData.TSavedata?.Crimson_Open == true;
             }
             if (voteTheme == VoteTheme.EnterAzar)
             {
-                return PlayData.TSavedata.UseNecklaceOn;
+                return PlayData.TSavedata?.UseNecklaceOn == true;
             }
             return true;
         }
@@ -376,7 +375,6 @@ namespace MultiplayerDeck
                 return;
             }
 
-            BattleSyncManager.Instance.turnEnding = true;
 
             BattleSystem.instance.TargetSelectCancel();
             BattleSystem.instance.ActWindow.WasteButton.Quit();

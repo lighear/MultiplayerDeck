@@ -1,26 +1,50 @@
+using System.Collections.Generic;
 using System.IO;
 
 namespace MultiplayerDeck.Network.Messages
 {
-    /// <summary>技能使用消息。</summary>
     public class SkillPlayedMessage : NetworkMessage
     {
         public string SkillName;
+        private string skillKey;
+        private string battleKey;
+        private List<BattleTarget> targets = new List<BattleTarget>();
 
-        public override void Serialize(BinaryWriter bw)
+        public static SkillPlayedMessage Capture(Skill skill, List<BattleChar> targets)
         {
-            bw.Write(SkillName ?? string.Empty);
+            return new SkillPlayedMessage
+            {
+                SkillName = skill.MySkill.Name,
+                skillKey = string.IsNullOrEmpty(skill.MySkill.KeyID) ? skill.MySkill.Key : skill.MySkill.KeyID,
+                battleKey = BattleSystem.instance.MainQueueData?.Key ?? "",
+                targets = BattleTarget.Capture(targets == null || targets.Count == 0
+                    ? new List<BattleChar> { skill.Master } : targets)
+            };
         }
 
-        public override void Deserialize(BinaryReader br)
+        public override void Serialize(BinaryWriter writer)
         {
-            SkillName = br.ReadString();
+            writer.Write(SkillName ?? "");
+            writer.Write(skillKey ?? "");
+            writer.Write(battleKey ?? "");
+            BattleTarget.Write(writer, targets);
+        }
+
+        public override void Deserialize(BinaryReader reader)
+        {
+            SkillName = reader.ReadString();
+            if (reader.BaseStream.Position == reader.BaseStream.Length) return; // Original name-only packet.
+            skillKey = reader.ReadString();
+            battleKey = reader.ReadString();
+            targets = BattleTarget.Read(reader);
         }
 
         public override void Handle(RemotePlayer sender)
         {
-            if (sender != TogetherManager.currentUser)
-                BattleSyncManager.Instance.ApplyRemoteSkillName(SkillName);
+            var battle = BattleSystem.instance;
+            if (battle == null || (battleKey != null && battleKey != (battle.MainQueueData?.Key ?? ""))) return;
+            BattleSyncManager.Instance.ApplyRemoteSkillName(SkillName);
+            if (!string.IsNullOrEmpty(skillKey)) RemoteSkillVisual.Play(battle, skillKey, targets);
         }
     }
 }

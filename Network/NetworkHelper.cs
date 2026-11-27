@@ -27,6 +27,7 @@ namespace MultiplayerDeck.Network
 
         public static void Update()
         {
+            lan?.Pump();
             if (IsLanActive())
             {
                 lan.GetPacket(packet);

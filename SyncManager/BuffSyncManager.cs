@@ -20,6 +20,7 @@ namespace MultiplayerDeck
 
         public static void HandleRemoteBuffAdd(string buffKey, string targetCharKey, int targetPosition, bool targetIsAlly, string userCharKey, int userPosition, bool userIsAlly, int stackNum, int lifetime, byte[] customData)
         {
+            if (!targetIsAlly && EnemyBuffReplica.Supports(buffKey)) return;
             if (BattleSystem.instance == null)
             {
                 Debug.LogWarning("[BuffSyncAPI] Cannot handle remote buff add: BattleSystem is null");
@@ -70,6 +71,7 @@ namespace MultiplayerDeck
                     return;
                 }
 
+                if (__instance is BattleEnemy && EnemyBuffReplica.Supports(key)) return;
                 if (!BuffSyncRegistry.ShouldSyncBuff(key, UseState, __instance))
                 {
                     return;

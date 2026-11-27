@@ -25,6 +25,7 @@ namespace MultiplayerDeck
 
 		public static RemotePlayer GetCurrentUser()
 		{
+			if (currentUser == null) return null;
 			foreach (RemotePlayer player in players)
 			{
 				if (player.IsUser(currentUser.steamUser))
