@@ -9,22 +9,12 @@ namespace MultiplayerDeck
         private void DrawVotePanel()
         {
             IReadOnlyList<VoteManager.VoteSession> sessions = VoteManager.Instance.GetActiveVotes();
-            GUILayout.BeginVertical(boxStyle);
-            if (sessions.Count == 0)
-            {
-                GUILayout.BeginHorizontal();
-                GUILayout.Label("暂无投票", mutedStyle);
-                GUILayout.FlexibleSpace();
-                GUILayout.EndHorizontal();
-                GUILayout.EndVertical();
-                return;
-            }
-
+            if (sessions.Count == 0) return;
+            Divider();
             foreach (VoteManager.VoteSession session in sessions)
             {
                 DrawVoteSession(session);
             }
-            GUILayout.EndVertical();
         }
 
         private void DrawVoteSession(VoteManager.VoteSession session)
@@ -58,7 +48,7 @@ namespace MultiplayerDeck
                 label += "  " + manager.GetYesVoteCount(theme) + "/" + session.GetTotalPlayerCount();
                 clicked = GUI.Button(bounds.Value, label, entryStyle);
             }
-            else clicked = GUILayout.Button(label, GUILayout.Height(32f));
+            else clicked = GUILayout.Button(label, entryStyle);
             GUI.enabled = enabled;
             if (clicked) manager.Vote(theme, voted);
         }

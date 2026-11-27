@@ -18,20 +18,9 @@ namespace MultiplayerDeck
         private string lanPlayerName = "Player";
         private string lanPort = "24567";
         private Rect windowRect = new Rect(16f, 54f, 430f, 0f);
-        private Vector2 lobbyScroll;
-        private GUIStyle windowStyle;
-        private GUIStyle entryStyle;
-        private GUIStyle boxStyle;
-        private GUIStyle subTitleStyle;
-        private GUIStyle playerNameStyle;
-        private GUIStyle mutedStyle;
-        private GUIStyle badgeStyle;
-        private GUIStyle voteBadgeStyle;
-        private Texture2D fallbackAvatar;
-        private Texture2D panelTexture;
-        private Texture2D rowTexture;
-        private Texture2D ownerTexture;
-        private Texture2D voteTexture;
+        private Vector2 panelScroll;
+        private float panelBodyHeight;
+        private bool scrollRoomBody;
 
         private void Start()
         {
@@ -162,25 +151,35 @@ namespace MultiplayerDeck
                 return;
             }
 
-            windowRect.width = Mathf.Min(430f, Screen.width);
+            windowRect.width = Mathf.Min(446f, Screen.width);
             windowRect.x = Mathf.Clamp(windowRect.x, 0, Mathf.Max(0, Screen.width - windowRect.width));
             windowRect.y = Mathf.Clamp(windowRect.y, 0, Mathf.Max(0, Screen.height - windowRect.height));
-            windowRect = GUILayout.Window(123, windowRect, Window, "联机房间", windowStyle);
+            windowRect.height = 0;
+            windowRect = GUILayout.Window(123, windowRect, Window, GUIContent.none, windowStyle,
+                GUILayout.Width(windowRect.width));
             if (Event.current.type == EventType.Repaint) shield?.Place(new Rect(), windowRect);
         }
 
         private void Window(int id)
         {
-            if (GUI.Button(new Rect(windowRect.width - 62f, 3f, 54f, 22f), "收起 F")) windowShow = false;
-            if (!MultiplayerDeck_Plugin.IsMultiplayer)
-            {
-                DrawNoLobby();
-                GUI.DragWindow();
-                return;
-            }
-
-            DrawLobby();
-            GUI.DragWindow();
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("联机房间", headerStyle);
+            GUILayout.FlexibleSpace();
+            if (GUILayout.Button("收起  F", smallButton, GUILayout.Width(66f))) windowShow = false;
+            GUILayout.EndHorizontal();
+            Divider();
+            float available = Mathf.Max(60f, Screen.height - 74f);
+            if (Event.current.type == EventType.Layout) scrollRoomBody = panelBodyHeight > available;
+            if (scrollRoomBody)
+                panelScroll = GUILayout.BeginScrollView(panelScroll, false, false, GUILayout.Height(available));
+            GUILayout.BeginVertical(GUILayout.ExpandHeight(false));
+            if (MultiplayerDeck_Plugin.IsMultiplayer) DrawLobby();
+            else DrawNoLobby();
+            GUILayout.EndVertical();
+            if (Event.current.type == EventType.Repaint)
+                panelBodyHeight = Mathf.Ceil(GUILayoutUtility.GetLastRect().height) + 6f;
+            if (scrollRoomBody) GUILayout.EndScrollView();
+            GUI.DragWindow(new Rect(0, 0, windowRect.width - 90f, 44f));
         }
 
     }

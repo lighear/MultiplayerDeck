@@ -96,8 +96,8 @@ namespace MultiplayerDeck
         {
             Silence(view.gameObject);
             view.gameObject.SetActive(true);
-            // Both the portrait strip and the alternate tabs ship with shoulder glyphs.
-            foreach (var path in new[] { "PadKey", "Select/LBKey", "Select/RBKey" })
+            // Native shortcuts for illustration, gifts and the local tabs belong to the editable sheet.
+            foreach (var path in new[] { "KeyAlign", "PadKey", "Select/LBKey", "Select/RBKey" })
                 view.transform.Find(path)?.gameObject.SetActive(false);
             // A player may already have opened the ordinary Tab sheet this run.
             foreach (var slot in view.CharFaceAlignTr) Clear(slot);

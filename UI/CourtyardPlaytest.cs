@@ -281,6 +281,8 @@ namespace MultiplayerDeck
             }
             yield return new WaitForSecondsRealtime(0.2f);
             var member = partyStatus[1];
+            if (sheet.transform.Find("KeyAlign").gameObject.activeInHierarchy)
+            { Debug.LogError("[CourtyardCheck] Visible local shortcuts on teammate sheet"); yield break; }
             if (!CheckCardAndSlotArt(sheet, !host, equipped[0].ItemClassNum)) yield break;
             if (!CheckHover(sheet.FixedSkillAlign, popup => popup.GetComponent<SkillToolTip>()?.Values.SkillData.BasicSkill == true) ||
                 !CheckHover(sheet.CharSkillAlign, popup => popup.GetComponent<SkillToolTip>()?.Values.data.Info.KeyData == member.Key) ||

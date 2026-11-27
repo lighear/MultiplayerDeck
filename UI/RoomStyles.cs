@@ -1,11 +1,16 @@
 using UnityEngine;
-using System.Linq;
+using System.Collections.Generic;
 
 namespace MultiplayerDeck
 {
     public partial class MultiplayerDeckMainUI
     {
-        private GUIStyle actionTitle, actionCount, noticeTitle, noticeDetail;
+        private GUIStyle headerStyle, subTitleStyle, mutedStyle, playerNameStyle, avatarStyle, noticeTitle, noticeDetail;
+        private GUIStyle windowStyle, boxStyle, primaryButton, entryStyle, smallButton, inputStyle, selectedTab;
+        private readonly List<Texture2D> roomTextures = new List<Texture2D>();
+        private static readonly Color surface = new Color(.12f, .18f, .24f);
+        private static readonly Color edge = new Color(.24f, .34f, .41f);
+        private static readonly Color quiet = new Color(.71f, .78f, .82f);
         private static readonly Color amber = new Color(1f, .83f, .49f);
         private static readonly Color mint = new Color(.58f, .91f, .86f);
         private static readonly Color ink = new Color(.08f, .13f, .18f);
@@ -24,29 +29,12 @@ namespace MultiplayerDeck
             GUI.DrawTexture(rect, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, color, 0f, radius);
         }
 
-        private void DrawReadyAction()
+        private static void Divider()
         {
-            var rect = GUILayoutUtility.GetRect(1f, 44f, GUILayout.ExpandWidth(true));
-            bool ready = RoomDeparture.AmReady;
-            bool enabled = RoomDeparture.CanToggle;
-            bool hover = rect.Contains(Event.current.mousePosition);
-            var accent = ready ? mint : amber;
-            if (!enabled) accent = new Color(.55f, .60f, .63f);
-            else if (hover) accent = Color.Lerp(accent, Color.white, .22f);
-            Fill(rect, accent, 5f);
-            if (ready) Fill(new Rect(rect.x + 1, rect.y + 1, rect.width - 2, rect.height - 2),
-                hover ? new Color(.15f, .29f, .31f) : new Color(.11f, .23f, .26f), 4f);
-            actionTitle.normal.textColor = ready ? accent : ink;
-            GUI.Label(new Rect(rect.x + 16f, rect.y, rect.width - 110f, rect.height),
-                ready ? "已准备 · 点击撤销" : "准备出发", actionTitle);
-            int count = TogetherManager.players.Count(p => RoomDeparture.Progress(p) >= MemberProgress.Ready);
-            var badge = new Rect(rect.xMax - 84f, rect.center.y - 12f, 72f, 24f);
-            Fill(badge, new Color(.07f, .12f, .16f, ready ? .85f : .94f), 12f);
-            GUI.Label(badge, count + " / " + TogetherManager.players.Count, actionCount);
-            bool previous = GUI.enabled;
-            GUI.enabled = previous && enabled;
-            if (GUI.Button(rect, GUIContent.none, GUIStyle.none)) RoomDeparture.ToggleReady();
-            GUI.enabled = previous;
+            GUILayout.Space(5f);
+            var line = GUILayoutUtility.GetRect(1f, 1f, GUILayout.ExpandWidth(true));
+            Fill(line, edge, 0);
+            GUILayout.Space(5f);
         }
 
         private void DrawStatusNotice()
@@ -87,79 +75,82 @@ namespace MultiplayerDeck
 
         private void EnsureGuiResources()
         {
-            if (windowStyle != null)
-            {
-                return;
-            }
-
-            panelTexture = MakeTexture(new Color(0.08f, 0.09f, 0.11f, 0.92f));
-            rowTexture = MakeTexture(new Color(0.16f, 0.17f, 0.2f, 0.92f));
-            ownerTexture = MakeTexture(new Color(0.24f, 0.31f, 0.45f, 0.95f));
-            voteTexture = MakeTexture(new Color(0.10f, 0.48f, 0.43f, 0.98f));
-            fallbackAvatar = MakeTexture(new Color(0.24f, 0.25f, 0.28f, 1f));
-
-            windowStyle = new GUIStyle(GUI.skin.window);
-            entryStyle = new GUIStyle(GUI.skin.button) { fontSize = 18, alignment = TextAnchor.MiddleCenter };
-            windowStyle.normal.background = panelTexture;
-            windowStyle.onNormal.background = panelTexture;
-            windowStyle.fontSize = 18;
-            windowStyle.padding = new RectOffset(12, 12, 30, 12);
-            boxStyle = new GUIStyle(GUI.skin.box);
-            boxStyle.normal.background = panelTexture;
-            actionTitle = Caption(20, ink, true);
-            actionCount = Caption(15, Color.white, true);
-            actionCount.alignment = TextAnchor.MiddleCenter;
+            if (windowStyle != null) return;
+            windowStyle = SurfaceStyle(ink, edge, 14);
+            boxStyle = SurfaceStyle(surface, edge, 9);
+            headerStyle = Caption(21, Color.white, true);
+            subTitleStyle = Caption(17, Color.white, true);
+            playerNameStyle = Caption(15, Color.white, true);
+            mutedStyle = Caption(13, quiet);
+            mutedStyle.wordWrap = true;
+            avatarStyle = Caption(17, mint, true);
+            avatarStyle.alignment = TextAnchor.MiddleCenter;
+            primaryButton = ButtonStyle(amber, ink, 17, 40);
+            entryStyle = ButtonStyle(new Color(.19f, .30f, .36f), Color.white, 15, 32);
+            selectedTab = ButtonStyle(new Color(.19f, .39f, .40f), mint, 15, 32);
+            smallButton = new GUIStyle(entryStyle) { fontSize = 13, fixedHeight = 27 };
+            inputStyle = new GUIStyle(GUI.skin.textField) {
+                alignment = TextAnchor.MiddleLeft, fontSize = 15, fixedHeight = 32,
+                border = new RectOffset(6, 6, 6, 6), padding = new RectOffset(9, 9, 0, 0)
+            };
+            inputStyle.normal.background = Frame(ink, edge);
+            inputStyle.normal.textColor = Color.white;
+            inputStyle.focused.background = Frame(ink, mint);
+            inputStyle.focused.textColor = Color.white;
             noticeTitle = Caption(20, mint, true);
             noticeDetail = Caption(14, new Color(.89f, .93f, .96f));
+        }
 
-            subTitleStyle = new GUIStyle(GUI.skin.label)
-            {
-                fontSize = 18,
-                fontStyle = FontStyle.Bold,
-                normal = { textColor = new Color(0.92f, 0.94f, 0.98f, 1f) }
+        private GUIStyle SurfaceStyle(Color color, Color outline, int inset)
+        {
+            return new GUIStyle {
+                normal = { background = Frame(color, outline) },
+                border = new RectOffset(6, 6, 6, 6),
+                padding = new RectOffset(inset, inset, inset, inset)
             };
-            playerNameStyle = new GUIStyle(GUI.skin.label)
-            {
-                fontSize = 16,
-                clipping = TextClipping.Clip,
-                normal = { textColor = Color.white }
+        }
+
+        private GUIStyle ButtonStyle(Color color, Color text, int size, int height)
+        {
+            var style = new GUIStyle(GUI.skin.button) {
+                fontSize = size, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter,
+                fixedHeight = height, border = new RectOffset(6, 6, 6, 6),
+                padding = new RectOffset(8, 8, 0, 2), margin = new RectOffset(2, 2, 2, 2)
             };
-            mutedStyle = new GUIStyle(GUI.skin.label)
-            {
-                fontSize = 15,
-                normal = { textColor = new Color(0.72f, 0.75f, 0.8f, 1f) }
-            };
-            badgeStyle = new GUIStyle(GUI.skin.label)
-            {
-                alignment = TextAnchor.MiddleCenter,
-                fontSize = 11,
-                normal = { textColor = new Color(0.88f, 0.92f, 1f, 1f) }
-            };
-            voteBadgeStyle = new GUIStyle(GUI.skin.label)
-            {
-                alignment = TextAnchor.MiddleCenter,
-                fontSize = 20,
-                fontStyle = FontStyle.Bold,
-                normal = { textColor = Color.white }
-            };
+            var rim = Color.Lerp(color, Color.white, .32f);
+            style.normal.background = Frame(color, rim, true);
+            style.hover.background = Frame(Color.Lerp(color, Color.white, .18f), Color.white, true);
+            style.focused.background = style.hover.background;
+            style.active.background = Frame(Color.Lerp(color, ink, .28f), rim);
+            style.normal.textColor = style.hover.textColor = style.active.textColor = style.focused.textColor = text;
+            return style;
+        }
+
+        // A sliced border keeps the corners and the raised lower edge crisp at any button width.
+        private Texture2D Frame(Color fill, Color outline, bool raised = false)
+        {
+            const int size = 16;
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = Mathf.Max(0, Mathf.Abs(x - 7.5f) - 3);
+                    float dy = Mathf.Max(0, Mathf.Abs(y - 7.5f) - 3);
+                    float depth = 5f - Mathf.Sqrt(dx * dx + dy * dy);
+                    Color face = raised && y < 3 ? Color.Lerp(fill, ink, .55f) : fill;
+                    Color pixel = Color.Lerp(outline, face, Mathf.Clamp01(depth - .5f));
+                    pixel.a *= Mathf.Clamp01(depth + .5f);
+                    texture.SetPixel(x, y, pixel);
+                }
+            texture.Apply();
+            roomTextures.Add(texture);
+            return texture;
         }
 
         private void OnDestroy()
         {
             CloseParty();
-            Destroy(panelTexture);
-            Destroy(rowTexture);
-            Destroy(ownerTexture);
-            Destroy(voteTexture);
-            Destroy(fallbackAvatar);
-        }
-
-        private static Texture2D MakeTexture(Color color)
-        {
-            Texture2D texture = new Texture2D(1, 1);
-            texture.SetPixel(0, 0, color);
-            texture.Apply();
-            return texture;
+            foreach (var texture in roomTextures) Destroy(texture);
         }
     }
 }
