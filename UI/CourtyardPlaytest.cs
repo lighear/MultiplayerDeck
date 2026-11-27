@@ -10,7 +10,14 @@ namespace MultiplayerDeck
 {
     public partial class MultiplayerDeckMainUI
     {
-        private static bool dropCourtyardMap;
+        private static bool dropCourtyardMap, peerCheckedParty;
+
+        public sealed class CourtyardPartyReady : NetworkMessage
+        {
+            public override void Serialize(System.IO.BinaryWriter writer) { }
+            public override void Deserialize(System.IO.BinaryReader reader) { }
+            public override void Handle(RemotePlayer sender) { peerCheckedParty = true; }
+        }
 
         [HarmonyPatch(typeof(StageMapMessage), nameof(StageMapMessage.Handle))]
         private static class MissFirstCourtyardMap
@@ -38,9 +45,28 @@ namespace MultiplayerDeck
                 " generation=" + StageMapTransfer.CurrentGeneration);
         }
 
+        private static bool PressPortrait(RectTransform target)
+        {
+            var system = UnityEngine.EventSystems.EventSystem.current;
+            var canvas = target.GetComponentInParent<Canvas>().rootCanvas;
+            var screen = RectTransformUtility.WorldToScreenPoint(canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera,
+                target.TransformPoint(target.rect.center));
+            var pointer = new UnityEngine.EventSystems.PointerEventData(system) { position = screen };
+            var hits = new System.Collections.Generic.List<UnityEngine.EventSystems.RaycastResult>();
+            system.RaycastAll(pointer, hits);
+            var top = hits.FirstOrDefault().gameObject;
+            if (top == null || UnityEngine.EventSystems.ExecuteEvents.GetEventHandler<UnityEngine.EventSystems.IPointerClickHandler>(top) != target.gameObject)
+            {
+                Debug.LogError("[CourtyardCheck] Portrait at " + screen + " hit " + top);
+                return false;
+            }
+            return UnityEngine.EventSystems.ExecuteEvents.Execute(target.gameObject, pointer, UnityEngine.EventSystems.ExecuteEvents.pointerClickHandler);
+        }
+
         private IEnumerator RunCourtyard()
         {
             dropCourtyardMap = true;
+            peerCheckedParty = false;
             while (TogetherManager.players.Count < 2 || SaveManager.NowData == null) yield return null;
             bool host = MultiplayerDeck_Plugin.IsLobbyOwner;
             string localSkin = host ? "skin_1" : "skin_3";
@@ -113,19 +139,55 @@ namespace MultiplayerDeck
                 yield return null;
             }
             if (clicked != other) { Debug.LogError("[CourtyardCheck] Remote avatar hit test failed"); yield break; }
+            // The developer mod opens its command console by default in these test copies.
+            var console = AccessTools.TypeByName("DebugMode.DebugMode");
+            var consoleInstance = console != null ? FindObjectOfType(console) : null;
+            var consoleVisible = consoleInstance != null ? AccessTools.Field(console, "windowShow") : null;
+            if (consoleVisible?.FieldType == typeof(bool)) consoleVisible.SetValue(consoleInstance, false);
             OpenParty(clicked);
             deadline = Time.realtimeSinceStartup + 12f;
             while (partyStatus == null && Time.realtimeSinceStartup < deadline) yield return null;
             if (partyStatus == null) { Debug.LogError("[CourtyardCheck] Remote party request timed out"); yield break; }
             var leader = partyStatus.FirstOrDefault(c => c.Key == (host ? "Azar" : "Hein"));
-            if (leader == null || leader.MaxHp <= 0 || leader.Skills == null || leader.Equipment == null)
+            if (leader == null || leader.MaxHp <= 0 || leader.Skills == null || leader.SkillKeys == null || leader.SkillKeys.Any(string.IsNullOrEmpty) || leader.Equipment == null)
             {
                 Debug.LogError("[CourtyardCheck] Wrong remote party");
                 yield break;
             }
+            if (!partySheet.ShowsLucy) { Debug.LogError("[CourtyardCheck] Did not open on Lucy"); yield break; }
+            yield return new WaitForSecondsRealtime(0.5f);
+            ScreenCapture.CaptureScreenshot("../userdata/teammate-lucy.png");
+            yield return new WaitForEndOfFrame();
+            for (int i = 1; i <= partyStatus.Length; i++)
+            {
+                if (!PressPortrait(partySheet.PortraitButton(i)) || !partySheet.Shows(partyStatus[i - 1]))
+                { Debug.LogError("[CourtyardCheck] Wrong member after portrait click " + i); yield break; }
+                yield return null;
+            }
+            yield return new WaitForSecondsRealtime(0.2f);
+            ScreenCapture.CaptureScreenshot("../userdata/teammate-investigator.png");
+            yield return new WaitForEndOfFrame();
+            if (!PressPortrait(partySheet.PortraitButton(0)) || !partySheet.ShowsLucy)
+            { Debug.LogError("[CourtyardCheck] Failed to return to Lucy"); yield break; }
+            Debug.Log("[CourtyardCheck] PASS Lucy and both native portrait targets");
             Debug.Log("[CourtyardCheck] PASS inspected " + leader.Key + " HP " + leader.Hp + "/" + leader.MaxHp);
             CloseParty();
-            if (MultiplayerDeck_Plugin.IsLobbyOwner)
+            yield return null;
+            UIManager.CharstatOpen();
+            yield return null;
+            var local = UIManager.inst.CharstatUI.GetComponent<CharStatV4>();
+            if (!local.isActiveAndEnabled || !local.LucyPage.activeInHierarchy || local.CharInfos[0].AllyCharacter.Info.KeyData != (host ? "Hein" : "Azar"))
+            { Debug.LogError("[CourtyardCheck] Local Tab sheet was not restored"); yield break; }
+            UIManager.CharstatClose();
+            Debug.Log("[CourtyardCheck] PASS local Tab sheet");
+            if (host)
+            {
+                deadline = Time.realtimeSinceStartup + 18f;
+                while (!peerCheckedParty && Time.realtimeSinceStartup < deadline) yield return null;
+                if (!peerCheckedParty) { Debug.LogError("[CourtyardCheck] Peer did not finish its Tab check"); yield break; }
+            }
+            else MessageDispatcher.Send(new CourtyardPartyReady());
+            if (host)
                 FieldSystem.instance.BattleStart(map.StageData.FieldEnemy.First(), map.StageData.BattleMap.Key, true, false, "", "", false);
             while (BattleSystem.instance?.ActWindow?.On != true || !BattleSyncManager.Instance.battleStartDeckManager.deckReceived ||
                 BattleSystem.instance.AllyTeam.Skills.Count == 0) yield return null;

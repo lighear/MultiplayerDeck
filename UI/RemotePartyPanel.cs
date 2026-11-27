@@ -13,11 +13,10 @@ namespace MultiplayerDeck
         private RemotePlayer inspected;
         private ILobby inspectedRoom;
         private string statusRequest;
-        private int selectedMember;
         private float refreshPartyAt;
         private PartyMemberStatus[] partyStatus;
-        private Rect partyRect;
-        private Vector2 statusScroll;
+        private RemoteCharacterSheet partySheet;
+        private string revision;
 
         private static bool CanInspectMap => BattleSystem.instance == null && FieldSystem.instance != null &&
             TogetherManager.ActiveLobby != null;
@@ -28,18 +27,18 @@ namespace MultiplayerDeck
             inspected = player;
             inspectedRoom = TogetherManager.ActiveLobby;
             statusRequest = Guid.NewGuid().ToString("N");
-            selectedMember = 0;
-            statusScroll = Vector2.zero;
             partyStatus = null;
+            revision = null;
             refreshPartyAt = 0;
-            float w = Mathf.Min(490f, Screen.width), h = Mathf.Min(390f, Screen.height);
-            partyRect = new Rect((Screen.width - w) / 2, (Screen.height - h) / 2, w, h);
+            partySheet = RemoteCharacterSheet.Open(player.userName);
             UpdatePartyInspection();
         }
 
         private void CloseParty()
         {
             if (inspector == this) inspector = null;
+            if (partySheet != null) partySheet.Dismiss();
+            partySheet = null;
             inspected = null;
             inspectedRoom = null;
             partyStatus = null;
@@ -49,13 +48,18 @@ namespace MultiplayerDeck
         {
             if (inspector != null && inspector.inspectedRoom == TogetherManager.ActiveLobby &&
                 inspector.inspected?.IsUser(player.steamUser) == true && inspector.statusRequest == message.Request)
+            {
+                if (inspector.partySheet == null || inspector.revision == message.Revision) return;
+                inspector.partySheet.Bind(message.Lucy, message.Members);
                 inspector.partyStatus = message.Members;
+                inspector.revision = message.Revision;
+            }
         }
 
         private void UpdatePartyInspection()
         {
             if (inspected == null) return;
-            if (!CanInspectMap || inspectedRoom != TogetherManager.ActiveLobby || !TogetherManager.players.Any(p => p.IsUser(inspected.steamUser)))
+            if (partySheet == null || partySheet.Destoryed || !CanInspectMap || inspectedRoom != TogetherManager.ActiveLobby || !TogetherManager.players.Any(p => p.IsUser(inspected.steamUser)))
             { CloseParty(); return; }
             if (Time.unscaledTime < refreshPartyAt) return;
             refreshPartyAt = Time.unscaledTime + 1.5f;
@@ -110,30 +114,5 @@ namespace MultiplayerDeck
                  ExecuteEvents.GetEventHandler<IPointerClickHandler>(h.gameObject) != null));
         }
 
-        private void DrawPartyWindow(int id)
-        {
-            if (GUI.Button(new Rect(partyRect.width - 64f, 3f, 54f, 22f), "关闭")) CloseParty();
-            if (partyStatus == null || partyStatus.Length == 0)
-                GUILayout.Label(partyStatus == null ? "正在读取队友状态…" : "队友尚未选择调查员。");
-            else
-            {
-                selectedMember = Mathf.Clamp(selectedMember, 0, partyStatus.Length - 1);
-                selectedMember = GUILayout.SelectionGrid(selectedMember, partyStatus.Select(p => p.Name).ToArray(), Mathf.Min(4,partyStatus.Length));
-                var c = partyStatus[selectedMember];
-                statusScroll = GUILayout.BeginScrollView(statusScroll);
-                GUILayout.Label(c.Name + "    Lv." + c.Level + "    生命 " + c.Hp + "/" + c.MaxHp, subTitleStyle);
-                GUILayout.Label($"攻击 {c.Attack:0.#}     治疗 {c.Healing:0.#}     防御 {c.Defense:0.#}%");
-                GUILayout.Label($"命中 {c.Hit:0.#}%     闪避 {c.Dodge:0.#}%     暴击 {c.Critical:0.#}%");
-                GUILayout.Label("装备    " + StatusList(c.Equipment));
-                GUILayout.Label("固定技能    " + (string.IsNullOrEmpty(c.FixedSkill) ? "无" : c.FixedSkill));
-                GUILayout.Label("已学技能    " + StatusList(c.Skills));
-                GUILayout.Label("状态    " + StatusList(c.Buffs));
-                GUILayout.EndScrollView();
-            }
-            GUI.DragWindow(new Rect(0, 0, partyRect.width - 72f, 26f));
-        }
-
-        private static string StatusList(string[] names) => names == null || names.Length == 0 ? "无" :
-            string.Join("、", names.GroupBy(n => n).Select(g => g.Count() > 1 ? g.Key + " ×" + g.Count() : g.Key));
     }
 }

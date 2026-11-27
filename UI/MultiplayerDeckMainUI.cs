@@ -125,8 +125,7 @@ namespace MultiplayerDeck
             EnsureGuiResources();
             if (inspected != null)
             {
-                partyRect = GUILayout.Window(124, partyRect, DrawPartyWindow, inspected.userName + " 的队伍", windowStyle);
-                if (Event.current.type == EventType.Repaint) shield?.Place(new Rect(), partyRect);
+                if (Event.current.type == EventType.Repaint) shield?.Place(new Rect(), new Rect());
                 return;
             }
             bool inGame = FieldSystem.instance != null || BattleSystem.instance != null;
