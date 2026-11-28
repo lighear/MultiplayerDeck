@@ -147,6 +147,7 @@ namespace MultiplayerDeck
 
         private IEnumerator RunCourtyard()
         {
+            checkTurnDrawOrder = true;
             dropCourtyardMap = true;
             repeatRecruitment = true;
             peerCheckedParty = peerEquipped = false;
@@ -399,18 +400,68 @@ namespace MultiplayerDeck
             if (BattleSyncManager.Instance.SharedPilesActive) yield return CheckSharedCombat(host, BattleSystem.instance.AllyTeam);
         }
 
-        public sealed class TakeProphecyOffer : NetworkMessage
+        // Deliberately hold the host's first ordinary draw until the peer has tried to open prophecy.
+        private static bool checkTurnDrawOrder, releaseHostDraw, openingProphecyDone, pickContestedCard;
+        public sealed class CourtyardProphecyProgress : NetworkMessage
         {
-            internal string Key;
-            public override void Serialize(System.IO.BinaryWriter writer) => writer.Write(Key);
-            public override void Deserialize(System.IO.BinaryReader reader) => Key = reader.ReadString();
+            internal enum Step : byte { WaitingForDraw, OpeningPickDone, BothPicking }
+            internal Step Progress;
+            public override void Serialize(System.IO.BinaryWriter writer) => writer.Write((byte)Progress);
+            public override void Deserialize(System.IO.BinaryReader reader) => Progress = (Step)reader.ReadByte();
             public override void Handle(RemotePlayer sender)
             {
-                if (!courtyardCombatCheck || !MultiplayerDeck_Plugin.IsLobbyOwner || Key != "S_Joey_0") return;
-                courtyardCombatCheck = false;
-                var team = BattleSystem.instance.AllyTeam;
-                var offered = team.Skills_Deck.FirstOrDefault(s => BattleSyncManager.GetSkillKey(s) == Key);
-                if (offered != null) team.ForceDraw(offered);
+                if (!MultiplayerDeck_Plugin.IsLobbyOwner || !(checkTurnDrawOrder || courtyardCombatCheck)) return;
+                if (Progress == Step.WaitingForDraw) releaseHostDraw = true;
+                if (Progress == Step.OpeningPickDone) openingProphecyDone = true;
+                if (Progress == Step.BothPicking) pickContestedCard = true;
+            }
+        }
+
+        [HarmonyPatch(typeof(BattleTeam), "_DrawAction")]
+        private static class DelayCourtyardHostDraw
+        {
+            private static void Postfix(BattleTeam __instance, ref IEnumerator __result)
+            {
+                if (checkTurnDrawOrder && MultiplayerDeck_Plugin.IsLobbyOwner && !releaseHostDraw &&
+                    BattleSyncManager.Instance.SharedPilesActive && __instance == BattleSystem.instance.AllyTeam)
+                    __result = Wait(__result);
+            }
+            private static IEnumerator Wait(IEnumerator original)
+            {
+                float limit = Time.realtimeSinceStartup + 20f;
+                while (!releaseHostDraw && Time.realtimeSinceStartup < limit) yield return null;
+                if (!releaseHostDraw) Debug.LogError("[CourtyardCheck] Peer did not reach prophecy during host draw");
+                yield return original;
+            }
+        }
+
+        [HarmonyPatch(typeof(BattleSyncPassive), nameof(BattleSyncPassive.Turn))]
+        private static class CheckOpeningProphecy
+        {
+            private static void Postfix()
+            {
+                if (!checkTurnDrawOrder || MultiplayerDeck_Plugin.IsLobbyOwner || !BattleSyncManager.Instance.SharedPilesActive) return;
+                checkTurnDrawOrder = false;
+                var battle = BattleSystem.instance;
+                BattleSystem.DelayInput(P_Priest._Oracle(battle.AllyTeam.AliveChars[0]));
+                battle.StartCoroutine(PickAfterHostDraw());
+            }
+
+            private static IEnumerator PickAfterHostDraw()
+            {
+                float limit = Time.realtimeSinceStartup + 15f;
+                while (!SharedProphecy.WaitingForParty && Time.realtimeSinceStartup < limit) yield return null;
+                if (!SharedProphecy.WaitingForParty || FindObjectOfType<SelectSkillList>() != null)
+                { Debug.LogError("[CourtyardCheck] Prophecy opened before ordinary draws finished"); yield break; }
+                MessageDispatcher.Send(new CourtyardProphecyProgress { Progress = CourtyardProphecyProgress.Step.WaitingForDraw });
+                while (FindObjectOfType<SelectSkillList>() == null && Time.realtimeSinceStartup < limit) yield return null;
+                var picker = FindObjectOfType<SelectSkillList>();
+                if (picker == null || SharedProphecy.WaitingForParty) { Debug.LogError("[CourtyardCheck] Prophecy did not reopen"); yield break; }
+                picker.GetComponentsInChildren<SkillButton>().First(b => b.ClickDelegate != null).Click();
+                while (picker != null && picker.isActiveAndEnabled) yield return null;
+                openingProphecyDone = true;
+                MessageDispatcher.Send(new CourtyardProphecyProgress { Progress = CourtyardProphecyProgress.Step.OpeningPickDone });
+                Debug.Log("[CourtyardCheck] PASS ordinary opening draws finished before prophecy");
             }
         }
 
@@ -433,15 +484,25 @@ namespace MultiplayerDeck
             var actor = team.AliveChars[0];
             var enemy = battle.EnemyList[0];
             string[] keys = { "S_Joey_0", "S_Hein_1" };
+            float until = Time.realtimeSinceStartup + 30f;
+            while (!openingProphecyDone && Time.realtimeSinceStartup < until) yield return null;
+            if (!openingProphecyDone) { Debug.LogError("[CourtyardCheck] Missing opening prophecy"); yield break; }
+            checkTurnDrawOrder = false;
+            SkillButton Button(string key) => FindObjectsOfType<SkillButton>().FirstOrDefault(b =>
+                b.GetComponentInParent<SelectSkillList>() != null && BattleSyncManager.GetSkillKey(b.Myskill) == key);
             if (host)
             {
                 team.Skills_Deck.Clear();
                 team.Skills_UsedDeck.Clear();
                 foreach (string key in keys) team.Skills_Deck.Add(Skill.TempSkill(key, actor, team));
                 enemy.HP = 1;
+                battle.StartCoroutine(P_Priest._Oracle(actor));
+                while ((!pickContestedCard || Button(keys[0]) == null) && Time.realtimeSinceStartup < until) yield return null;
+                if (!pickContestedCard || Button(keys[0]) == null) { Debug.LogError("[CourtyardCheck] Missing simultaneous pick"); yield break; }
+                Button(keys[0]).Click();
+                courtyardCombatCheck = false;
                 yield break;
             }
-            float until = Time.realtimeSinceStartup + 25f;
             while (team.Skills_Deck.Count != 2 || !keys.SequenceEqual(team.Skills_Deck.Select(BattleSyncManager.GetSkillKey)))
             {
                 if (Time.realtimeSinceStartup > until) { Debug.LogError("[CourtyardCheck] Missing prophecy fixture"); yield break; }
@@ -449,11 +510,9 @@ namespace MultiplayerDeck
             }
             int hand = team.Skills.Count, callbacks = 0;
             battle.StartCoroutine(P_Priest._Oracle(actor, PlusDel: button => callbacks++));
-            SkillButton Button(string key) => FindObjectsOfType<SkillButton>().FirstOrDefault(b =>
-                b.GetComponentInParent<SelectSkillList>() != null && BattleSyncManager.GetSkillKey(b.Myskill) == key);
             while (Button(keys[0]) == null && Time.realtimeSinceStartup < until) yield return null;
             if (Button(keys[0]) == null) { Debug.LogError("[CourtyardCheck] Missing original prophecy menu"); yield break; }
-            MessageDispatcher.Send(new TakeProphecyOffer { Key = keys[0] });
+            MessageDispatcher.Send(new CourtyardProphecyProgress { Progress = CourtyardProphecyProgress.Step.BothPicking });
             while (team.Skills_Deck.Count != 1 && Time.realtimeSinceStartup < until) yield return null;
             Button(keys[0]).Click();
             while ((Button(keys[0]) != null || Button(keys[1]) == null) && Time.realtimeSinceStartup < until) yield return null;

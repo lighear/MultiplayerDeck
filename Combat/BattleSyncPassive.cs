@@ -15,6 +15,8 @@ namespace MultiplayerDeck
 
         public void Turn()
         {
+            // The game invokes IP_PlayerTurn after this turn's ordinary draws and their callbacks.
+            BattleSyncManager.Instance.FinishTurnDraws();
             VoteManager.Instance.StartVote(VoteManager.VoteTheme.TurnEnd);
         }
 

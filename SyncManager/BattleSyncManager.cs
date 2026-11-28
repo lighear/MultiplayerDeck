@@ -37,6 +37,10 @@ namespace MultiplayerDeck
         }
         private readonly Queue<PendingDraw> draws = new Queue<PendingDraw>();
         private readonly Dictionary<ulong,int> accepted = new Dictionary<ulong,int>();
+        private readonly Dictionary<ulong,int> peerDrawTurns = new Dictionary<ulong,int>();
+        private int localDrawTurn, sharedDrawTurn;
+        internal bool WaitingForTurnDraws => SharedPilesActive && localDrawTurn == BattleSystem.instance.TurnNum &&
+            localDrawTurn > sharedDrawTurn;
         private readonly Dictionary<ulong,SharedDrawResultMessage> lastDraw = new Dictionary<ulong,SharedDrawResultMessage>();
         private readonly Queue<(ulong,SharedDrawRequestMessage)> allocations = new Queue<(ulong,SharedDrawRequestMessage)>();
         private readonly HashSet<ulong> allocating = new HashSet<ulong>();
@@ -51,6 +55,8 @@ namespace MultiplayerDeck
             version = nextEdit = nextDraw = 0;
             retryEditAt = retryDrawAt = 0;
             observed = null;
+            localDrawTurn = sharedDrawTurn = 0;
+            peerDrawTurns.Clear();
             edits.Clear(); draws.Clear(); accepted.Clear(); lastDraw.Clear();
             allocations.Clear(); allocating.Clear(); dealing = false;
             battleStartDeckManager.Initialize();
@@ -78,6 +84,14 @@ namespace MultiplayerDeck
                     var job = allocations.Dequeue();
                     BattleSystem.instance.StartCoroutine(AllocateDraw(job.Item1, job.Item2));
                 }
+                if (localDrawTurn > sharedDrawTurn && TogetherManager.players.All(p =>
+                    !battleStartDeckManager.HasContribution(p.steamUser.m_SteamID) ||
+                    (peerDrawTurns.TryGetValue(p.steamUser.m_SteamID, out int turn) && turn >= localDrawTurn)))
+                {
+                    sharedDrawTurn = localDrawTurn;
+                    version++;
+                    Publish();
+                }
                 return;
             }
             float now = Time.unscaledTime;
@@ -85,7 +99,7 @@ namespace MultiplayerDeck
             {
                 retryEditAt = now + (edits.Count > 0 ? 0.5f : 2f);
                 MessageDispatcher.Send(edits.Count > 0 ? edits.Peek() :
-                    new SharedPileEditMessage { Battle = BattleId, Version = version });
+                    new SharedPileEditMessage { Battle = BattleId, Version = version, DrawnThrough = localDrawTurn });
             }
             if (edits.Count == 0 && draws.Count > 0 && now >= retryDrawAt)
             {
@@ -114,8 +128,15 @@ namespace MultiplayerDeck
             }
         }
 
+        internal void FinishTurnDraws()
+        {
+            if (!SharedPilesActive) return;
+            localDrawTurn = BattleSystem.instance.TurnNum;
+            retryEditAt = 0;
+        }
+
         private void Publish() => MessageDispatcher.Send(new SharedPileStateMessage {
-            Battle = BattleId, Version = version, Piles = observed, Accepted = accepted });
+            Battle = BattleId, Version = version, Piles = observed, Accepted = accepted, DrawnThrough = sharedDrawTurn });
 
         internal void ReceiveEdit(RemotePlayer player, SharedPileEditMessage edit)
         {
@@ -131,7 +152,12 @@ namespace MultiplayerDeck
                 accepted[id] = edit.Sequence;
                 version++;
             }
-            else if (edit.Sequence == 0 && edit.Version == version) return;
+            else if (edit.Sequence == 0)
+            {
+                peerDrawTurns.TryGetValue(id, out int previous);
+                if (edit.DrawnThrough > previous) peerDrawTurns[id] = edit.DrawnThrough;
+                if (edit.Version == version) return;
+            }
             Publish();
         }
 
@@ -148,6 +174,7 @@ namespace MultiplayerDeck
             while (edits.Count > 0 && edits.Peek().Sequence <= ack) { edits.Dequeue(); retryEditAt = 0; }
             observed = result;
             version = state.Version;
+            sharedDrawTurn = state.DrawnThrough;
         }
 
         internal IEnumerator DrawFromHost(BattleTeam.DrawInput input)

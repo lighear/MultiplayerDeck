@@ -21,6 +21,7 @@ namespace MultiplayerDeck
         private float nextWaitLog;
         public bool deckReceived { get; private set; }
         internal string BattleId => host;
+        internal bool HasContribution(ulong id) => contributions.ContainsKey(id);
         internal bool Active => battle != null && battle == BattleSystem.instance && lobby != null && lobby == TogetherManager.ActiveLobby;
         internal bool Waiting => Active && !deckReceived;
         private string Queue => battle.MainQueueData?.Key ?? "";

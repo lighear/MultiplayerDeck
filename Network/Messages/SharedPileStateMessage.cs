@@ -7,6 +7,7 @@ namespace MultiplayerDeck.Network.Messages
     {
         internal string Battle;
         internal int Version;
+        internal int DrawnThrough;
         internal SharedPiles Piles;
         internal Dictionary<ulong,int> Accepted = new Dictionary<ulong,int>();
         public override void Serialize(BinaryWriter writer)
@@ -16,6 +17,7 @@ namespace MultiplayerDeck.Network.Messages
             writer.Write(Accepted.Count);
             foreach (var pair in Accepted) { writer.Write(pair.Key); writer.Write(pair.Value); }
             Piles.Write(writer);
+            writer.Write(DrawnThrough);
         }
         public override void Deserialize(BinaryReader reader)
         {
@@ -26,6 +28,7 @@ namespace MultiplayerDeck.Network.Messages
                 throw new InvalidDataException("Invalid deck acknowledgements");
             for (int i = 0; i < count; i++) Accepted.Add(reader.ReadUInt64(), reader.ReadInt32());
             Piles = SharedPiles.Read(reader);
+            if (reader.BaseStream.Position < reader.BaseStream.Length) DrawnThrough = reader.ReadInt32();
         }
         public override void Handle(RemotePlayer sender) => BattleSyncManager.Instance.ReceivePiles(sender, this);
     }

@@ -53,6 +53,11 @@ namespace MultiplayerDeck
                 title = "等待同步牌库";
                 detail = "全员入场并合并牌库后发牌";
             }
+            else if (SharedProphecy.WaitingForParty)
+            {
+                title = "预见 · 等待队友抽牌";
+                detail = "全员回合抽牌完成后选择技能";
+            }
             else if (title == null) return;
             else if (RoomDeparture.Choosing) accent = amber;
 

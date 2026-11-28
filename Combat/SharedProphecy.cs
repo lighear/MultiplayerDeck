@@ -17,6 +17,9 @@ namespace MultiplayerDeck
         private static readonly ConditionalWeakTable<SelectSkillList, Choice> Windows = new ConditionalWeakTable<SelectSkillList, Choice>();
         private static Choice creating;
         private static Skill granted;
+        private static BattleSystem waitingBattle;
+        internal static bool WaitingForParty => waitingBattle != null && waitingBattle == BattleSystem.instance &&
+            BattleSyncManager.Instance.WaitingForTurnDraws;
 
         private sealed class Choice
         {
@@ -41,6 +44,19 @@ namespace MultiplayerDeck
         {
             var battle = BattleSystem.instance;
             var team = battle.AllyTeam;
+            // Turn-start prophecy is queued by IP_PlayerTurn. An effect invoked inside an
+            // unfinished local draw must still be able to complete the draw that triggered it.
+            if (BattleSyncManager.Instance.WaitingForTurnDraws)
+            {
+                waitingBattle = battle;
+                try
+                {
+                    while (battle == BattleSystem.instance && !battle.BattleEndBool &&
+                        BattleSyncManager.Instance.WaitingForTurnDraws) yield return null;
+                }
+                finally { if (waitingBattle == battle) waitingBattle = null; }
+            }
+            if (battle != BattleSystem.instance || battle.BattleEndBool) yield break;
             List<Skill> offers = null;
             do
             {
