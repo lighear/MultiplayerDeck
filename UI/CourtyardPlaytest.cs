@@ -189,7 +189,7 @@ namespace MultiplayerDeck
                 while ((select = FindObjectOfType<CharSelectMainUIV2>()) == null || select.CharButtons.Count == 0) yield return null;
             }
             Debug.Log("[CourtyardCheck] Selecting party");
-            foreach (string key in new[] { host ? "Hein" : "Azar", "Joey" })
+            foreach (string key in new[] { host ? "Azar" : "Hein", "Joey" })
             {
                 var button = select.CharButtons.First(b => b.data?.Key == key);
                 button.Click(new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current) { pointerId = -2 });
@@ -283,7 +283,7 @@ namespace MultiplayerDeck
             deadline = Time.realtimeSinceStartup + 12f;
             while (partyStatus == null && Time.realtimeSinceStartup < deadline) yield return null;
             if (partyStatus == null) { Debug.LogError("[CourtyardCheck] Remote party request timed out"); yield break; }
-            var leader = partyStatus.FirstOrDefault(c => c.Key == (host ? "Azar" : "Hein"));
+            var leader = partyStatus.FirstOrDefault(c => c.Key == (host ? "Hein" : "Azar"));
             if (leader == null || leader.MaxHp <= 0 || leader.Skills == null || leader.SkillKeys == null || leader.SkillKeys.Any(string.IsNullOrEmpty) || leader.Equipment == null)
             {
                 Debug.LogError("[CourtyardCheck] Wrong remote party");
@@ -335,7 +335,7 @@ namespace MultiplayerDeck
             UIManager.CharstatOpen();
             yield return null;
             var local = UIManager.inst.CharstatUI.GetComponent<CharStatV4>();
-            if (!local.isActiveAndEnabled || !local.LucyPage.activeInHierarchy || local.CharInfos[0].AllyCharacter.Info.KeyData != (host ? "Hein" : "Azar"))
+            if (!local.isActiveAndEnabled || !local.LucyPage.activeInHierarchy || local.CharInfos[0].AllyCharacter.Info.KeyData != (host ? "Azar" : "Hein"))
             { Debug.LogError("[CourtyardCheck] Local Tab sheet was not restored"); yield break; }
             local.CharInfos[1].Click();
             yield return new WaitForSecondsRealtime(.2f);
@@ -358,7 +358,7 @@ namespace MultiplayerDeck
             else
             {
                 while (!peerCheckedParty) yield return null;
-                FieldSystem.instance.BattleStart(map.StageData.FieldEnemy.First(), map.StageData.BattleMap.Key, true, false, "", "", false);
+                FieldSystem.instance.BattleStart_MapEnemy(map.StageData.BattleMap.Key);
                 var choice = UIManager.InstantiateActive(UIManager.inst.SelectItemUI).GetComponent<SelectItemUI>();
                 string key = GDEItemKeys.Item_Misc_Item_Key;
                 int previousKeys = PartyInventory.InvenM.FindItem(key);
@@ -391,8 +391,88 @@ namespace MultiplayerDeck
                 }
                 yield return null;
             }
+            if (PlayData.TSavedata.StageBattleNum != 1 ||
+                !PlayData.TSavedata.EnemyQueueList.Contains(BattleSystem.instance.MainQueueData.Key))
+            { Debug.LogError("[CourtyardCheck] Random encounter missing from native stage history"); yield break; }
             Debug.Log("[CourtyardCheck] PASS " + BattleSystem.instance.MainQueueData.Key + " battle " +
                 BattleSyncManager.Instance.battleStartDeckManager.BattleId + " hand " + BattleSystem.instance.AllyTeam.Skills.Count);
+            if (BattleSyncManager.Instance.SharedPilesActive) yield return CheckSharedCombat(host, BattleSystem.instance.AllyTeam);
+        }
+
+        public sealed class TakeProphecyOffer : NetworkMessage
+        {
+            internal string Key;
+            public override void Serialize(System.IO.BinaryWriter writer) => writer.Write(Key);
+            public override void Deserialize(System.IO.BinaryReader reader) => Key = reader.ReadString();
+            public override void Handle(RemotePlayer sender)
+            {
+                if (!courtyardCombatCheck || !MultiplayerDeck_Plugin.IsLobbyOwner || Key != "S_Joey_0") return;
+                courtyardCombatCheck = false;
+                var team = BattleSystem.instance.AllyTeam;
+                var offered = team.Skills_Deck.FirstOrDefault(s => BattleSyncManager.GetSkillKey(s) == Key);
+                if (offered != null) team.ForceDraw(offered);
+            }
+        }
+
+        private static bool courtyardCombatCheck;
+        private static int heinRepeats;
+
+        [HarmonyPatch(typeof(P_Hein), nameof(P_Hein.PassiveAttack))]
+        private static class CountHeinRepeats
+        {
+            private static void Postfix()
+            {
+                if (courtyardCombatCheck) heinRepeats++;
+            }
+        }
+
+        private IEnumerator CheckSharedCombat(bool host, BattleTeam team)
+        {
+            courtyardCombatCheck = true;
+            var battle = BattleSystem.instance;
+            var actor = team.AliveChars[0];
+            var enemy = battle.EnemyList[0];
+            string[] keys = { "S_Joey_0", "S_Hein_1" };
+            if (host)
+            {
+                team.Skills_Deck.Clear();
+                team.Skills_UsedDeck.Clear();
+                foreach (string key in keys) team.Skills_Deck.Add(Skill.TempSkill(key, actor, team));
+                enemy.HP = 1;
+                yield break;
+            }
+            float until = Time.realtimeSinceStartup + 25f;
+            while (team.Skills_Deck.Count != 2 || !keys.SequenceEqual(team.Skills_Deck.Select(BattleSyncManager.GetSkillKey)))
+            {
+                if (Time.realtimeSinceStartup > until) { Debug.LogError("[CourtyardCheck] Missing prophecy fixture"); yield break; }
+                yield return null;
+            }
+            int hand = team.Skills.Count, callbacks = 0;
+            battle.StartCoroutine(P_Priest._Oracle(actor, PlusDel: button => callbacks++));
+            SkillButton Button(string key) => FindObjectsOfType<SkillButton>().FirstOrDefault(b =>
+                b.GetComponentInParent<SelectSkillList>() != null && BattleSyncManager.GetSkillKey(b.Myskill) == key);
+            while (Button(keys[0]) == null && Time.realtimeSinceStartup < until) yield return null;
+            if (Button(keys[0]) == null) { Debug.LogError("[CourtyardCheck] Missing original prophecy menu"); yield break; }
+            MessageDispatcher.Send(new TakeProphecyOffer { Key = keys[0] });
+            while (team.Skills_Deck.Count != 1 && Time.realtimeSinceStartup < until) yield return null;
+            Button(keys[0]).Click();
+            while ((Button(keys[0]) != null || Button(keys[1]) == null) && Time.realtimeSinceStartup < until) yield return null;
+            if (Button(keys[0]) != null || Button(keys[1]) == null) { Debug.LogError("[CourtyardCheck] Stale prophecy menu"); yield break; }
+            Button(keys[1]).Click();
+            while (callbacks == 0 && Time.realtimeSinceStartup < until) yield return null;
+            if (callbacks != 1 || team.Skills.Count != hand + 1 || team.Skills_Deck.Count != 0 ||
+                BattleSyncManager.GetSkillKey(team.Skills.Last()) != keys[1])
+            { Debug.LogError("[CourtyardCheck] Prophecy allocation or callback failed"); yield break; }
+            Debug.Log("[CourtyardCheck] PASS stale prophecy offer, one selected draw and callback");
+            actor.Info.LV = Mathf.Max(2, actor.Info.LV);
+            var attack = Skill.TempSkill("S_Hein_1", actor, team);
+            attack.PlusHit = true;
+            yield return battle.StartCoroutine(battle.ForceAction(attack, enemy, false, false, true));
+            until = Time.realtimeSinceStartup + 12f;
+            while (heinRepeats == 0 && Time.realtimeSinceStartup < until) yield return null;
+            if (heinRepeats != 1) Debug.LogError("[CourtyardCheck] Missing or duplicate Hein follow-up");
+            else Debug.Log("[CourtyardCheck] PASS client Hein earned one native follow-up");
+            courtyardCombatCheck = false;
         }
     }
 }

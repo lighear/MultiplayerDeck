@@ -49,15 +49,32 @@ namespace MultiplayerDeck
             private static bool Prefix(GDEEnemyQueueData QueueData, string MapKey, bool NomalBattle, bool Curse,
                 string RewardKey, string Preset, bool NoGameover)
             {
-                CheckLobby();
-                if (lobby == null || lobby.IsOwner() || receiving) return true;
-                if (proposal == null && pending == null && starting == null)
-                    proposal = new BattleStartMessage { QueueData = QueueData.Key, Map = MapKey, NormalBattle = NomalBattle,
-                        Cursed = Curse, RewardKey = RewardKey, Preset = Preset, NoGameover = NoGameover,
-                        Id = Guid.NewGuid().ToString("N"), Stage = PlayData.TSavedata.StageNum,
-                        StageKey = StageSystem.instance?.Map?.StageData?.Key, MapGeneration = StageMapTransfer.CurrentGeneration };
-                return false;
+                return Propose(new BattleStartMessage { QueueData = QueueData?.Key, Map = MapKey, NormalBattle = NomalBattle,
+                    Cursed = Curse, RewardKey = RewardKey, Preset = Preset, NoGameover = NoGameover });
             }
+        }
+
+        [HarmonyPatch(typeof(FieldSystem), nameof(FieldSystem.BattleStart_MapEnemy))]
+        private static class RandomEncounter
+        {
+            private static bool Prefix(string MapKey, bool Curse, string RewardKey, string Preset) =>
+                Propose(new BattleStartMessage { RollOnHost = true, Map = MapKey, NormalBattle = true,
+                    Cursed = Curse, RewardKey = RewardKey, Preset = Preset });
+        }
+
+        private static bool Propose(BattleStartMessage request)
+        {
+            CheckLobby();
+            if (lobby == null || lobby.IsOwner() || receiving) return true;
+            if (proposal == null && pending == null && starting == null && !FieldSystem.instance.BattleStartFlag)
+            {
+                request.Id = Guid.NewGuid().ToString("N");
+                request.Stage = PlayData.TSavedata.StageNum;
+                request.StageKey = StageSystem.instance?.Map?.StageData?.Key;
+                request.MapGeneration = StageMapTransfer.CurrentGeneration;
+                proposal = request;
+            }
+            return false;
         }
 
         internal static void Announce(BattleStartMessage message)
@@ -69,6 +86,11 @@ namespace MultiplayerDeck
             message.Stage = PlayData.TSavedata.StageNum;
             message.MapGeneration = StageMapTransfer.CurrentGeneration;
             message.StageKey = StageSystem.instance?.Map?.StageData?.Key;
+            if (lobby.IsOwner())
+            {
+                message.EncounterCount = PlayData.TSavedata.StageBattleNum;
+                message.EncounterHistory = PlayData.TSavedata.EnemyQueueList.ToArray();
+            }
             outgoing = message;
             MessageDispatcher.Send(message);
         }
@@ -96,13 +118,13 @@ namespace MultiplayerDeck
             if (!TogetherManager.players.Any(p => p.IsUser(player.steamUser))) return;
             if (!lobby.IsOwner())
             {
-                if (!player.IsUser(lobby.ownerID)) return;
+                if (!player.IsUser(lobby.ownerID) || message.RollOnHost) return;
                 proposal = null;
             }
-            else if (pending != null || starting != null || BattleSystem.instance != null) return;
+            else if (player.IsUser(lobby.ownerID) || pending != null || starting != null || BattleSystem.instance != null) return;
             var battle = BattleSystem.instance;
-            if (starting == message.QueueData || (battle != null && !battle.ClearEnabled &&
-                battle.MainQueueData?.Key == message.QueueData))
+            if (!message.RollOnHost && (starting == message.QueueData || (battle != null && !battle.ClearEnabled &&
+                battle.MainQueueData?.Key == message.QueueData)))
             {
                 if (!lobby.IsOwner()) message.Mist?.Apply(true);
                 return;
@@ -143,8 +165,19 @@ namespace MultiplayerDeck
                 receiving = true;
                 try
                 {
-                    FieldSystem.instance.BattleStart(new GDEEnemyQueueData(request.QueueData),
-                        request.Map, request.NormalBattle, request.Cursed, request.RewardKey, request.Preset, request.NoGameover);
+                    if (room.IsOwner() && request.RollOnHost)
+                        FieldSystem.instance.BattleStart_MapEnemy(request.Map, request.Cursed, request.RewardKey, request.Preset);
+                    else
+                    {
+                        if (!room.IsOwner() && request.EncounterHistory != null)
+                        {
+                            PlayData.TSavedata.StageBattleNum = request.EncounterCount;
+                            PlayData.TSavedata.EnemyQueueList.Clear();
+                            PlayData.TSavedata.EnemyQueueList.AddRange(request.EncounterHistory);
+                        }
+                        FieldSystem.instance.BattleStart(new GDEEnemyQueueData(request.QueueData),
+                            request.Map, request.NormalBattle, request.Cursed, request.RewardKey, request.Preset, request.NoGameover);
+                    }
                 }
                 finally { receiving = false; }
             }

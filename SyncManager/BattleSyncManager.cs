@@ -33,6 +33,7 @@ namespace MultiplayerDeck
             internal SharedDrawRequestMessage Request;
             internal bool Received;
             internal Skill Card;
+            internal Skill Offered;
         }
         private readonly Queue<PendingDraw> draws = new Queue<PendingDraw>();
         private readonly Dictionary<ulong,int> accepted = new Dictionary<ulong,int>();
@@ -42,6 +43,7 @@ namespace MultiplayerDeck
         private bool dealing;
         public readonly BattleStartDeckManager battleStartDeckManager = new BattleStartDeckManager();
         private string BattleId => battleStartDeckManager.BattleId;
+        internal bool SharedPilesActive => InBattle(BattleId);
         private static BattleTeam Team => BattleSystem.instance.AllyTeam;
 
         public void Initialize()
@@ -151,12 +153,9 @@ namespace MultiplayerDeck
         internal IEnumerator DrawFromHost(BattleTeam.DrawInput input)
         {
             var battle = BattleSystem.instance;
-            var request = new SharedDrawRequestMessage { Battle = BattleId, Sequence = ++nextDraw };
-            var pending = new PendingDraw { Request = request };
-            draws.Enqueue(pending);
-            if (draws.Count == 1) retryDrawAt = 0;
-            while (!pending.Received && InBattle(request.Battle)) yield return null;
-            if (!InBattle(request.Battle)) yield break;
+            var pending = QueueDraw(null);
+            while (!pending.Received && InBattle(pending.Request.Battle)) yield return null;
+            if (!InBattle(pending.Request.Battle)) yield break;
             if (pending.Card == null)
             {
                 foreach (var listener in battle.IReturn<IP_CantDrawAfter>())
@@ -169,6 +168,37 @@ namespace MultiplayerDeck
             yield return battle.StartCoroutine(team._Add(pending.Card, NotDraw: false));
             team.DeckDrawAni();
             input?.Invoke(pending.Card);
+        }
+
+        private PendingDraw QueueDraw(Skill selected)
+        {
+            var pending = new PendingDraw { Offered = selected, Request = new SharedDrawRequestMessage {
+                Battle = BattleId, Sequence = ++nextDraw, Selected = SkillSerializer.SkillToDTO(selected) } };
+            draws.Enqueue(pending);
+            if (draws.Count == 1) retryDrawAt = 0;
+            return pending;
+        }
+
+        private static Skill TakeOfferedCard(SkillNetworkDTO selected)
+        {
+            var card = Team.Skills_Deck.FirstOrDefault(s => SkillSerializer.Matches(s, selected));
+            if (card != null) Team.Skills_Deck.Remove(card);
+            return card;
+        }
+
+        internal IEnumerator ClaimProphecy(Skill selected, Action<bool> done)
+        {
+            var dto = SkillSerializer.SkillToDTO(selected);
+            if (MultiplayerDeck_Plugin.IsLobbyOwner)
+            {
+                bool found = TakeOfferedCard(dto) != null;
+                ObserveChanges();
+                done(found);
+                yield break;
+            }
+            var pending = QueueDraw(selected);
+            while (!pending.Received && InBattle(pending.Request.Battle)) yield return null;
+            if (InBattle(pending.Request.Battle)) done(pending.Card != null);
         }
 
         internal void ReceiveDrawRequest(RemotePlayer player, SharedDrawRequestMessage request)
@@ -188,9 +218,13 @@ namespace MultiplayerDeck
             var cards = new List<SkillNetworkDTO>();
             try
             {
-                yield return battle.StartCoroutine(team.DrawCheck());
+                if (request.Selected == null) yield return battle.StartCoroutine(team.DrawCheck());
                 if (!InBattle(request.Battle)) yield break;
-                if (team.Skills_Deck.Count > 0)
+                if (request.Selected != null)
+                {
+                    if (TakeOfferedCard(request.Selected) != null) cards.Add(request.Selected);
+                }
+                else if (team.Skills_Deck.Count > 0)
                 {
                     var card = SkillSerializer.SkillToDTO(team.Skills_Deck[0]);
                     if (card == null) yield break;
@@ -215,7 +249,9 @@ namespace MultiplayerDeck
                 result.TargetPlayerId != TogetherManager.currentUser.steamUser.m_SteamID ||
                 draws.Count == 0 || result.Sequence != draws.Peek().Request.Sequence || result.Cards.Count > 1 ||
                 result.Version > version) return;
-            var card = result.Cards.Count > 0 ? SkillSerializer.CreateSkillFromDTO(result.Cards[0]) : null;
+            var offered = draws.Peek().Offered;
+            if (offered != null && result.Cards.Count > 0 && !SkillSerializer.Matches(offered, result.Cards[0])) return;
+            var card = result.Cards.Count > 0 ? offered ?? SkillSerializer.CreateSkillFromDTO(result.Cards[0]) : null;
             if (card == null && result.Cards.Count > 0) return;
             var pending = draws.Dequeue();
             pending.Card = card;

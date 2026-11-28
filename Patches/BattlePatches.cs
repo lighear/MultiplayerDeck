@@ -9,32 +9,28 @@ namespace MultiplayerDeck
 {
     public partial class MultiplayerDeck_Plugin
     {
-        [HarmonyPatch(typeof(BattleSystem), "BattleStart")]
+        [HarmonyPatch]
         public static class BattleStartDeckPatch
         {
-            [HarmonyPostfix]
-            public static void Postfix(ref IEnumerator __result)
+            private static System.Reflection.MethodBase TargetMethod() =>
+                AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(BattleSystem), "BattleStart"));
+
+            // BattleInit can be JIT-compiled by another mod before our patches load.
+            // Unity still calls MoveNext on the actual iterator for every opening.
+            private static bool Prefix(ref bool __result)
             {
-                if (!IsMultiplayer)
-                {
-                    return;
-                }
-
-                Debug.Log("[DeckSync] Enter BattleSystem.BattleStart Postfix");
-
-                __result = WaitForCombinedDeckReceived(__result);
-                IEnumerator WaitForCombinedDeckReceived(IEnumerator origin)
+                if (!IsMultiplayer) return true;
+                var opening = BattleSyncManager.Instance.battleStartDeckManager;
+                if (!opening.Active)
                 {
                     MultiplayerDeckMainUI.PreparePracticeMist();
                     BattleSyncManager.Instance.Initialize();
-                    var opening = BattleSyncManager.Instance.battleStartDeckManager;
-                    while (opening.Waiting)
-                    {
-                        opening.Poll();
-                        yield return null;
-                    }
-                    yield return origin;
+                    Debug.Log($"[DeckSync] Opening iterator entered: queue={BattleSystem.instance.MainQueueData?.Key} owner={IsLobbyOwner} members={TogetherManager.players.Count}");
                 }
+                if (!opening.Waiting) return true;
+                opening.Poll();
+                __result = true; // Leave the iterator at its initial yield (null) until all decks are ready.
+                return false;
             }
         }
 

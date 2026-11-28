@@ -1,6 +1,6 @@
 ﻿# Run with Windows PowerShell 5.1 or later from a local game installation.
 [CmdletBinding()]
-param([switch]$PrepareOnly, [switch]$JoinRoom, [switch]$Practice, [switch]$VerifyBuffs, [switch]$VerifySession, [switch]$VerifyCourtyard)
+param([switch]$PrepareOnly, [switch]$JoinRoom, [switch]$Practice, [switch]$VerifyBuffs, [switch]$VerifySession, [switch]$VerifyCourtyard, [switch]$WithSLAndBasicMethods)
 
 $ErrorActionPreference = 'Stop'
 $project = (Resolve-Path "$PSScriptRoot/..").Path
@@ -47,6 +47,10 @@ function Get-TestHash($path) {
 $stamp = (Get-TestHash $PSCommandPath) + (Get-TestHash "$game/ChronoArk_Data/Managed/Assembly-CSharp.dll") + (Get-TestHash "$game/ChronoArk_Data/globalgamemanagers")
 $workshop = Join-Path $game '../../workshop/content/1188930'
 $testMods = [ordered]@{ DebugMode = '2949757673'; QualityLife = '2949998001'; NoWakeUp = '3250423551' }
+if ($WithSLAndBasicMethods) {
+    $testMods['SLMod'] = '3035545751'
+    $testMods['BasicMethods'] = '3345774100'
+}
 foreach ($role in 'Host','Peer') {
     $root = Join-Path $test $role
     $data = Join-Path $root 'ChronoArk_Data'

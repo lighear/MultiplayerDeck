@@ -18,6 +18,7 @@ namespace MultiplayerDeck
         private ILobby lobby;
         private string client, host;
         private float nextPoll;
+        private float nextWaitLog;
         public bool deckReceived { get; private set; }
         internal string BattleId => host;
         internal bool Active => battle != null && battle == BattleSystem.instance && lobby != null && lobby == TogetherManager.ActiveLobby;
@@ -38,12 +39,22 @@ namespace MultiplayerDeck
             openingMist = lobby.IsOwner() ? BloodMistMessage.Capture() : null;
             deckReceived = false;
             nextPoll = 0;
+            nextWaitLog = Time.unscaledTime + 8f;
         }
 
         public void Poll()
         {
             if (!Waiting || Time.unscaledTime < nextPoll) return;
             nextPoll = Time.unscaledTime + 1f;
+            int expected = lobby.GetMemberCount();
+            if (lobby is SteamLobby && TogetherManager.players.Count != expected)
+                TogetherManager.players = lobby.GetLobbyMembers();
+            if (Time.unscaledTime >= nextWaitLog)
+            {
+                nextWaitLog = Time.unscaledTime + 10f;
+                Debug.Log($"[DeckSync] Waiting: queue={Queue} owner={lobby.IsOwner()} roster={TogetherManager.players.Count}/{expected} contributions={contributions.Count} prepared={Prepared} ready={ready.Count} battle={host}");
+            }
+            if (expected < 1 || TogetherManager.players.Count != expected) return;
             FieldBattleLaunch.Retry(Queue);
             if (!lobby.IsOwner())
             {

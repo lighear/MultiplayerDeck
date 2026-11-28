@@ -161,6 +161,18 @@ namespace MultiplayerDeck
         }
 
         // Prediction stops at one HP until the host has ordered this hit against other clients' hits.
+        [HarmonyPatch(typeof(BattleChar), nameof(BattleChar.Effect))]
+        private static class SkillHit
+        {
+            internal static (BattleChar Target, SkillParticle Particle) Current;
+            private static void Prefix(BattleChar __instance, SkillParticle SP, out (BattleChar, SkillParticle) __state)
+            {
+                __state = Current;
+                Current = (__instance, SP);
+            }
+            private static void Finalizer((BattleChar, SkillParticle) __state) => Current = __state;
+        }
+
         [HarmonyPatch(typeof(BattleChar), "HP", MethodType.Setter)]
         private static class EnemyHealth
         {
@@ -183,8 +195,12 @@ namespace MultiplayerDeck
                 int next = Math.Max(0, Math.Min(__instance.GetStat.maxhp, __0));
                 if (previous == next) return;
                 bool nonlethal = __instance.BuffFind(GDEItemKeys.Buff_B_Hein_8, false);
-                session.Report(__instance, new EnemyChange { Kind = EnemyChangeKind.Health,
+                int sequence = session.Report(__instance, new EnemyChange { Kind = EnemyChangeKind.Health,
                     Amount = next - previous, Nonlethal = nonlethal });
+                var hit = SkillHit.Current;
+                if (sequence > 0 && next < previous && !nonlethal && hit.Target == __instance &&
+                    hit.Particle?.UseStatus?.Info?.Passive is P_Hein hein)
+                    session.TrackHeinHit(sequence, hein, hit.Particle);
                 if (next == 0) __0 = 1;
             }
         }

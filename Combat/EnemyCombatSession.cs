@@ -22,6 +22,12 @@ namespace MultiplayerDeck
         private readonly HashSet<Buff> resolvedMarks = new HashSet<Buff>();
         private readonly Dictionary<int,ulong> markClaims = new Dictionary<int,ulong>();
         private readonly Dictionary<string,int> clientCursors = new Dictionary<string,int>();
+        private readonly Dictionary<string,int> lastKillingHit = new Dictionary<string,int>();
+        private readonly Dictionary<int,(P_Hein Passive, SkillParticle Particle)> heinHits =
+            new Dictionary<int,(P_Hein, SkillParticle)>();
+
+        internal void TrackHeinHit(int sequence, P_Hein passive, SkillParticle particle) =>
+            heinHits[sequence] = (passive, particle);
         private int buffCursor;
         internal bool ApplyingBuff { get; private set; }
         private string authority = "";
@@ -133,6 +139,7 @@ namespace MultiplayerDeck
                         Applying = true;
                         try { actor.HP = (int)Math.Min(actor.GetStat.maxhp, Math.Max(change.Nonlethal ? 1L : 0L, hp)); }
                         finally { Applying = false; }
+                        if (change.Amount < 0 && actor.IsDead) lastKillingHit[request.Client] = request.Sequence;
                     }
                     else if (EnemyBuffReplica.Supports(change.Key) && string.IsNullOrEmpty(change.SourceEnemy))
                     {
@@ -198,8 +205,9 @@ namespace MultiplayerDeck
 
         private void SendSnapshot(string client, int ack, List<EnemyState> state, int cursor)
         {
+            lastKillingHit.TryGetValue(client, out int killingHit);
             MessageDispatcher.Send(new EnemyCombatSnapshot {
-                Client = client, Battle = nonce, Revision = ++revision, Accepted = ack,
+                Client = client, Battle = nonce, Revision = ++revision, Accepted = ack, KillingHit = killingHit,
                 Events = buffEvents.Skip(Math.Max(0, cursor)).Take(16).ToList(), Enemies = state
             });
         }
@@ -210,10 +218,13 @@ namespace MultiplayerDeck
                 (authority.Length > 0 && snapshot.Battle != authority) || snapshot.Revision <= revision) return;
             authority = snapshot.Battle;
             revision = snapshot.Revision;
+            (P_Hein Passive, SkillParticle Particle) kill = default;
             if (pending.Count > 0 && snapshot.Accepted == acknowledged + 1)
             {
                 pending.Dequeue();
                 acknowledged++;
+                if (snapshot.KillingHit == acknowledged) heinHits.TryGetValue(acknowledged, out kill);
+                heinHits.Remove(acknowledged);
                 pollAt = 0;
             }
             Applying = true;
@@ -242,11 +253,12 @@ namespace MultiplayerDeck
                     if (!roster.Actors.TryGetValue(state.Enemy, out var enemy) || enemy == null || enemy.IsDead) continue;
                     EnemyMaximumHealth.Receive(enemy.Info, state.MaxHp);
                     // Keep local predictions until the specific mutation is acknowledged.
-                    if (enemy.HP != state.Hp && !pending.Any(c => c.Enemy == state.Enemy && c.Kind == EnemyChangeKind.Health))
+                    if (enemy.HP != state.Hp && (state.Hp <= 0 || !pending.Any(c => c.Enemy == state.Enemy && c.Kind == EnemyChangeKind.Health)))
                         enemy.HP = state.Hp;
                 }
             }
             finally { Applying = false; }
+            kill.Passive?.KillEffect(kill.Particle);
         }
     }
 }

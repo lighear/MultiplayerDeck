@@ -21,6 +21,8 @@ namespace MultiplayerDeck
         private Vector2 panelScroll;
         private float panelBodyHeight;
         private bool scrollRoomBody;
+        private Vector2 dragOffset;
+        private int dragControl;
 
         private void Start()
         {
@@ -155,6 +157,7 @@ namespace MultiplayerDeck
         private void OnGUI()
         {
             EnsureGuiResources();
+            if ((!windowShow || inspected != null) && dragControl != 0) ReleaseRoomDrag();
             if (inspected != null)
             {
                 if (Event.current.type == EventType.Repaint) shield?.Place(new Rect(), new Rect());
@@ -196,11 +199,11 @@ namespace MultiplayerDeck
             }
 
             windowRect.width = Mathf.Min(446f, Screen.width);
+            HandleRoomDrag();
             windowRect.x = Mathf.Clamp(windowRect.x, 0, Mathf.Max(0, Screen.width - windowRect.width));
             windowRect.y = Mathf.Clamp(windowRect.y, 0, Mathf.Max(0, Screen.height - windowRect.height));
-            windowRect.height = 0;
             windowRect = GUILayout.Window(123, windowRect, Window, GUIContent.none, windowStyle,
-                GUILayout.Width(windowRect.width));
+                GUILayout.Width(windowRect.width), GUILayout.Height(0));
             if (Event.current.type == EventType.Repaint) shield?.Place(new Rect(), windowRect);
         }
 
@@ -223,7 +226,36 @@ namespace MultiplayerDeck
             if (Event.current.type == EventType.Repaint)
                 panelBodyHeight = Mathf.Ceil(GUILayoutUtility.GetLastRect().height) + 6f;
             if (scrollRoomBody) GUILayout.EndScrollView();
-            GUI.DragWindow(new Rect(0, 0, windowRect.width - 90f, 44f));
+        }
+
+        private void HandleRoomDrag()
+        {
+            var e = Event.current;
+            int id = GUIUtility.GetControlID("MultiplayerDeck.RoomDrag".GetHashCode(), FocusType.Passive);
+            var header = new Rect(windowRect.x, windowRect.y, windowRect.width - 90f, 44f);
+            if (e.type == EventType.MouseDown && e.button == 0 && header.Contains(e.mousePosition))
+            {
+                GUIUtility.hotControl = id;
+                dragControl = id;
+                dragOffset = e.mousePosition - windowRect.position;
+                e.Use();
+            }
+            else if (GUIUtility.hotControl == id)
+            {
+                if (e.type == EventType.MouseDrag)
+                {
+                    windowRect.position = e.mousePosition - dragOffset;
+                    e.Use();
+                }
+                else if (e.rawType == EventType.MouseUp || e.type == EventType.Ignore || !Input.GetMouseButton(0))
+                    ReleaseRoomDrag();
+            }
+        }
+
+        private void ReleaseRoomDrag()
+        {
+            if (GUIUtility.hotControl == dragControl) GUIUtility.hotControl = 0;
+            dragControl = 0;
         }
 
     }
