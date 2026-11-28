@@ -12,6 +12,8 @@ namespace MultiplayerDeck
 
     public static class TargetHelper
     {
+        private const int LucyPosition = -2;
+
         public static TargetInformation GetCertainTargetInformation(BattleChar battleChar)
         {
             TargetInformation targetInformation = new TargetInformation();
@@ -19,7 +21,7 @@ namespace MultiplayerDeck
             {
                 targetInformation.isEnemy = false;
                 targetInformation.key = battleChar.Info.KeyData ?? "";
-                targetInformation.position = BattleSystem.instance?.AllyTeam?.Chars?.IndexOf(battleChar) ?? 0;
+                targetInformation.position = battleChar.IsLucy ? LucyPosition : BattleSystem.instance?.AllyTeam?.Chars?.IndexOf(battleChar) ?? -1;
             }
             else
             {
@@ -56,6 +58,7 @@ namespace MultiplayerDeck
             }
             else
             {
+                if (position == LucyPosition) return BattleSystem.instance?.AllyTeam?.LucyAlly;
                 List<BattleChar> chars = BattleSystem.instance?.AllyTeam?.Chars;
                 if (chars != null && position >= 0 && position < chars.Count && !chars[position].IsDead && !chars[position].GetStat.Vanish)
                 {

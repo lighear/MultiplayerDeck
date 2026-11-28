@@ -3,7 +3,7 @@
   <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
   <PropertyGroup>
     <OutputType>Library</OutputType>
-    <AssemblyName>MultiplayerDeck202665224523</AssemblyName>
+    <AssemblyName>MultiplayerDeck20261127203655</AssemblyName>
     <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
     <OutputPath>bin\Debug\</OutputPath>
     <DefineConstants>DEBUG;TRACE</DefineConstants>
@@ -405,9 +405,102 @@
     </Reference>
 <!-- Extra Reference End-->
   </ItemGroup>
-    <!-- Compile ItemGroup Start-->
+      <!-- Compile ItemGroup Start-->
   <ItemGroup>
-    <Compile Include="**\*.cs" Exclude="obj\**;bin\**;.vs\**;.git\**" />
+    <Compile Include="MultiplayerDeck_ModDefinition.cs" />
+    <Compile Include="MultiplayerDeck_ModItemKeys.cs" />
+    <Compile Include="MultiplayerDeck_Plugin.cs" />
+    <Compile Include="Buff\B_MultiplayerDeck_LifeLink.cs" />
+    <Compile Include="Buff\Buff_Network.cs" />
+    <Compile Include="Buff\B_Lian_Multi_0.cs" />
+    <Compile Include="Network\Messages\NetworkBuffEffectMessage.cs" />
+    <Compile Include="BuffSyncAPI\BuffSyncRegistry.cs" />
+    <Compile Include="Combat\BattleSyncPassive.cs" />
+    <Compile Include="Combat\EnemyBuffReplica.cs" />
+    <Compile Include="Combat\EnemyCombatSession.cs" />
+    <Compile Include="Combat\EnemyRoster.cs" />
+    <Compile Include="Combat\SharedBattleEnding.cs" />
+    <Compile Include="Combat\VanillaEnemyBuffs.cs" />
+    <Compile Include="Lobby\TogetherManager.cs" />
+    <Compile Include="Lobby\VoteManager.cs" />
+    <Compile Include="MultiLucySkelController\MultiLucySkelController.cs" />
+    <Compile Include="MultiLucySkelController\PlayerNameTag.cs" />
+    <Compile Include="Network\Interfaces.cs" />
+    <Compile Include="Network\MessageHash.cs" />
+    <Compile Include="Network\NetworkHelper.cs" />
+    <Compile Include="Network\Packet.cs" />
+    <Compile Include="Network\RemotePlayer.cs" />
+    <Compile Include="Network\Lan\LanDiscovery.cs" />
+    <Compile Include="Network\Lan\LanLobby.cs" />
+    <Compile Include="Network\Lan\LanManager.cs" />
+    <Compile Include="Network\Lan\LanMembership.cs" />
+    <Compile Include="Network\Messages\BattleEndingMessage.cs" />
+    <Compile Include="Network\Messages\BattleStartDeckMessage.cs" />
+    <Compile Include="Network\Messages\BattleStartMessage.cs" />
+    <Compile Include="Network\Messages\BloodMistMessage.cs" />
+    <Compile Include="Network\Messages\BossClearMessage.cs" />
+    <Compile Include="Network\Messages\BuffAddMessage.cs" />
+    <Compile Include="Network\Messages\SharedPileEditMessage.cs" />
+    <Compile Include="Network\Messages\SharedPileStateMessage.cs" />
+    <Compile Include="Network\Messages\SharedDrawResultMessage.cs" />
+    <Compile Include="Network\Messages\EnemyCombatMessages.cs" />
+    <Compile Include="Network\Messages\ExchangeSkillMessage.cs" />
+    <Compile Include="Network\Messages\LobbyClosedMessage.cs" />
+    <Compile Include="Network\Messages\MessageDispatcher.cs" />
+    <Compile Include="Network\Messages\MonsterClearMessage.cs" />
+    <Compile Include="Network\Messages\NetworkMessage.cs" />
+    <Compile Include="Network\Messages\NetworkSkillEffectMessage.cs" />
+    <Compile Include="Network\Messages\NextStageCompleteMessage.cs" />
+    <Compile Include="Network\Messages\PlayerPositionMessage.cs" />
+    <Compile Include="Network\Messages\ReadyMessage.cs" />
+    <Compile Include="Network\Messages\SharedDrawRequestMessage.cs" />
+    <Compile Include="Network\Messages\RequestForBattleStartDeckMessage.cs" />
+    <Compile Include="Network\Messages\SkillPlayedMessage.cs" />
+    <Compile Include="Network\Messages\StageMapMessage.cs" />
+    <Compile Include="Network\Messages\TestMessage.cs" />
+    <Compile Include="Network\Messages\VersionMessage.cs" />
+    <Compile Include="Network\Messages\VoteMessage.cs" />
+    <Compile Include="Network\Messages\VoteStartMessage.cs" />
+    <Compile Include="Network\Steam\SteamCallbacks.cs" />
+    <Compile Include="Network\Steam\SteamIntegration.cs" />
+    <Compile Include="Network\Steam\SteamLobby.cs" />
+    <Compile Include="Patches\BattlePatches.cs" />
+    <Compile Include="Patches\EnemyBuffCasterStats.cs" />
+    <Compile Include="Patches\EnemyCombatPatches.cs" />
+    <Compile Include="Patches\EnemyMaximumHealth.cs" />
+    <Compile Include="Patches\SharedPoisonTiming.cs" />
+    <Compile Include="Patches\StagePatches.cs" />
+    <Compile Include="Skill\MultiplayerSkills.cs" />
+    <Compile Include="Patches\MultiplayerSkillPatches.cs" />
+    <Compile Include="Skill\BattleTarget.cs" />
+    <Compile Include="Skill\RemoteSkillVisual.cs" />
+    <Compile Include="Skill\SkillExtended_Network.cs" />
+    <Compile Include="Skill\TargetHelper.cs" />
+    <Compile Include="SyncManager\BattleStartDeckManager.cs" />
+    <Compile Include="SyncManager\BattleSyncManager.cs" />
+    <Compile Include="SyncManager\BuffSyncManager.cs" />
+    <Compile Include="SyncManager\FieldBattleLaunch.cs" />
+    <Compile Include="SyncManager\SharedPiles.cs" />
+    <Compile Include="SyncManager\SkillSerializer.cs" />
+    <Compile Include="SyncManager\StageMapSerializer.cs" />
+    <Compile Include="SyncManager\StageMapTransfer.cs" />
+    <Compile Include="Lobby\RoomDeparture.cs" />
+    <Compile Include="Network\Messages\DepartureMessages.cs" />
+    <Compile Include="SyncManager\StageSyncManager.cs" />
+    <Compile Include="UI\ConnectionPanel.cs" />
+    <Compile Include="UI\CourtyardPlaytest.cs" />
+    <Compile Include="UI\LocalPractice.cs" />
+    <Compile Include="UI\MultiplayerDeckMainUI.cs" />
+    <Compile Include="UI\OverlayInputShield.cs" />
+    <Compile Include="UI\PracticeSessionChecks.cs" />
+    <Compile Include="UI\RoomMembers.cs" />
+    <Compile Include="UI\RemotePartyPanel.cs" />
+    <Compile Include="UI\RemoteCharacterSheet.cs" />
+    <Compile Include="UI\RemoteSheetHover.cs" />
+    <Compile Include="Network\Messages\PartyStatusMessage.cs" />
+    <Compile Include="UI\RoomStyles.cs" />
+    <Compile Include="UI\VotePanel.cs" />
+    <Compile Include="Combat\SharedProphecy.cs" />
   </ItemGroup>
   <!-- Compile ItemGroup End-->
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />

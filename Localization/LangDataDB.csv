@@ -1,0 +1,17 @@
+﻿Key,Type,Desc,Korean,English,Japanese,Chinese,Chinese-TW [zh-tw]
+Skill/S_Lucy_Multi_0_Name,Text,,,,,团队协作,
+Skill/S_Lucy_Multi_0_Description,Text,,,,,选择目标的一个联机技能生成。若目标没有联机技能，抽取1个技能。,
+Skill/S_Lucy_Multi_1_Name,Text,,,,,团队协作+,
+Skill/S_Lucy_Multi_1_Description,Text,,,,,"抽取2个技能。
+选择目标的一个联机技能生成。若目标没有联机技能，抽取1个技能。",
+Skill/S_Hein_Multi_0_Name,Text,,,,,沸腾之血,
+Skill/S_Hein_Multi_0_Description,Text,,,,,"受到最大生命值50%的痛苦伤害。
+为其他玩家手中的所有攻击技能附带一次沸腾之血：同时攻击所有敌人，如果只有一个敌人则伤害增加30%。",
+Skill/S_Hein_Multi_1_Name,Text,,,,,血液凝固,
+Skill/S_Hein_Multi_1_Description,Text,,,,,将所有玩家的调查员体力极限上限恢复到最大生命值。,
+Skill/S_Lian_Multi_0_Name,Text,,,,,榜样,
+Skill/S_Lian_Multi_0_Description,Text,,,,,,
+Buff/B_Lian_Multi_0_Name,Text,,,,,榜样,
+Buff/B_Lian_Multi_0_Description,Text,,,,,格挡成功时，其他玩家在下一回合额外获得1点法力值。,
+Buff/B_Lian_Multi_0_Mana_Name,Text,,,Inspired by Example,,榜样·鼓舞,榜樣·鼓舞
+Buff/B_Lian_Multi_0_Mana_Description,Text,,,Gain 1 Mana per stack at the start of your next turn.,,下回合开始时，每层额外获得1点法力值，随后移除此状态。,下回合開始時，每層額外獲得1點法力值，隨後移除此狀態。

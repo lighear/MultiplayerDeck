@@ -1,4 +1,6 @@
 using ChronoArkMod.Plugin;
+using ChronoArkMod;
+using ChronoArkMod.ModData.Settings;
 using HarmonyLib;
 
 namespace MultiplayerDeck
@@ -18,6 +20,8 @@ namespace MultiplayerDeck
         {
             this.harmony.UnpatchSelf();
         }
+
+        internal static bool Setting(string key) => ModManager.getModInfo("MultiplayerDeck").GetSetting<ToggleSetting>(key).Value;
 
         public static bool IsMultiplayer => TogetherManager.ActiveLobby != null;
         public static bool IsLobbyOwner

@@ -18,43 +18,24 @@ namespace MultiplayerDeck
             values.AddRange(numbers);
         }
 
-        public virtual void LocalSkillEffect(List<BattleChar> Targets)
-        {
-        }
-
-        public virtual void RemoteSkillEffect(List<BattleChar> Targets)
-        {
-
-        }
+        protected virtual void LocalSkillEffect(List<BattleChar> targets) { }
+        protected virtual void RemoteSkillEffect(List<BattleChar> targets) { }
+        protected virtual void SharedSkillEffect(List<BattleChar> targets) { }
 
         public override void SkillUseSingle(Skill SkillD, List<BattleChar> Targets)
         {
             base.SkillUseSingle(SkillD, Targets);
-            var message = SharedSkillMessage.Capture(this, SkillD, Targets);
             LocalSkillEffect(Targets);
-            SharedSkillEffect(SkillD, Targets);
-            Broadcast(message);
+            SharedSkillEffect(Targets);
+            SendSkillEffect(SkillD, Targets);
         }
 
         protected void SendSkillEffect(Skill SkillD, List<BattleChar> Targets)
         {
-            Broadcast(SharedSkillMessage.Capture(this, SkillD, Targets));
-        }
-
-        private void Broadcast(SharedSkillMessage message)
-        {
+            var message = NetworkSkillEffectMessage.Capture(this, Targets);
             if (message == null) return;
-            message.Numbers.AddRange(values);
+            message.CustomNumbers.AddRange(values);
             MessageDispatcher.Send(message);
-        }
-
-        protected virtual void SharedSkillEffect(Skill skill, List<BattleChar> targets) { }
-
-        internal void ApplyReceived(Skill skill, List<BattleChar> targets, List<int> numbers)
-        {
-            values = numbers;
-            RemoteSkillEffect(targets);
-            SharedSkillEffect(skill, targets);
         }
 
         /// <summary>
@@ -67,7 +48,7 @@ namespace MultiplayerDeck
             {
                 type = ModManager.GetType(skillKey.Split('.').Last());
             }
-            if (type == null || !typeof(SkillExtended_Network).IsAssignableFrom(type))
+            if (type == null || type.IsAbstract || !typeof(SkillExtended_Network).IsAssignableFrom(type))
             {
                 Debug.LogError("[NetworkSkill] Unknown network skill: " + skillKey);
                 return false;
@@ -90,6 +71,7 @@ namespace MultiplayerDeck
                 extended.values.AddRange(customNumbers);
 
             extended.RemoteSkillEffect(targets);
+            extended.SharedSkillEffect(targets);
             return true;
         }
     }
