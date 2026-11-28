@@ -43,10 +43,14 @@ namespace MultiplayerDeck
         /// </summary>
         public static bool ApplySkillEffect(string skillKey, List<(bool isEnemy, string key, int position)> targetInfos, List<int> customNumbers)
         {
-            Type type = ModManager.GetType(skillKey);
+            if (string.IsNullOrEmpty(skillKey)) return false;
+            // 消息携带完整类名，原版只会在游戏程序集内解析不带程序集名的类型。
+            Type type = typeof(SkillExtended_Network).Assembly.GetType(skillKey) ?? ModManager.GetType(skillKey);
             if (type == null)
             {
-                type = ModManager.GetType(skillKey.Split('.').Last());
+                type = AppDomain.CurrentDomain.GetAssemblies().Select(assembly => assembly.GetType(skillKey))
+                    .FirstOrDefault(candidate => candidate != null && typeof(SkillExtended_Network).IsAssignableFrom(candidate))
+                    ?? ModManager.GetType(skillKey.Split('.').Last());
             }
             if (type == null || type.IsAbstract || !typeof(SkillExtended_Network).IsAssignableFrom(type))
             {
