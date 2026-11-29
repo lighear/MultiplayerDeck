@@ -12,8 +12,8 @@ namespace MultiplayerDeck
 {
     public static class SkillSerializer
     {
-        // Local investigators may differ. Keep the shared identity when a card is
-        // reconstructed under another investigator or assigned a local temporary seed.
+        // A reconstructed card may be assigned to a different local investigator.
+        // Keep its original identity when sending it back to the shared piles.
         private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Skill, SkillNetworkDTO> identities =
             new System.Runtime.CompilerServices.ConditionalWeakTable<Skill, SkillNetworkDTO>();
         public static void SkillListSerialize(BinaryWriter writer, List<Skill> list)
@@ -38,7 +38,8 @@ namespace MultiplayerDeck
             for (int i = 0; i < skillCount; i++)
             {
                 Skill skill = CreateSkillFromDTO(ReadDTO(reader));
-                if (skill != null)
+                var opening = BattleSyncManager.Instance.battleStartDeckManager;
+                if (skill != null && opening.Combined && opening.Active)
                 {
                     list.Add(skill);
                 }
@@ -168,6 +169,12 @@ namespace MultiplayerDeck
                 }
 
                 skill = Skill.TempSkill(dto.SkillKey, master, master.MyTeam);
+                // Native initial-card membership uses CharInfoSkillData.Seed. Keep it across
+                // reconstructions, including draws resolved after the pile snapshot removed the card.
+                if (skill != null)
+                    skill.CharinfoSkilldata = new CharInfoSkillData(new Data_Skill { SkillKey = dto.SkillKey, Seed = dto.Seed }) {
+                        SkillInfo = skill.MySkill, SKillExtended = skill.CharinfoSkilldata?.SKillExtended
+                    };
             }
 
             if (skill != null)
@@ -254,5 +261,7 @@ namespace MultiplayerDeck
         public string SkillKey;              // GDESkillData.Key
         public string MasterKey;              // 角色唯一标识
         public int Seed;                       // CharInfoSkillData.Seed，用于优先匹配本地初始化出的原牌
+        // Only exchanged with the opening deck. Subsequent draws use the native battle registry.
+        internal bool InInitialDeck;
     }
 }

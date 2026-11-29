@@ -93,7 +93,19 @@ namespace MultiplayerDeck
             Contribute();
         }
 
-        private List<SkillNetworkDTO> PersonalDeck() => personal ?? (personal = battle.AllyTeam.Skills_Deck.Select(SkillSerializer.SkillToDTO).Where(s => s != null).ToList());
+        private List<SkillNetworkDTO> PersonalDeck()
+        {
+            if (personal != null) return personal;
+            personal = new List<SkillNetworkDTO>();
+            foreach (var card in battle.AllyTeam.Skills_Deck)
+            {
+                var dto = SkillSerializer.SkillToDTO(card);
+                if (dto == null) continue;
+                dto.InInitialDeck = card.CharinfoSkilldata != null && battle.BattleInitialSkillsData.Contains(card.CharinfoSkilldata);
+                personal.Add(dto);
+            }
+            return personal;
+        }
 
         private void Contribute() => MessageDispatcher.Send(new BattleStartDeckMessage {
             Battle = host, Client = client, Phase = Prepared ? OpeningDeckPhase.Prepared : OpeningDeckPhase.Contribution, DeckDto = Combined ? PersonalDeck() : null
@@ -158,6 +170,8 @@ namespace MultiplayerDeck
                 Debug.LogError("[DeckSync] Cannot reconstruct a shared card. Check that all players have the same mods.");
                 return false;
             }
+            for (int i = 0; i < deck.Count; i++)
+                if (deck[i].InInitialDeck) battle.BattleInitialSkillsData.Add(skills[i].CharinfoSkilldata);
             BattleSyncManager.Instance.ApplyOpeningDeck(skills);
             Prepared = true;
             Debug.Log("[DeckSync] Shared opening deck ready: " + skills.Count);
