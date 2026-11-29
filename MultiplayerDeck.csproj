@@ -420,6 +420,8 @@
     <Compile Include="Combat\SharedBattleEnding.cs" />
     <Compile Include="Combat\SharedProphecy.cs" />
     <Compile Include="Combat\VanillaEnemyBuffs.cs" />
+    <Compile Include="Event\SharedBossEvents.cs" />
+    <Compile Include="Event\MultiplayerTrialPool.cs" />
     <Compile Include="Event\AscensionAltar.cs" />
     <Compile Include="Event\EventItem.cs" />
     <Compile Include="Event\MatterConverter.cs" />

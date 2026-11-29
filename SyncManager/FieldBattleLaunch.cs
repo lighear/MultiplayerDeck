@@ -21,7 +21,7 @@ namespace MultiplayerDeck
 
         internal static bool WaitingForChoice => pending != null && ChoiceOpen();
 
-        private static bool ChoiceOpen()
+        internal static bool ChoiceOpen()
         {
             if (NetworkEventPanel.Visible) return true;
             bool Open(UI ui) => ui != null && !ui.Destoryed && ui.gameObject.activeInHierarchy;
@@ -47,10 +47,16 @@ namespace MultiplayerDeck
         [HarmonyPatch(typeof(FieldSystem), "BattleStart")]
         private static class RequestEncounter
         {
-            private static bool Prefix(GDEEnemyQueueData QueueData, string MapKey, bool NomalBattle, bool Curse,
+            private static bool Prefix(ref GDEEnemyQueueData QueueData, string MapKey, bool NomalBattle, bool Curse,
                 string RewardKey, string Preset, bool NoGameover)
             {
+                if (MultiplayerDeck_Plugin.IsLobbyOwner && SharedBossEvents.ChoosingBoss && QueueData != null)
+                {
+                    string key = SharedBossEvents.ResolveBoss(QueueData.Key);
+                    if (key != QueueData.Key) QueueData = new GDEEnemyQueueData(key);
+                }
                 return Propose(new BattleStartMessage { QueueData = QueueData?.Key, Map = MapKey, NormalBattle = NomalBattle,
+                    RegionBoss = SharedBossEvents.ChoosingBoss,
                     Cursed = Curse, RewardKey = RewardKey, Preset = Preset, NoGameover = NoGameover });
             }
         }
@@ -81,6 +87,7 @@ namespace MultiplayerDeck
         internal static void Announce(BattleStartMessage message)
         {
             CheckLobby();
+            SharedBossEvents.EncounterStarted(message.QueueData);
             starting = message.QueueData;
             if (receiving && !lobby.IsOwner()) { outgoing = null; return; }
             message.Id = Guid.NewGuid().ToString("N");
@@ -176,7 +183,8 @@ namespace MultiplayerDeck
                             PlayData.TSavedata.EnemyQueueList.Clear();
                             PlayData.TSavedata.EnemyQueueList.AddRange(request.EncounterHistory);
                         }
-                        FieldSystem.instance.BattleStart(new GDEEnemyQueueData(request.QueueData),
+                        string queue = room.IsOwner() && request.RegionBoss ? SharedBossEvents.ResolveBoss(request.QueueData) : request.QueueData;
+                        FieldSystem.instance.BattleStart(new GDEEnemyQueueData(queue),
                             request.Map, request.NormalBattle, request.Cursed, request.RewardKey, request.Preset, request.NoGameover);
                     }
                 }

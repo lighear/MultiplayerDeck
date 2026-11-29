@@ -43,6 +43,7 @@ namespace MultiplayerDeck
         public void Tick()
         {
             StageMapTransfer.Tick();
+            SharedBossEvents.Tick();
             FieldBattleLaunch.Tick();
         }
 

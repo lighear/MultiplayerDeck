@@ -17,6 +17,7 @@ namespace MultiplayerDeck.Network.Messages
         public string Preset;
         public bool NoGameover;
         internal bool RollOnHost;
+        internal bool RegionBoss;
         internal int EncounterCount;
         internal string[] EncounterHistory;
 
@@ -37,6 +38,7 @@ namespace MultiplayerDeck.Network.Messages
             bw.Write(EncounterHistory?.Length ?? 0);
             if (EncounterHistory != null)
                 foreach (string key in EncounterHistory) bw.Write(key);
+            bw.Write(RegionBoss);
         }
 
         public override void Deserialize(BinaryReader br)
@@ -57,6 +59,7 @@ namespace MultiplayerDeck.Network.Messages
                 throw new InvalidDataException("Invalid encounter history");
             EncounterHistory = new string[count];
             for (int i = 0; i < count; i++) EncounterHistory[i] = br.ReadString();
+            if (br.BaseStream.Position < br.BaseStream.Length) RegionBoss = br.ReadBoolean();
         }
 
         public override void Handle(RemotePlayer sender) => FieldBattleLaunch.Receive(sender, this);
