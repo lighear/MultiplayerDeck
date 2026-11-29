@@ -1,0 +1,232 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using MultiplayerDeck.Network;
+using MultiplayerDeck.Network.Messages;
+using Newtonsoft.Json;
+using UnityEngine;
+
+namespace MultiplayerDeck
+{
+    public sealed class EventRequest
+    {
+        public int Number;
+        public string Action, Key;
+        public EventItem Item, ReferenceItem;
+        public int Slot = -1, Destination = -1;
+    }
+
+    public sealed class EventReceipt
+    {
+        public int Number;
+        public bool Accepted, RewardWindow;
+        public EventItem Grant;
+    }
+
+    public class EventState
+    {
+        public int Revision;
+        public Dictionary<ulong, EventReceipt> Receipts = new Dictionary<ulong, EventReceipt>();
+    }
+
+    public sealed class LocalEventState
+    {
+        public int Number;
+        public EventRequest Pending;
+        [JsonProperty("Offering")]
+        public EventItem ReservedItem;
+    }
+
+    internal sealed class EventMessage : NetworkMessage
+    {
+        public string Instance, Body;
+        public bool Snapshot;
+        public int Revision;
+        public override void Serialize(BinaryWriter w) { w.Write(Instance); w.Write(Snapshot); w.Write(Revision); w.Write(Body); }
+        public override void Deserialize(BinaryReader r)
+        {
+            if (r.BaseStream.Length > 4 * 1024 * 1024) throw new InvalidDataException("Event packet too large");
+            Instance = r.ReadString(); Snapshot = r.ReadBoolean(); Revision = r.ReadInt32(); Body = r.ReadString();
+        }
+        public override void Handle(RemotePlayer sender) => NetworkEventSession.Receive(sender, this);
+    }
+
+    internal static class NetworkEventSession
+    {
+        private static HexMap map;
+        private static ILobby room;
+        internal static NetworkEventTile Tile;
+        internal static EventState State;
+        private static LocalEventState local;
+        private static NetworkEventRegistry.Entry entry;
+        private static float retry;
+        internal static string Notice;
+        internal static bool Pending => local?.Pending != null;
+        internal static ulong Self => TogetherManager.currentUser.steamUser.m_SteamID;
+
+        internal static void Bind()
+        {
+            var next = StageSystem.instance?.Map;
+            if (map == next && room == TogetherManager.ActiveLobby) return;
+            NetworkEventPanel.Close();
+            map = next;
+            room = TogetherManager.ActiveLobby;
+            Tile = room == null ? null : map?.EventTileList.Select(t => t.Info.Type).OfType<NetworkEventTile>().FirstOrDefault();
+            entry = null;
+            if (Tile != null) NetworkEventRegistry.Entries.TryGetValue(Tile.EventId, out entry);
+            State = ReadState(Tile?.SharedState);
+            local = Read<LocalEventState>(Tile?.LocalState);
+            Notice = "";
+            retry = 0;
+        }
+
+        private static T Read<T>(string json) where T : new() =>
+            string.IsNullOrEmpty(json) ? new T() : JsonConvert.DeserializeObject<T>(json);
+
+        private static EventState ReadState(string json)
+        {
+            var type = entry?.StateType ?? typeof(EventState);
+            return (EventState)(string.IsNullOrEmpty(json) ? Activator.CreateInstance(type) : JsonConvert.DeserializeObject(json, type));
+        }
+
+        internal static void Tick()
+        {
+            Bind();
+            if (Tile == null || TogetherManager.currentUser == null || PartyInventory.InvenM == null) return;
+            ApplyReceipt();
+            if (Time.unscaledTime < retry || (!Pending && local.ReservedItem == null && !NetworkEventPanel.Visible)) return;
+            retry = Time.unscaledTime + 1f;
+            if (!room.IsOwner() || Pending) SendRequest();
+        }
+
+        internal static bool Submit(string action, string key = null, ItemBase deposit = null, int slot = -1,
+            int destination = -1, InventoryManager inventory = null, bool single = false, DragData cursor = null,
+            EventItem reference = null)
+        {
+            if (Tile == null || Pending) return false;
+            var request = new EventRequest { Number = local.Number + 1, Action = action, Key = key,
+                Slot = slot, Destination = destination, ReferenceItem = reference };
+            if (deposit != null)
+            {
+                if (inventory == null) inventory = PartyInventory.InvenM;
+                int index = inventory.InventoryItems.IndexOf(deposit);
+                if (cursor == null && index < 0) return false;
+                if (cursor != null && (ItemObject.itemBeingDragged != cursor || cursor.DragItemData.Item != deposit)) return false;
+                request.Item = EventItem.Pack(deposit);
+                if (cursor != null)
+                {
+                    // Vanilla already detached the item from its source slot in OnBeginDrag.
+                    ItemObject.itemBeingDragged = null;
+                    UnityEngine.Object.Destroy(cursor.DragObject);
+                }
+                else if (single)
+                {
+                    request.Item.Data.Stack = 1;
+                    inventory.DelItemStack(index);
+                }
+                else inventory.DelItem(index);
+            }
+            local.Pending = request;
+            SaveLocal();
+            retry = Time.unscaledTime + 1f;
+            SendRequest();
+            return true;
+        }
+
+        private static void SendRequest()
+        {
+            if (room.IsOwner()) Handle(Self, local.Pending);
+            else MessageDispatcher.Send(new EventMessage { Instance = Tile.InstanceId, Revision = State.Revision,
+                Body = local.Pending == null ? "" : JsonConvert.SerializeObject(local.Pending) });
+        }
+
+        internal static void Receive(RemotePlayer sender, EventMessage message)
+        {
+            Bind();
+            if (Tile == null || Tile.InstanceId != message.Instance || sender == null ||
+                !TogetherManager.players.Any(p => p.steamUser == sender.steamUser)) return;
+            if (room.IsOwner() && !message.Snapshot)
+            {
+                if (message.Body == "" && message.Revision == State.Revision) return;
+                Handle(sender.steamUser.m_SteamID, message.Body == "" ? null : Read<EventRequest>(message.Body));
+            }
+            else if (!room.IsOwner() && message.Snapshot && sender.IsUser(room.ownerID))
+            {
+                if (message.Revision <= State.Revision) return;
+                var incoming = ReadState(message.Body);
+                if (incoming.Revision < State.Revision) return;
+                State = incoming;
+                Tile.SharedState = message.Body;
+                ApplyReceipt();
+            }
+        }
+
+        private static void Handle(ulong player, EventRequest request)
+        {
+            State.Receipts.TryGetValue(player, out var previous);
+            if (request != null && request.Number == (previous?.Number ?? 0) + 1)
+            {
+                var receipt = new EventReceipt { Number = request.Number };
+                try
+                {
+                    bool validItem = request.Item == null || (request.Item.Data.Stack > 0 && !string.IsNullOrEmpty(request.Item.Data.Key));
+                    receipt.Accepted = validItem && entry?.Rules != null && entry.Rules.Transact(State, player, request, receipt);
+                }
+                catch (Exception e) { Debug.LogException(e); }
+                State.Receipts[player] = receipt;
+                State.Revision++;
+                Tile.SharedState = JsonConvert.SerializeObject(State);
+            }
+            MessageDispatcher.Send(new EventMessage { Instance = Tile.InstanceId, Snapshot = true, Revision = State.Revision,
+                Body = Tile.SharedState ?? "{}" });
+            ApplyReceipt();
+        }
+
+        private static void ApplyReceipt()
+        {
+            if (TogetherManager.currentUser == null || PartyInventory.InvenM == null) return;
+            var request = local.Pending;
+            if (request != null && State.Receipts.TryGetValue(Self, out var receipt) && receipt.Number == request.Number)
+            {
+                EventItem delivery = receipt.Accepted ? receipt.Grant : request.Item;
+                if (receipt.Accepted) entry?.Rules?.Accepted(local, request);
+                if (delivery != null) Deliver(delivery.Restore(), receipt.Accepted && receipt.RewardWindow, request.Destination);
+                local.Number = request.Number;
+                local.Pending = null;
+                Notice = receipt.Accepted ? "" : "交易未完成，请查看最新库存和余额。";
+                SaveLocal();
+            }
+            if (entry?.Rules != null && entry.Rules.SettleLocal(State, local)) SaveLocal();
+        }
+
+        internal static void Deliver(ItemBase item, bool rewardWindow, int destination = -1)
+        {
+            var bag = PartyInventory.InvenM;
+            if (!rewardWindow)
+            {
+                if (destination >= 0 && destination < bag.InventoryItems.Count && bag.InventoryItems[destination] == null &&
+                    !item.OutInventory && bag.AddNewItem(destination, item)) return;
+                if (bag.AddNewItem(item)) return;
+            }
+            InventoryManager.Reward(item);
+        }
+
+        [HarmonyLib.HarmonyPatch(typeof(FieldSystem), nameof(FieldSystem.StageStart))]
+        private static class Depart
+        {
+            private static void Prefix()
+            {
+                if (Tile == null || PlayData.TSavedata?.IsLoaded == true || local?.ReservedItem == null || map != StageSystem.instance?.Map ||
+                    room != TogetherManager.ActiveLobby || PartyInventory.InvenM == null) return;
+                ApplyReceipt();
+                if (local.ReservedItem == null) return;
+                Deliver(local.ReservedItem.Restore(), false);
+                local.ReservedItem = null;
+                SaveLocal();
+            }
+        }
+
+        private static void SaveLocal() => Tile.LocalState = JsonConvert.SerializeObject(local);
+    }
+}

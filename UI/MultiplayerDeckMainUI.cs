@@ -48,6 +48,8 @@ namespace MultiplayerDeck
             InitializeSteamWhenReady();
 
             NetworkHelper.Update();
+            NetworkEventSession.Tick();
+            NetworkEventPanel.Tick();
             RoomDeparture.Tick(ref windowShow);
             UpdatePartyInspection();
 
@@ -157,6 +159,11 @@ namespace MultiplayerDeck
         private void OnGUI()
         {
             EnsureGuiResources();
+            if (NetworkEventPanel.Visible)
+            {
+                shield?.Place(new Rect(), new Rect());
+                return;
+            }
             if ((!windowShow || inspected != null) && dragControl != 0) ReleaseRoomDrag();
             if (inspected != null)
             {

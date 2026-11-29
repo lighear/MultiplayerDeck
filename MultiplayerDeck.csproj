@@ -501,6 +501,7 @@
     <Compile Include="UI\RoomStyles.cs" />
     <Compile Include="UI\VotePanel.cs" />
     <Compile Include="Combat\SharedProphecy.cs" />
+    <Compile Include="Event\*.cs" />
   </ItemGroup>
   <!-- Compile ItemGroup End-->
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />

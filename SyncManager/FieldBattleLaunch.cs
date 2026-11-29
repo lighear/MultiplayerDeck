@@ -23,6 +23,7 @@ namespace MultiplayerDeck
 
         private static bool ChoiceOpen()
         {
+            if (NetworkEventPanel.Visible) return true;
             bool Open(UI ui) => ui != null && !ui.Destoryed && ui.gameObject.activeInHierarchy;
             var field = FieldSystem.instance;
             if (field != null && field.RandomEventUITrans != null &&
