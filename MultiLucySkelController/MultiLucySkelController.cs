@@ -221,44 +221,32 @@ namespace MultiplayerDeck
         #endregion
 
         #region 远端玩家创建与管理
-        private static GameObject _remotePlayerTemplate;
         private static readonly HashSet<ulong> _createdRemotePlayers = new HashSet<ulong>();
         private static readonly List<ulong> _pendingPlayers = new List<ulong>();
         private static bool _isRetrying = false;
         private static readonly float RetryInterval = 1f;
         private static float _lastRetryTime = 0f;
 
-        private static void CapturePlayerTemplate()
+        private static PlayerController LocalFieldPlayer
         {
-            if (_remotePlayerTemplate != null) return;
-            if (FieldSystem.instance == null || FieldSystem.instance.Playercontrol == null) return;
-
-            var original = FieldSystem.instance.Playercontrol.gameObject;
-            _remotePlayerTemplate = GameObject.Instantiate(original);
-            _remotePlayerTemplate.name = "_RemotePlayerTemplate";
-            _remotePlayerTemplate.SetActive(false);
-            GameObject.DontDestroyOnLoad(_remotePlayerTemplate);
-            Debug.Log("[MultiLucySkelController] Captured hidden remote player template.");
+            get
+            {
+                var field = FieldSystem.instance;
+                var player = field != null ? field.Playercontrol : null;
+                return player != null && player.gameObject.activeInHierarchy ? player : null;
+            }
         }
 
         public static void EnsureRemotePlayerController(ulong steamId)
         {
-            if (_playerControllers.TryGetValue(steamId, out var existing) && existing != null && existing.gameObject != null)
+            var local = LocalFieldPlayer;
+            if (local == null) return;
+            if (_playerControllers.TryGetValue(steamId, out var existing) && existing != null &&
+                existing.gameObject.scene == local.gameObject.scene)
                 return;
-
+            if (existing != null) GameObject.Destroy(existing.gameObject);
             _playerControllers.Remove(steamId);
-
-            if (_remotePlayerTemplate == null)
-            {
-                CapturePlayerTemplate();
-                if (_remotePlayerTemplate == null)
-                {
-                    Debug.LogWarning("[MultiLucySkelController] Cannot create remote player for " + steamId + ": template not available.");
-                    return;
-                }
-            }
-
-            CreateRemotePlayerController(steamId);
+            CreateRemotePlayerController(steamId, local);
         }
 
         public static void TryCreateRemotePlayer(ulong steamId)
@@ -267,9 +255,8 @@ namespace MultiplayerDeck
                 return;
 
             _createdRemotePlayers.Add(steamId);
-            CapturePlayerTemplate();
 
-            if (FieldSystem.instance == null || FieldSystem.instance.Playercontrol == null)
+            if (LocalFieldPlayer == null)
             {
                 if (!_pendingPlayers.Contains(steamId))
                 {
@@ -285,14 +272,12 @@ namespace MultiplayerDeck
 
         public static void InitializeRemotePlayers()
         {
-            if (FieldSystem.instance == null || FieldSystem.instance.Playercontrol == null)
+            if (LocalFieldPlayer == null)
             {
                 Debug.LogWarning("[MultiLucySkelController] Cannot initialize remote players yet: Playercontrol not found.");
                 StartRetryLoop();
                 return;
             }
-
-            CapturePlayerTemplate();
 
             foreach (RemotePlayer player in TogetherManager.players)
             {
@@ -328,14 +313,12 @@ namespace MultiplayerDeck
 
                 _lastRetryTime = Time.time;
 
-                if (FieldSystem.instance == null || FieldSystem.instance.Playercontrol == null)
+                if (LocalFieldPlayer == null)
                 {
                     Debug.Log("[MultiLucySkelController] Waiting for FieldSystem to be ready...");
                     yield return null;
                     continue;
                 }
-
-                CapturePlayerTemplate();
 
                 var toCreate = new List<ulong>(_pendingPlayers);
                 _pendingPlayers.Clear();
@@ -347,25 +330,28 @@ namespace MultiplayerDeck
             _isRetrying = false;
         }
 
-        private static void CreateRemotePlayerController(ulong steamId)
+        private static void CreateRemotePlayerController(ulong steamId, PlayerController local)
         {
-            if (_remotePlayerTemplate == null)
-            {
-                Debug.LogError("[MultiLucySkelController] Remote player template not available.");
-                return;
-            }
-
-            GameObject remoteObj = GameObject.Instantiate(_remotePlayerTemplate);
+            // A light registers with LOSManager in Awake/OnEnable. Instantiate below an
+            // inactive parent so a remote visual never registers the local player's lights.
+            var staging = new GameObject("Remote Lucy staging");
+            staging.SetActive(false);
+            UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(staging, local.gameObject.scene);
+            var remoteObj = GameObject.Instantiate(local.gameObject, staging.transform, true);
             remoteObj.name = "RemotePlayer_" + steamId;
-            remoteObj.SetActive(true);
-
-            PlayerController remoteController = remoteObj.GetComponent<PlayerController>();
-            if (remoteController == null)
+            remoteObj.SetActive(false);
+            foreach (var light in remoteObj.GetComponentsInChildren<LOS.LOSLightBase>(true))
             {
-                Debug.LogError("[MultiLucySkelController] PlayerController component not found on instantiated prefab.");
-                GameObject.Destroy(remoteObj);
-                return;
+                var mesh = light.GetComponent<MeshRenderer>();
+                if (mesh != null) mesh.enabled = false;
+                GameObject.DestroyImmediate(light);
             }
+            foreach (var driver in remoteObj.GetComponentsInChildren<DLight>(true)) driver.enabled = false;
+            remoteObj.transform.SetParent(null, true);
+            GameObject.Destroy(staging);
+            var remoteController = remoteObj.GetComponent<PlayerController>();
+            _playerControllers[steamId] = remoteController;
+            remoteObj.SetActive(true);
 
             if (remoteController.Spinedata != null)
             {
@@ -447,11 +433,6 @@ namespace MultiplayerDeck
             _syncBuffers.Clear();
             _createdRemotePlayers.Clear();
             _pendingPlayers.Clear();
-            if (_remotePlayerTemplate != null)
-            {
-                GameObject.Destroy(_remotePlayerTemplate);
-                _remotePlayerTemplate = null;
-            }
             _isRetrying = false;
         }
 

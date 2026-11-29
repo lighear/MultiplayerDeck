@@ -64,7 +64,7 @@ namespace MultiplayerDeck
 
             [HarmonyPatch(typeof(CharSelectMainUIV2), "Init")]
             [HarmonyPostfix]
-            public static void OnPickerOpened() => RoomDeparture.PickerOpened();
+            public static void OnPickerOpened(CharSelectMainUIV2 __instance) => RoomDeparture.PickerOpened(__instance);
 
             [HarmonyPatch(typeof(CharSelectMainUIV2), "ReturnToArk")]
             [HarmonyPostfix]

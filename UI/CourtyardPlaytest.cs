@@ -336,6 +336,8 @@ namespace MultiplayerDeck
             PlayerController remote;
             while (!MultiLucySkelController.GetPlayerController(other.steamUser.m_SteamID, out remote) ||
                 remote == null || remote.Spinedata?.Skeleton?.Skin?.Name != otherSkin) yield return null;
+            if (remote.GetComponentsInChildren<LOS.LOSLightBase>(true).Length != 0)
+            { Debug.LogError("[CourtyardCheck] Remote Lucy inherited local visibility lights"); yield break; }
             if (FieldSystem.instance.Playercontrol.Spinedata.Skeleton.Skin?.Name != localSkin)
             {
                 Debug.LogError("[CourtyardCheck] Remote skin changed local Lucy");

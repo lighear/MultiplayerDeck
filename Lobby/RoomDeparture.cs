@@ -24,6 +24,8 @@ namespace MultiplayerDeck
         private static long localRevision;
         private static bool loading, recruitmentStarted, pickerShown, visitedStage;
         private static ArkCode openingArk;
+        private static CharSelectMainUIV2 recruitmentWindow;
+        private static Character[] partyBeforeSelection;
         private static TempSaveData votedSave;
         private static readonly System.Reflection.FieldInfo menuStarting = HarmonyLib.AccessTools.Field(typeof(MainSceneScript), "Startflag");
         private static float syncAt, inspectAt;
@@ -102,14 +104,20 @@ namespace MultiplayerDeck
             finally { if (openingArk == ark) openingArk = null; }
         }
 
-        internal static void PickerOpened()
+        internal static void PickerOpened(CharSelectMainUIV2 picker)
         {
-            if (Selecting) recruitmentStarted = pickerShown = true;
+            if (!Choosing || picker == null || ReferenceEquals(picker, recruitmentWindow)) return;
+            recruitmentStarted = pickerShown = true;
+            recruitmentWindow = picker;
+            partyBeforeSelection = PlayData.TSavedata?.Party?.ToArray() ?? Array.Empty<Character>();
         }
 
         internal static void ReturnFromPicker()
         {
-            if (Selecting && local == MemberProgress.Ready) recruitmentStarted = pickerShown = false;
+            if (!Choosing) return;
+            recruitmentStarted = pickerShown = false;
+            recruitmentWindow = null;
+            partyBeforeSelection = null;
         }
 
         private static void ResetRound(string id)
@@ -121,6 +129,8 @@ namespace MultiplayerDeck
             phase = DeparturePhase.Room;
             local = MemberProgress.Idle;
             votedSave = null;
+            recruitmentWindow = null;
+            partyBeforeSelection = null;
             loading = recruitmentStarted = pickerShown = visitedStage = false;
             syncAt = inspectAt = 0;
         }
@@ -190,7 +200,10 @@ namespace MultiplayerDeck
         {
             CheckRoom();
             if (phase == DeparturePhase.Selecting && local == MemberProgress.Ready)
+            {
                 SetLocal(MemberProgress.Selected);
+                Debug.Log("[RoomDeparture] Confirmed party: " + string.Join(", ", PlayData.TSavedata.Party.Select(c => c.KeyData)));
+            }
         }
 
         internal static void Receive(RemotePlayer sender, DepartureIntent intent)
@@ -302,8 +315,20 @@ namespace MultiplayerDeck
                 return;
             }
             if (FieldSystem.instance == null || UIManager.inst == null || InRun) return;
-            if (pickerShown) return;
-            if (Object.FindObjectOfType<CharSelectMainUIV2>() != null) { PickerOpened(); return; }
+            if (recruitmentWindow != null && recruitmentWindow.gameObject.activeInHierarchy) return;
+            var picker = Object.FindObjectOfType<CharSelectMainUIV2>();
+            if (picker != null) { PickerOpened(picker); return; }
+            if (pickerShown)
+            {
+                // A replacement picker can commit the native roster and close without
+                // finishing Co_Apply. Skin selection and cancel also close the picker,
+                // so closing alone is insufficient evidence of a committed party.
+                var party = PlayData.TSavedata?.Party;
+                if (party?.Count > 0 && party.All(c => c != null) && !party.SequenceEqual(partyBeforeSelection) &&
+                    Object.FindObjectOfType<SkinSkillSelectWindow>() == null)
+                    SelectionFinished();
+                return;
+            }
             var mode = Object.FindObjectOfType<UI_ModeSelect>();
             if (mode != null) { mode.PartySelect(); return; }
             var ark = Object.FindObjectOfType<ArkCode>();
