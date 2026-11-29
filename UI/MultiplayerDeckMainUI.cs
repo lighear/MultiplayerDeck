@@ -170,6 +170,8 @@ namespace MultiplayerDeck
             return new Rect();
         }
 
+        private const float ConnectionButtonSpacing = 6f;
+
         private void OnGUI()
         {
             EnsureGuiResources();
@@ -179,7 +181,7 @@ namespace MultiplayerDeck
                 var screen = new Rect(0, 0, Screen.width, Screen.height);
                 if (Event.current.type == EventType.Repaint) shield?.Place(screen, Rect.zero, dimBackground: true);
                 float width = Mathf.Min(425f, Screen.width);
-                float height = 148f +
+                float height = 76f + 2f * primaryButton.fixedHeight + ConnectionButtonSpacing +
                     mutedStyle.CalcHeight(new GUIContent(RoomPresence.Description), width - 28f);
                 const int dialogId = 129452;
                 GUILayout.Window(dialogId, new Rect((Screen.width - width) / 2, (Screen.height - height) / 2, width, height),
@@ -269,7 +271,8 @@ namespace MultiplayerDeck
             GUILayout.Label(RoomPresence.Description, mutedStyle);
             Divider();
             if (GUILayout.Button("返回主菜单重新连接", primaryButton)) ResolveConnectionLoss(true);
-            if (GUILayout.Button("继续单人游戏", entryStyle)) ResolveConnectionLoss(false);
+            GUILayout.Space(ConnectionButtonSpacing);
+            if (GUILayout.Button("继续单人游戏", soloButton)) ResolveConnectionLoss(false);
         }
 
         private void ResolveConnectionLoss(bool reconnect)

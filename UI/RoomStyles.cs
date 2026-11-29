@@ -6,7 +6,7 @@ namespace MultiplayerDeck
     public partial class MultiplayerDeckMainUI
     {
         private GUIStyle headerStyle, subTitleStyle, mutedStyle, playerNameStyle, avatarStyle, noticeTitle, noticeDetail;
-        private GUIStyle windowStyle, boxStyle, primaryButton, entryStyle, smallButton, inputStyle, selectedTab;
+        private GUIStyle windowStyle, boxStyle, primaryButton, entryStyle, smallButton, inputStyle, selectedTab, soloButton;
         private readonly List<Texture2D> roomTextures = new List<Texture2D>();
         private static readonly Color surface = new Color(.12f, .18f, .24f);
         private static readonly Color edge = new Color(.24f, .34f, .41f);
@@ -92,6 +92,7 @@ namespace MultiplayerDeck
             avatarStyle.alignment = TextAnchor.MiddleCenter;
             primaryButton = ButtonStyle(amber, ink, 17, 40);
             entryStyle = ButtonStyle(new Color(.19f, .30f, .36f), Color.white, 15, 32);
+            soloButton = new GUIStyle(entryStyle) { fixedHeight = primaryButton.fixedHeight };
             selectedTab = ButtonStyle(new Color(.19f, .39f, .40f), mint, 15, 32);
             smallButton = new GUIStyle(entryStyle) { fontSize = 13, fixedHeight = 27 };
             inputStyle = new GUIStyle(GUI.skin.textField) {
