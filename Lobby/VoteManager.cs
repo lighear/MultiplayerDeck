@@ -72,6 +72,7 @@ namespace MultiplayerDeck
         public event Action<VoteSession> OnVoteEnded;
 
         public bool syncing;
+        private BattleActWindow votedHand;
 
         public IReadOnlyList<VoteSession> GetActiveVotes()
         {
@@ -175,6 +176,7 @@ namespace MultiplayerDeck
             {
                 if (!cancel) BattleSystem.instance.TargetSelectCancel();
                 if (!cancel) BattleSystem.instance.ActWindow.On = false;
+                votedHand = cancel ? null : BattleSystem.instance.ActWindow;
             }
             ApplyVote(session, playerId, cancel);
             if (cancel && voteTheme == VoteTheme.TurnEnd && BattleSystem.instance?.ActWindow != null)
@@ -228,6 +230,7 @@ namespace MultiplayerDeck
             session.isActive = false;
             activeVotes.Remove(voteTheme);
             Debug.Log("[VoteManager] Vote completed. Type: " + voteTheme);
+            if (voteTheme == VoteTheme.TurnEnd) votedHand = null;
 
             session.onVoteComplete?.Invoke();
             OnVoteEnded?.Invoke(session);
@@ -250,6 +253,8 @@ namespace MultiplayerDeck
         {
             List<VoteSession> sessions = GetActiveVotes().ToList();
             activeVotes.Clear();
+            if (votedHand != null && votedHand == BattleSystem.instance?.ActWindow) votedHand.On = true;
+            votedHand = null;
             foreach (VoteSession session in sessions)
             {
                 session.isActive = false;

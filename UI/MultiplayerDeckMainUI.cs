@@ -39,6 +39,7 @@ namespace MultiplayerDeck
             useLanMode = windowShow = true;
             lanPlayerName = role == "Host" ? "试玩房主" : "试玩队友";
             if (args.Contains("-deck-verify-courtyard")) { lanPort = "24667"; StartCoroutine(CheckCourtyard()); }
+            if (args.Contains("-deck-verify-resume")) { lanPort = "24669"; StartCoroutine(CheckRoomResume()); }
             if (args.Contains("-deck-auto-room")) ConnectLan(role == "Host");
             if (args.Contains("-deck-practice")) StartCoroutine(StartPracticeWhenReady());
         }
@@ -48,6 +49,7 @@ namespace MultiplayerDeck
             InitializeSteamWhenReady();
 
             NetworkHelper.Update();
+            RoomPresence.Tick();
             NetworkEventSession.Tick();
             NetworkEventPanel.Tick();
             RoomDeparture.Tick(ref windowShow);
@@ -159,6 +161,21 @@ namespace MultiplayerDeck
         private void OnGUI()
         {
             EnsureGuiResources();
+            if (RoomPresence.Visible)
+            {
+                GUI.depth = -1000;
+                var screen = new Rect(0, 0, Screen.width, Screen.height);
+                if (Event.current.type == EventType.Repaint) shield?.Place(screen, Rect.zero);
+                Fill(screen, new Color(.02f, .04f, .08f, .54f), 0);
+                float width = Mathf.Min(425f, Screen.width);
+                float height = (RoomPresence.CanWait ? 184f : 148f) +
+                    mutedStyle.CalcHeight(new GUIContent(RoomPresence.Description), width - 28f);
+                const int dialogId = 129452;
+                GUILayout.Window(dialogId, new Rect((Screen.width - width) / 2, (Screen.height - height) / 2, width, height),
+                    DrawConnectionLoss, GUIContent.none, windowStyle, GUILayout.Width(width));
+                GUI.BringWindowToFront(dialogId);
+                return;
+            }
             if (NetworkEventPanel.Visible)
             {
                 shield?.Place(new Rect(), new Rect());
@@ -233,6 +250,27 @@ namespace MultiplayerDeck
             if (Event.current.type == EventType.Repaint)
                 panelBodyHeight = Mathf.Ceil(GUILayoutUtility.GetLastRect().height) + 6f;
             if (scrollRoomBody) GUILayout.EndScrollView();
+        }
+
+        private void DrawConnectionLoss(int id)
+        {
+            GUILayout.Label("队友连接发生变化", headerStyle);
+            GUILayout.Label(RoomPresence.Description, mutedStyle);
+            Divider();
+            bool solo = RoomPresence.ContinueSolo;
+            if (GUILayout.Button(solo ? "继续单人游戏" : "与剩余队友继续", primaryButton))
+            {
+                if (solo && TogetherManager.ActiveLobby != null) NetworkHelper.LeaveLobby();
+                RoomPresence.Dismiss();
+            }
+            if (RoomPresence.CanWait && GUILayout.Button("留在房间，等待连接恢复", entryStyle)) RoomPresence.Dismiss();
+            if (GUILayout.Button("离开房间并返回主菜单", smallButton))
+            {
+                if (TogetherManager.ActiveLobby != null) NetworkHelper.LeaveLobby();
+                RoomPresence.Dismiss();
+                windowShow = false;
+                if (FieldSystem.instance != null || BattleSystem.instance != null) PauseWindow.ReturnToMainDel();
+            }
         }
 
         private void HandleRoomDrag()

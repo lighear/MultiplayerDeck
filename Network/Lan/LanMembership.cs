@@ -379,10 +379,11 @@ namespace MultiplayerDeck.Network
 
             ulong id = BitConverter.ToUInt64(data, 1);
 
-            if (!IsHost && id == 1) { Disconnect(); Status = "房主已关闭房间。"; return; }
+            if (!IsHost && id == 1) { RoomPresence.Closed("房主已关闭局域网房间"); Disconnect(); Status = "房主已关闭房间。"; return; }
             if (_players.ContainsKey(id))
             {
                 string name = _players[id].userName;
+                RoomPresence.Left(id, name);
                 Debug.Log("[LanManager] Player left: '" + name + "' (ID: " + id + ")");
 
                 if (IsHost) SendRaw(data);

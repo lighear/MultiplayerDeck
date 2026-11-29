@@ -36,11 +36,13 @@ namespace MultiplayerDeck
             if (RoomDeparture.ShowInRoom && BattleSystem.instance == null)
             {
                 Divider();
-                if (RoomDeparture.Status == null) DrawReadyAction();
+                if (RoomDeparture.ResumeVoteVisible) DrawResumeAction();
+                else if (RoomDeparture.Status == null) DrawReadyAction();
                 else GUILayout.Label(RoomDeparture.Status + " · " + RoomDeparture.StatusDetail, mutedStyle);
             }
             if (FieldBattleLaunch.WaitingForChoice) GUILayout.Label("队友已发起战斗，完成当前选择后自动加入", mutedStyle);
             DrawVotePanel();
+            if (RoomPresence.CanWait && GUILayout.Button("处理队友连接中断", entryStyle)) RoomPresence.ShowSilentPeers();
             Divider();
 
             GUILayout.BeginHorizontal();
@@ -69,6 +71,18 @@ namespace MultiplayerDeck
                 GUILayout.Width(124), GUILayout.Height(40))) RoomDeparture.ToggleReady();
             GUI.enabled = previous;
             GUILayout.EndHorizontal();
+        }
+
+        private void DrawResumeAction()
+        {
+            int votes = TogetherManager.players.Count(p => RoomDeparture.Progress(p) == MemberProgress.ResumeReady);
+            GUILayout.Label($"继续上次冒险   {votes} / {TogetherManager.players.Count}", subTitleStyle);
+            GUILayout.Label(RoomDeparture.HasSave ? "全员同意后，各自读取当前槽位的冒险存档" : "请回到主菜单，选择有本次冒险存档的槽位", mutedStyle);
+            bool enabled = GUI.enabled;
+            GUI.enabled = enabled && RoomDeparture.CanVoteResume;
+            if (GUILayout.Button(RoomDeparture.ResumeVoted ? "撤回读档投票" : "投票继续游戏", RoomDeparture.ResumeVoted ? entryStyle : primaryButton))
+                RoomDeparture.ToggleResume();
+            GUI.enabled = enabled;
         }
 
         private void DrawPlayerRow(RemotePlayer player)

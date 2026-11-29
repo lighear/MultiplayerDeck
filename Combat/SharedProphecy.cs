@@ -127,7 +127,7 @@ namespace MultiplayerDeck
         {
             private static bool Prefix(SkillButton __instance)
             {
-                if (granted != null || __instance.ClickDelegate == null) return true;
+                if (granted != null || __instance.ClickDelegate == null || !BattleSyncManager.Instance.SharedPilesActive) return true;
                 var window = __instance.GetComponentInParent<SelectSkillList>();
                 if (window == null || !Windows.TryGetValue(window, out var choice)) return true;
                 if (choice.Busy) return false;

@@ -9,8 +9,8 @@ using Object = UnityEngine.Object;
 
 namespace MultiplayerDeck
 {
-    internal enum DeparturePhase : byte { Room, Selecting, Launched }
-    internal enum MemberProgress : byte { Idle, Ready, Selected }
+    internal enum DeparturePhase : byte { Room, Selecting, Launched, Resuming }
+    internal enum MemberProgress : byte { Idle, Ready, Selected, ResumeReady }
 
     internal static class RoomDeparture
     {
@@ -24,14 +24,16 @@ namespace MultiplayerDeck
         private static long localRevision;
         private static bool loading, recruitmentStarted, pickerShown, visitedStage;
         private static ArkCode openingArk;
+        private static TempSaveData votedSave;
+        private static readonly System.Reflection.FieldInfo menuStarting = HarmonyLib.AccessTools.Field(typeof(MainSceneScript), "Startflag");
         private static float syncAt, inspectAt;
 
         private static bool AtTitle => SceneManager.GetActiveScene().name == "Main";
         private static bool InRun => FieldSystem.instance != null && PlayData.TSavedata?.GameStarted == true;
-        internal static bool ShowInRoom => room != null && phase != DeparturePhase.Launched && !InRun;
+        internal static bool ShowInRoom => room != null && phase != DeparturePhase.Launched && phase != DeparturePhase.Resuming && !InRun;
         internal static bool CanToggle => ShowInRoom && round != null && local != MemberProgress.Selected &&
             (phase == DeparturePhase.Room || local == MemberProgress.Idle) && BlockReason == null;
-        internal static bool AmReady => local != MemberProgress.Idle;
+        internal static bool AmReady => local == MemberProgress.Ready || local == MemberProgress.Selected;
 
         internal static string BlockReason
         {
@@ -40,7 +42,7 @@ namespace MultiplayerDeck
                 if (SaveManager.NowData == null || (!AtTitle && FieldSystem.instance == null)) return "等待游戏载入存档";
                 var save = SaveManager.savemanager.TempSave;
                 if (AtTitle && save?.Party?.Count > 0 && !save.DeletedFile && !save.QuickRestart)
-                    return "此存档有未结束的冒险，请先继续游戏或切换存档";
+                    return "此槽位有未结束的冒险，可在房间内投票继续";
                 var story = SaveManager.NowData.storydata;
                 if (story.MainStoryProgress == 8 && !story.IsStory5Init)
                     return "请先完成方舟当前的剧情，再准备出发";
@@ -57,6 +59,7 @@ namespace MultiplayerDeck
         internal static string MemberLabel(RemotePlayer player)
         {
             var progress = Progress(player);
+            if (progress == MemberProgress.ResumeReady) return "已同意读档";
             if (progress == MemberProgress.Selected) return "选人完成";
             if (progress == MemberProgress.Ready) return phase == DeparturePhase.Room ? "已准备" : "选人中";
             return "未准备";
@@ -115,6 +118,7 @@ namespace MultiplayerDeck
             localRevision = DateTime.UtcNow.Ticks;
             phase = DeparturePhase.Room;
             local = MemberProgress.Idle;
+            votedSave = null;
             loading = recruitmentStarted = pickerShown = visitedStage = false;
             syncAt = inspectAt = 0;
         }
@@ -133,6 +137,20 @@ namespace MultiplayerDeck
         {
             if (!CanToggle) return;
             SetLocal(AmReady ? MemberProgress.Idle : MemberProgress.Ready);
+        }
+
+        internal static bool ResumeVoted => local == MemberProgress.ResumeReady;
+        internal static bool HasSave => AtTitle && SaveManager.NowData != null &&
+            SaveManager.savemanager.TempSave is TempSaveData save && save.Party?.Count > 0 && !save.DeletedFile && !save.QuickRestart;
+        internal static bool ResumeVoteVisible => phase == DeparturePhase.Room &&
+            (HasSave || members.ContainsValue(MemberProgress.ResumeReady));
+        internal static bool CanVoteResume => room != null && round != null && phase == DeparturePhase.Room && HasSave;
+
+        internal static void ToggleResume()
+        {
+            if (!CanVoteResume) return;
+            votedSave = ResumeVoted ? null : SaveManager.savemanager.TempSave;
+            SetLocal(votedSave == null ? MemberProgress.Idle : MemberProgress.ResumeReady);
         }
 
         private static void SetLocal(MemberProgress value)
@@ -164,8 +182,9 @@ namespace MultiplayerDeck
             if (lastIntent.TryGetValue(id, out long revision) && intent.Revision <= revision) return;
             lastIntent[id] = intent.Revision;
             members.TryGetValue(id, out var old);
-            if (intent.Progress == old || (phase == DeparturePhase.Room && intent.Progress > MemberProgress.Ready) ||
-                (phase == DeparturePhase.Selecting && intent.Progress < old) || phase == DeparturePhase.Launched) return;
+            if (intent.Progress == old || (phase == DeparturePhase.Room && intent.Progress == MemberProgress.Selected) ||
+                (phase == DeparturePhase.Selecting && (intent.Progress == MemberProgress.ResumeReady || intent.Progress < old)) ||
+                phase == DeparturePhase.Launched || phase == DeparturePhase.Resuming) return;
             members[id] = intent.Progress;
             syncAt = 0;
         }
@@ -189,6 +208,35 @@ namespace MultiplayerDeck
         {
             CheckRoom();
             if (room == null || TogetherManager.currentUser == null) return;
+            if (phase == DeparturePhase.Room && ResumeVoted && (RoomPresence.Visible || !HasSave || votedSave != SaveManager.savemanager.TempSave))
+            {
+                votedSave = null;
+                SetLocal(MemberProgress.Idle);
+            }
+            if (phase == DeparturePhase.Resuming)
+            {
+                if (InRun) visitedStage = true;
+                if (room.IsOwner() && visitedStage && AtTitle) ResetRound(Guid.NewGuid().ToString("N"));
+                else
+                {
+                    if (room.IsOwner() && Time.unscaledTime >= syncAt)
+                    {
+                        syncAt = Time.unscaledTime + 1f;
+                        MessageDispatcher.Send(new DepartureSnapshot { Round = round, Phase = phase, Members = members });
+                    }
+                    if (!loading && ResumeVoted && HasSave && votedSave == SaveManager.savemanager.TempSave)
+                    {
+                        var menu = Object.FindObjectOfType<MainSceneScript>();
+                        if (menu != null && menu.Cam != null && !(bool)menuStarting.GetValue(menu))
+                        {
+                            loading = true;
+                            roomOpen = false;
+                            menu.StartFunc(); // Same load path as KeepPlayingUI.StartGame.
+                        }
+                    }
+                    return;
+                }
+            }
             if (phase == DeparturePhase.Launched)
             {
                 if (InRun) visitedStage = true;
@@ -204,6 +252,8 @@ namespace MultiplayerDeck
                     members.Remove(id);
                 if (phase == DeparturePhase.Room && players.Count >= 2 && players.All(p => Progress(p) == MemberProgress.Ready))
                     phase = DeparturePhase.Selecting;
+                if (phase == DeparturePhase.Room && players.Count >= 2 && players.All(p => Progress(p) == MemberProgress.ResumeReady))
+                    phase = DeparturePhase.Resuming;
                 if (phase == DeparturePhase.Selecting && players.Count > 0 && players.All(p => Progress(p) == MemberProgress.Selected) &&
                     StageSyncManager.Instance.EnterCourtyard()) phase = DeparturePhase.Launched;
                 MessageDispatcher.Send(new DepartureSnapshot { Round = round, Phase = phase, Members = members });

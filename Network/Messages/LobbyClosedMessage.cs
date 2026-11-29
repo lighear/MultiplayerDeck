@@ -24,9 +24,10 @@ namespace MultiplayerDeck.Network.Messages
         public override void Handle(RemotePlayer sender)
         {
             if (TogetherManager.ActiveLobby != null
-                && TogetherManager.ActiveLobby.steamID.m_SteamID == LobbyId)
+                && TogetherManager.ActiveLobby.steamID.m_SteamID == LobbyId && sender != null && sender.IsUser(TogetherManager.ActiveLobby.ownerID))
             {
                 Debug.Log("[MultiplayerDeck] Lobby closed by owner: " + Reason);
+                RoomPresence.Closed("房主已解散房间");
                 MultiLucySkelController.CleanupAllRemotePlayers();
                 TogetherManager.ClearMultiplayerData();
                 VoteManager.Instance.AbortAllVotes();

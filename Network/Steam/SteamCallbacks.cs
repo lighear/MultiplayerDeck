@@ -106,33 +106,22 @@ namespace MultiplayerDeck.Network
 
         public static void onLobbyChatUpdate(CSteamID lobby, CSteamID targetPlayer, CSteamID causePlayer, EChatMemberStateChange even)
         {
-            if ((int)even == 1)
+            var current = TogetherManager.currentLobby;
+            if (current == null || current.GetID() != lobby) return;
+            if ((even & EChatMemberStateChange.k_EChatMemberStateChangeEntered) != 0)
             {
                 NetworkHelper.AddPlayer(new RemotePlayer(targetPlayer));
                 MessageDispatcher.Send(new VersionMessage());
                 MessageDispatcher.Send(new ReadyMessage());
                 MultiLucySkelController.TryCreateRemotePlayer(targetPlayer.m_SteamID);
             }
-            RemotePlayer player = SteamIntegration.GetPlayer(targetPlayer);
-            if ((int)even == 2)
+            const EChatMemberStateChange departures = EChatMemberStateChange.k_EChatMemberStateChangeLeft |
+                EChatMemberStateChange.k_EChatMemberStateChangeDisconnected | EChatMemberStateChange.k_EChatMemberStateChangeKicked |
+                EChatMemberStateChange.k_EChatMemberStateChangeBanned;
+            if ((even & departures) != 0)
             {
                 MultiLucySkelController.CleanupRemotePlayer(targetPlayer.m_SteamID);
-                NetworkHelper.RemovePlayer(player);
-            }
-            if ((int)even == 4)
-            {
-                MultiLucySkelController.CleanupRemotePlayer(targetPlayer.m_SteamID);
-                NetworkHelper.RemovePlayer(player);
-            }
-            if ((int)even == 8)
-            {
-                MultiLucySkelController.CleanupRemotePlayer(targetPlayer.m_SteamID);
-                NetworkHelper.RemovePlayer(player);
-            }
-            if ((int)even == 16)
-            {
-                MultiLucySkelController.CleanupRemotePlayer(targetPlayer.m_SteamID);
-                NetworkHelper.RemovePlayer(player);
+                NetworkHelper.RemovePlayer(SteamIntegration.GetPlayer(targetPlayer));
             }
             if (TogetherManager.currentLobby == null)
             {

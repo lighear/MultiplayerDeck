@@ -13,6 +13,63 @@ namespace MultiplayerDeck
     {
         private static bool dropCourtyardMap, peerCheckedParty, peerEquipped, repeatRecruitment;
 
+        private static bool skipResumeCheckHeartbeat;
+        [HarmonyPatch(typeof(MessageDispatcher), nameof(MessageDispatcher.Send))]
+        private static class SimulateSilentPeer
+        {
+            private static bool Prefix(NetworkMessage message) => !(skipResumeCheckHeartbeat && message is RoomHeartbeat);
+        }
+
+        private IEnumerator CheckRoomResume()
+        {
+            float limit = Time.realtimeSinceStartup + 100f;
+            while ((TogetherManager.players.Count < 2 || !RoomDeparture.CanVoteResume) && Time.realtimeSinceStartup < limit) yield return null;
+            if (!RoomDeparture.CanVoteResume) { Debug.LogError("[ResumeCheck] No eligible save"); yield break; }
+            bool host = MultiplayerDeck_Plugin.IsLobbyOwner;
+            var party = SaveManager.savemanager.TempSave.Party.Select(c => c.KeyData).ToArray();
+            if (host)
+            {
+                RoomDeparture.ToggleResume();
+                RoomDeparture.ToggleResume();
+                if (RoomDeparture.ResumeVoted) { Debug.LogError("[ResumeCheck] Vote not withdrawn"); yield break; }
+            }
+            else
+            {
+                while (!TogetherManager.players.Any(p => RoomDeparture.Progress(p) == MemberProgress.ResumeReady) &&
+                    Time.realtimeSinceStartup < limit) yield return null;
+                yield return new WaitForSecondsRealtime(2);
+                if (FieldSystem.instance != null || !RoomDeparture.HasSave) { Debug.LogError("[ResumeCheck] Loaded before unanimous vote"); yield break; }
+            }
+            RoomDeparture.ToggleResume();
+            while ((FieldSystem.instance == null || PlayData.TSavedata?.GameStarted != true) && Time.realtimeSinceStartup < limit) yield return null;
+            if (FieldSystem.instance == null || !party.SequenceEqual(PlayData.TSavedata.Party.Select(c => c.KeyData)))
+            { Debug.LogError("[ResumeCheck] Did not restore local party"); yield break; }
+            Debug.Log("[ResumeCheck] PASS loaded local party " + string.Join(",", party));
+            if (!host)
+            {
+                skipResumeCheckHeartbeat = true;
+                yield return new WaitForSecondsRealtime(38);
+                skipResumeCheckHeartbeat = false;
+                yield return new WaitForSecondsRealtime(7);
+                NetworkHelper.LeaveLobby();
+                yield break;
+            }
+            limit = Time.realtimeSinceStartup + 60;
+            while (!RoomPresence.CanWait && Time.realtimeSinceStartup < limit) yield return null;
+            if (!RoomPresence.Visible || !RoomPresence.CanWait) { Debug.LogError("[ResumeCheck] Missing timeout prompt"); yield break; }
+            Debug.Log("[ResumeCheck] PASS silent peer prompt");
+            RoomPresence.Dismiss();
+            while (RoomPresence.CanWait && Time.realtimeSinceStartup < limit) yield return null;
+            while (!RoomPresence.Visible && Time.realtimeSinceStartup < limit) yield return null;
+            if (!RoomPresence.Visible || !RoomPresence.ContinueSolo) Debug.LogError("[ResumeCheck] Missing departure prompt");
+            else
+            {
+                Debug.Log("[ResumeCheck] PASS departure prompt: " + RoomPresence.Description);
+                yield return new WaitForSecondsRealtime(1);
+                ScreenCapture.CaptureScreenshot("../userdata/connection-loss.png");
+            }
+        }
+
         [HarmonyPatch(typeof(ArkCode), nameof(ArkCode.GoArk))]
         private static class RepeatRecruitmentRequest
         {

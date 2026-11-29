@@ -211,6 +211,7 @@ namespace MultiplayerDeck.Network
                 if (TogetherManager.players[i].IsUser(player.steamUser))
                 {
                     Debug.Log("Member left: " + TogetherManager.players[i].userName);
+                    RoomPresence.Left(player.steamUser.m_SteamID, TogetherManager.players[i].userName);
                     TogetherManager.players.RemoveAt(i);
                 }
             }
