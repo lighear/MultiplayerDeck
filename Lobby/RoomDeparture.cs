@@ -28,10 +28,12 @@ namespace MultiplayerDeck
         private static readonly System.Reflection.FieldInfo menuStarting = HarmonyLib.AccessTools.Field(typeof(MainSceneScript), "Startflag");
         private static float syncAt, inspectAt;
 
-        private static bool AtTitle => SceneManager.GetActiveScene().name == "Main";
+        internal static bool AtTitle => SceneManager.GetActiveScene().name == "Main";
         private static bool InRun => FieldSystem.instance != null && PlayData.TSavedata?.GameStarted == true;
-        internal static bool ShowInRoom => room != null && phase != DeparturePhase.Launched && phase != DeparturePhase.Resuming && !InRun;
-        internal static bool CanToggle => ShowInRoom && round != null && local != MemberProgress.Selected &&
+        internal static bool OnAdventureMap => !AtTitle && InRun && BattleSystem.instance == null && !FieldSystem.instance.BattleStartFlag;
+        internal static bool ShowInRoom => room != null && (NeedsResumeConfirmation ||
+            phase == DeparturePhase.Room && (OnAdventureMap || !InRun) || phase == DeparturePhase.Selecting && !InRun);
+        internal static bool CanToggle => !InRun && ShowInRoom && round != null && local != MemberProgress.Selected &&
             (phase == DeparturePhase.Room || local == MemberProgress.Idle) && BlockReason == null;
         internal static bool AmReady => local == MemberProgress.Ready || local == MemberProgress.Selected;
 
@@ -142,14 +144,32 @@ namespace MultiplayerDeck
         internal static bool ResumeVoted => local == MemberProgress.ResumeReady;
         internal static bool HasSave => AtTitle && SaveManager.NowData != null &&
             SaveManager.savemanager.TempSave is TempSaveData save && save.Party?.Count > 0 && !save.DeletedFile && !save.QuickRestart;
-        internal static bool ResumeVoteVisible => phase == DeparturePhase.Room &&
-            (HasSave || members.ContainsValue(MemberProgress.ResumeReady));
-        internal static bool CanVoteResume => room != null && round != null && phase == DeparturePhase.Room && HasSave;
+        private static TempSaveData ResumeSource => OnAdventureMap ? PlayData.TSavedata : HasSave ? SaveManager.savemanager.TempSave : null;
+        // A slot change or withdrawal can cross the host's final vote packet.
+        // Let that participant confirm the current slot instead of loading it without consent.
+        internal static bool NeedsResumeConfirmation => phase == DeparturePhase.Resuming && !loading && AtTitle &&
+            TogetherManager.currentUser != null && members.TryGetValue(TogetherManager.currentUser.steamUser.m_SteamID, out var decision) &&
+            decision == MemberProgress.ResumeReady && (!ResumeVoted || votedSave != ResumeSource);
+        internal static bool ResumeVoteVisible => NeedsResumeConfirmation || phase == DeparturePhase.Room &&
+            (ResumeSource != null || members.ContainsValue(MemberProgress.ResumeReady));
+        internal static bool CanVoteResume => room != null && round != null && (phase == DeparturePhase.Room || NeedsResumeConfirmation) && ResumeSource != null;
+
+        internal static bool NativeLoadStarting()
+        {
+            var menu = Object.FindObjectOfType<MainSceneScript>();
+            return menu != null && (bool)menuStarting.GetValue(menu);
+        }
 
         internal static void ToggleResume()
         {
             if (!CanVoteResume) return;
-            votedSave = ResumeVoted ? null : SaveManager.savemanager.TempSave;
+            if (NeedsResumeConfirmation)
+            {
+                votedSave = ResumeSource;
+                local = MemberProgress.ResumeReady;
+                return;
+            }
+            votedSave = ResumeVoted ? null : ResumeSource;
             SetLocal(votedSave == null ? MemberProgress.Idle : MemberProgress.ResumeReady);
         }
 
@@ -208,14 +228,19 @@ namespace MultiplayerDeck
         {
             CheckRoom();
             if (room == null || TogetherManager.currentUser == null) return;
-            if (phase == DeparturePhase.Room && ResumeVoted && (RoomPresence.Visible || !HasSave || votedSave != SaveManager.savemanager.TempSave))
+            if (phase == DeparturePhase.Room && ResumeVoted && (RoomPresence.Visible || votedSave != ResumeSource))
             {
                 votedSave = null;
                 SetLocal(MemberProgress.Idle);
             }
+            if (RoomPresence.Visible) return;
             if (phase == DeparturePhase.Resuming)
             {
-                if (InRun) visitedStage = true;
+                if (InRun && !AtTitle)
+                {
+                    visitedStage = true;
+                    if (!loading && ResumeVoted) { loading = true; roomOpen = false; }
+                }
                 if (room.IsOwner() && visitedStage && AtTitle) ResetRound(Guid.NewGuid().ToString("N"));
                 else
                 {

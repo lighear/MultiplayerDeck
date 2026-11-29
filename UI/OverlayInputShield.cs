@@ -8,6 +8,7 @@ namespace MultiplayerDeck
     internal sealed class OverlayInputShield
     {
         private readonly RectTransform entry;
+        private readonly Image backdrop;
         private readonly RectTransform panel;
 
         internal OverlayInputShield(Transform owner)
@@ -18,6 +19,7 @@ namespace MultiplayerDeck
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = short.MaxValue;
             entry = MakeTarget(root.transform, "Room button");
+            backdrop = entry.GetComponent<Image>();
             panel = MakeTarget(root.transform, "Open panel");
         }
 
@@ -31,8 +33,9 @@ namespace MultiplayerDeck
             return rect;
         }
 
-        internal void Place(Rect button, Rect content)
+        internal void Place(Rect button, Rect content, bool dimBackground = false)
         {
+            backdrop.color = dimBackground ? new Color(.02f, .04f, .08f, .54f) : Color.clear;
             SetRect(entry, button);
             SetRect(panel, content);
         }

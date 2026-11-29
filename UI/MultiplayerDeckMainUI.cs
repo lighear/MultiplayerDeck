@@ -12,6 +12,7 @@ namespace MultiplayerDeck
     {
         private bool steamInitialized;
         private bool windowShow;
+        private bool returningToReconnect;
         private OverlayInputShield shield;
         private bool useLanMode = false;
         private string lanIp = "127.0.0.1";
@@ -50,6 +51,17 @@ namespace MultiplayerDeck
 
             NetworkHelper.Update();
             RoomPresence.Tick();
+            if (returningToReconnect)
+            {
+                if (RoomDeparture.AtTitle && !RoomDeparture.NativeLoadStarting())
+                    returningToReconnect = false;
+                else if (UIManager.inst != null && (FieldSystem.instance != null || BattleSystem.instance != null))
+                {
+                    returningToReconnect = false;
+                    PauseWindow.ReturnToMainDel();
+                }
+                return;
+            }
             NetworkEventSession.Tick();
             NetworkEventPanel.Tick();
             RoomDeparture.Tick(ref windowShow);
@@ -165,10 +177,9 @@ namespace MultiplayerDeck
             {
                 GUI.depth = -1000;
                 var screen = new Rect(0, 0, Screen.width, Screen.height);
-                if (Event.current.type == EventType.Repaint) shield?.Place(screen, Rect.zero);
-                Fill(screen, new Color(.02f, .04f, .08f, .54f), 0);
+                if (Event.current.type == EventType.Repaint) shield?.Place(screen, Rect.zero, dimBackground: true);
                 float width = Mathf.Min(425f, Screen.width);
-                float height = (RoomPresence.CanWait ? 184f : 148f) +
+                float height = 148f +
                     mutedStyle.CalcHeight(new GUIContent(RoomPresence.Description), width - 28f);
                 const int dialogId = 129452;
                 GUILayout.Window(dialogId, new Rect((Screen.width - width) / 2, (Screen.height - height) / 2, width, height),
@@ -257,20 +268,18 @@ namespace MultiplayerDeck
             GUILayout.Label("队友连接发生变化", headerStyle);
             GUILayout.Label(RoomPresence.Description, mutedStyle);
             Divider();
-            bool solo = RoomPresence.ContinueSolo;
-            if (GUILayout.Button(solo ? "继续单人游戏" : "与剩余队友继续", primaryButton))
-            {
-                if (solo && TogetherManager.ActiveLobby != null) NetworkHelper.LeaveLobby();
-                RoomPresence.Dismiss();
-            }
-            if (RoomPresence.CanWait && GUILayout.Button("留在房间，等待连接恢复", entryStyle)) RoomPresence.Dismiss();
-            if (GUILayout.Button("离开房间并返回主菜单", smallButton))
-            {
-                if (TogetherManager.ActiveLobby != null) NetworkHelper.LeaveLobby();
-                RoomPresence.Dismiss();
-                windowShow = false;
-                if (FieldSystem.instance != null || BattleSystem.instance != null) PauseWindow.ReturnToMainDel();
-            }
+            if (GUILayout.Button("返回主菜单重新连接", primaryButton)) ResolveConnectionLoss(true);
+            if (GUILayout.Button("继续单人游戏", entryStyle)) ResolveConnectionLoss(false);
+        }
+
+        private void ResolveConnectionLoss(bool reconnect)
+        {
+            if (TogetherManager.ActiveLobby != null) NetworkHelper.LeaveLobby();
+            RoomPresence.Dismiss();
+            if (inspected != null) CloseParty();
+            windowShow = reconnect;
+            returningToReconnect = reconnect;
+            if (reconnect) connectionNotice = "重新创建或加入同一房间，再投票继续上次冒险。";
         }
 
         private void HandleRoomDrag()

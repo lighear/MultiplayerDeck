@@ -27,6 +27,15 @@ namespace MultiplayerDeck
             if (!RoomDeparture.CanVoteResume) { Debug.LogError("[ResumeCheck] No eligible save"); yield break; }
             bool host = MultiplayerDeck_Plugin.IsLobbyOwner;
             var party = SaveManager.savemanager.TempSave.Party.Select(c => c.KeyData).ToArray();
+            FieldSystem loadedMap = null;
+            if (System.Environment.GetCommandLineArgs().Contains("-deck-preload"))
+            {
+                FindObjectOfType<MainSceneScript>().StartFunc();
+                while (!RoomDeparture.OnAdventureMap && Time.realtimeSinceStartup < limit) yield return null;
+                if (!RoomDeparture.CanVoteResume || !RoomDeparture.ShowInRoom)
+                { Debug.LogError("[ResumeCheck] Missing vote on loaded map"); yield break; }
+                loadedMap = FieldSystem.instance;
+            }
             if (host)
             {
                 RoomDeparture.ToggleResume();
@@ -38,12 +47,18 @@ namespace MultiplayerDeck
                 while (!TogetherManager.players.Any(p => RoomDeparture.Progress(p) == MemberProgress.ResumeReady) &&
                     Time.realtimeSinceStartup < limit) yield return null;
                 yield return new WaitForSecondsRealtime(2);
-                if (FieldSystem.instance != null || !RoomDeparture.HasSave) { Debug.LogError("[ResumeCheck] Loaded before unanimous vote"); yield break; }
+                if (loadedMap == null && (FieldSystem.instance != null || !RoomDeparture.HasSave))
+                { Debug.LogError("[ResumeCheck] Loaded before unanimous vote"); yield break; }
             }
             RoomDeparture.ToggleResume();
-            while ((FieldSystem.instance == null || PlayData.TSavedata?.GameStarted != true) && Time.realtimeSinceStartup < limit) yield return null;
-            if (FieldSystem.instance == null || !party.SequenceEqual(PlayData.TSavedata.Party.Select(c => c.KeyData)))
+            while ((!RoomDeparture.OnAdventureMap || RoomDeparture.ShowInRoom) && Time.realtimeSinceStartup < limit) yield return null;
+            if (!RoomDeparture.OnAdventureMap || RoomDeparture.ShowInRoom || !party.SequenceEqual(PlayData.TSavedata.Party.Select(c => c.KeyData)))
             { Debug.LogError("[ResumeCheck] Did not restore local party"); yield break; }
+            if (!ReferenceEquals(loadedMap, null))
+            {
+                if (!ReferenceEquals(loadedMap, FieldSystem.instance)) { Debug.LogError("[ResumeCheck] Loaded map was replaced"); yield break; }
+                Debug.Log("[ResumeCheck] PASS kept already-loaded map");
+            }
             Debug.Log("[ResumeCheck] PASS loaded local party " + string.Join(",", party));
             if (!host)
             {
@@ -51,22 +66,30 @@ namespace MultiplayerDeck
                 yield return new WaitForSecondsRealtime(38);
                 skipResumeCheckHeartbeat = false;
                 yield return new WaitForSecondsRealtime(7);
-                NetworkHelper.LeaveLobby();
+                var map = FieldSystem.instance;
+                ResolveConnectionLoss(false);
+                if (TogetherManager.ActiveLobby == null && map == FieldSystem.instance && !windowShow)
+                    Debug.Log("[ResumeCheck] PASS continued solo on same map");
                 yield break;
             }
             limit = Time.realtimeSinceStartup + 60;
-            while (!RoomPresence.CanWait && Time.realtimeSinceStartup < limit) yield return null;
-            if (!RoomPresence.Visible || !RoomPresence.CanWait) { Debug.LogError("[ResumeCheck] Missing timeout prompt"); yield break; }
-            Debug.Log("[ResumeCheck] PASS silent peer prompt");
-            RoomPresence.Dismiss();
-            while (RoomPresence.CanWait && Time.realtimeSinceStartup < limit) yield return null;
             while (!RoomPresence.Visible && Time.realtimeSinceStartup < limit) yield return null;
-            if (!RoomPresence.Visible || !RoomPresence.ContinueSolo) Debug.LogError("[ResumeCheck] Missing departure prompt");
+            if (!RoomPresence.Description.Contains("没有响应")) { Debug.LogError("[ResumeCheck] Missing timeout prompt"); yield break; }
+            Debug.Log("[ResumeCheck] PASS silent peer prompt");
+            while (RoomPresence.Visible && Time.realtimeSinceStartup < limit) yield return null;
+            while (!RoomPresence.Visible && Time.realtimeSinceStartup < limit) yield return null;
+            if (!RoomPresence.Description.Contains("已离开房间")) Debug.LogError("[ResumeCheck] Missing departure prompt");
             else
             {
                 Debug.Log("[ResumeCheck] PASS departure prompt: " + RoomPresence.Description);
                 yield return new WaitForSecondsRealtime(1);
                 ScreenCapture.CaptureScreenshot("../userdata/connection-loss.png");
+                yield return new WaitForSecondsRealtime(1);
+                ResolveConnectionLoss(true);
+                while (!RoomDeparture.AtTitle && Time.realtimeSinceStartup < limit) yield return null;
+                if (RoomDeparture.AtTitle && windowShow && TogetherManager.ActiveLobby == null)
+                    Debug.Log("[ResumeCheck] PASS returned to main menu with room panel open");
+                else Debug.LogError("[ResumeCheck] Reconnect did not reach room panel");
             }
         }
 

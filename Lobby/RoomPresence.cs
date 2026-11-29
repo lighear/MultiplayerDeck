@@ -24,26 +24,14 @@ namespace MultiplayerDeck
         }
 
         private static ILobby room;
-        private static ulong owner;
         private static readonly Dictionary<ulong, Peer> peers = new Dictionary<ulong, Peer>();
         private static readonly Dictionary<ulong, string> notices = new Dictionary<ulong, string>();
-        private static bool lostAuthority;
         private static float nextPulse, lastTick;
         internal static bool Visible => notices.Count != 0;
         internal static string Description => string.Join("、", notices.Values);
-        internal static bool CanWait => room != null && peers.Values.Any(p => p.Silent);
-        internal static void ShowSilentPeers()
-        {
-            foreach (var pair in peers.Where(p => p.Value.Silent))
-                notices[pair.Key] = pair.Value.Name + " 仍未恢复连接";
-        }
-        internal static bool ContinueSolo => room == null || TogetherManager.players.Count < 2 || CanWait ||
-            (lostAuthority && BattleSystem.instance != null);
-
         internal static void Dismiss()
         {
             notices.Clear();
-            lostAuthority = false;
         }
 
         internal static void Heard(RemotePlayer player)
@@ -58,14 +46,12 @@ namespace MultiplayerDeck
         {
             notices.Clear();
             notices[0] = reason;
-            lostAuthority = true;
         }
 
         internal static void Left(ulong id, string name)
         {
             if (TogetherManager.currentUser?.steamUser.m_SteamID == id) return;
             notices[id] = name + " 已离开房间";
-            if (id == owner) lostAuthority = true;
             peers.Remove(id);
         }
 
@@ -77,7 +63,6 @@ namespace MultiplayerDeck
                 room = TogetherManager.ActiveLobby;
                 peers.Clear();
                 if (room != null) Dismiss();
-                owner = room?.ownerID.m_SteamID ?? 0;
                 nextPulse = 0;
             }
             if (room == null || TogetherManager.currentUser == null) return;
@@ -90,7 +75,6 @@ namespace MultiplayerDeck
             {
                 Left(id, peers[id].Name);
             }
-            owner = room.ownerID.m_SteamID;
             foreach (var member in TogetherManager.players)
             {
                 if (member.IsUser(TogetherManager.currentUser.steamUser)) continue;
