@@ -28,7 +28,7 @@ namespace MultiplayerDeck
         public class EventGuard
         {
             public int X, Y;
-            public string Queue;
+            public string Queue, ObjectKey;
         }
 
         public static NetStageMapPacket CreateMapPacket()
@@ -45,7 +45,8 @@ namespace MultiplayerDeck
                 Guards = StageSystem.instance.Map.EventTileList
                     .Where(t => t.TileEventObject != null && t.TileEventObject.Monster)
                     .Select(t => new EventGuard { X = (int)t.Pos.x, Y = (int)t.Pos.y,
-                        Queue = t.TileEventObject.MonsterEvent?.Queue?.Key }).ToArray()
+                        Queue = t.TileEventObject.MonsterEvent?.Queue?.Key,
+                        ObjectKey = t.TileEventObject.ObjectData?.Key }).ToArray()
             };
         }
 

@@ -80,6 +80,12 @@ namespace MultiplayerDeck
             return true;
         }
 
+        internal static StageMapSerializer.EventGuard GuardAt(HexMap map, MapTile tile)
+        {
+            if (Incoming == null || map != loadedMap) return null;
+            return incoming.Guards?.FirstOrDefault(g => g.X == (int)tile.Pos.x && g.Y == (int)tile.Pos.y);
+        }
+
         internal static bool RestoreEncounters(HexMap map)
         {
             if (Incoming == null || loadedMap != map) return false;
@@ -90,7 +96,7 @@ namespace MultiplayerDeck
             {
                 var site = tile.TileEventObject;
                 if (site == null) continue;
-                var guard = guards?.FirstOrDefault(g => g.X == (int)tile.Pos.x && g.Y == (int)tile.Pos.y);
+                var guard = GuardAt(map, tile);
                 if (guards == null ? tile.SaveMapTileData?.BaseEvent?.EventMonster != true : guard == null) continue;
                 if (site.MonsterEvent == null) site.MonsterInit();
                 if (!string.IsNullOrEmpty(guard?.Queue)) site.MonsterEvent.Queue = new GameDataEditor.GDEEnemyQueueData(guard.Queue);

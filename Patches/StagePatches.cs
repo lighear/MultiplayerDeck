@@ -179,6 +179,15 @@ namespace MultiplayerDeck
         [HarmonyPatch]
         public static class StageMapSyncPatch
         {
+            [HarmonyPatch(typeof(StageSystem), nameof(StageSystem.IsoSetEventObject))]
+            [HarmonyPostfix]
+            public static void RestoreGuardedSite(ref GDEFieldObjectData TempObject, HexMap hexmap, int i)
+            {
+                var key = StageMapTransfer.GuardAt(hexmap, hexmap.EventTileList[i])?.ObjectKey;
+                if (!string.IsNullOrEmpty(key) && TempObject?.Key != key)
+                    TempObject = new GDEFieldObjectData(key);
+            }
+
             // At this point the event objects exist. Bypass only vanilla's guard/curse
             // selection block for a map received from the host, before decoration starts.
             [HarmonyPatch(typeof(StageSystem), nameof(StageSystem.InstantiateIsometric))]
