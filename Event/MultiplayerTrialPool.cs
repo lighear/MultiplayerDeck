@@ -28,35 +28,6 @@ namespace MultiplayerDeck
             }
         }
 
-        [HarmonyPatch(typeof(RandomEvent_Changed), nameof(RandomEvent_Changed.Active))]
-        private static class PreviouslySelectedTrial
-        {
-            private static bool Prefix(RandomEvent_Changed __instance)
-            {
-                if (!MultiplayerDeck_Plugin.IsMultiplayer || !IsTrial(__instance.Save?.EventString)) return true;
-                var site = __instance.MyEventObj;
-                var count = PlayData.TSavedata.Passive_Itembase.Any(p => p?.itemkey == GDEItemKeys.Item_Passive_Sign) ? 3 : 2;
-                var pool = FieldEventSelect.GetEventList();
-                FieldEventSelect.FieldEventSelectOpen(pool.Random(RandomClassKey.Event, System.Math.Min(pool.Count, count)), site, __instance.gameObject);
-                return false;
-            }
-        }
-
-        [HarmonyPatch(typeof(FieldEventSelectButton), nameof(FieldEventSelectButton.RDEventChange))]
-        private static class ReplaceOldSite
-        {
-            private static void Prefix(UnityEngine.GameObject MainObject, bool Trigger, out UnityEngine.GameObject __state)
-            {
-                // Vanilla removes an unchosen site via TurnToSmoke, but an already selected trial has no such component.
-                __state = Trigger && MultiplayerDeck_Plugin.IsMultiplayer && MainObject != null &&
-                    IsTrial(MainObject.GetComponent<RandomEvent_Changed>()?.Save?.EventString) ? MainObject : null;
-            }
-            private static void Postfix(UnityEngine.GameObject __state, UnityEngine.GameObject __result)
-            {
-                if (__state != null && __result != null) UnityEngine.Object.Destroy(__state);
-            }
-        }
-
         [HarmonyPatch(typeof(FieldEventSelect), nameof(FieldEventSelect.FieldEventSelectOpen))]
         private static class ExplicitChoices
         {

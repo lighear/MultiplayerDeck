@@ -18,11 +18,12 @@ namespace MultiplayerDeck
             foreach (BattleChar target in targets)
             {
                 if (target == null || target.Info == null) continue;
+                bool identified = TargetHelper.TryEnemyId(target, out var id);
                 result.Add(new BattleTarget
                 {
                     enemy = !target.Info.Ally,
-                    key = target.Info.KeyData ?? "",
-                    slot = target.IsLucy ? LucySlot : target.MyTeam.Chars.IndexOf(target)
+                    key = identified ? id : target.Info.KeyData ?? "",
+                    slot = identified ? TargetHelper.NetworkEnemy : target.IsLucy ? LucySlot : target.MyTeam.Chars.IndexOf(target)
                 });
             }
             return result;
@@ -30,6 +31,11 @@ namespace MultiplayerDeck
 
         public BattleChar Resolve(BattleSystem battle)
         {
+            if (enemy && slot == TargetHelper.NetworkEnemy)
+            {
+                var targetEnemy = TargetHelper.ResolveEnemy(battle, key);
+                return targetEnemy != null && !targetEnemy.GetStat.Vanish ? targetEnemy : null;
+            }
             if (!enemy && slot == LucySlot) return battle.AllyTeam?.LucyAlly;
             var chars = (enemy ? battle.EnemyTeam : battle.AllyTeam)?.Chars;
             if (chars == null || slot < 0 || slot >= chars.Count) return null;

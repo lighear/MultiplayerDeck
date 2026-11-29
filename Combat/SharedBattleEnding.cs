@@ -21,6 +21,9 @@ namespace MultiplayerDeck
         private static bool released, dispatching;
         private static float nextSend;
 
+        internal static bool Coordinates(BattleSystem instance) =>
+            battle == instance && lobby != null && lobby == TogetherManager.ActiveLobby;
+
         internal static bool ClearedLocally(BattleSystem instance) =>
             battle == instance && local == Ending.ClearBattle;
 

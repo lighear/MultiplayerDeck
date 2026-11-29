@@ -56,10 +56,8 @@ namespace MultiplayerDeck
             if (!MultiplayerDeck_Plugin.IsMultiplayer || save == null || string.IsNullOrEmpty(key)) return null;
             var entry = save.CustomValues.OfType<BossEventProgress>().FirstOrDefault(p => p.Stage == save.StageNum && p.Map == key);
             if (entry != null) return entry;
-            // An older save can already contain an activated vanilla event and its local reward.
-            var legacy = (save.SwordSanctuary ? BossEventKind.Sword : 0) | (save.TheInquisition ? BossEventKind.Inquisition : 0);
-            if (!create && legacy == 0) return null;
-            entry = new BossEventProgress { Stage = save.StageNum, Map = key, Activated = legacy, Rewarded = legacy };
+            if (!create) return null;
+            entry = new BossEventProgress { Stage = save.StageNum, Map = key };
             save.AddCustomValue(entry);
             return entry;
         }

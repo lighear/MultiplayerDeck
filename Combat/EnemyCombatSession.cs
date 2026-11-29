@@ -1,8 +1,6 @@
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
-using GameDataEditor;
 using MultiplayerDeck.Network;
 using MultiplayerDeck.Network.Messages;
 using UnityEngine;
@@ -18,36 +16,11 @@ namespace MultiplayerDeck
         private readonly ILobby lobby;
         private readonly string nonce = Guid.NewGuid().ToString("N");
         private readonly EnemyRoster roster;
-        private readonly List<string> witchSummons = new List<string>();
-        private int scheduledSummons;
-        private bool witchCleared;
-        internal bool SyncWitch { get; private set; } = true;
-        internal bool WaitingForWitchClear => SyncWitch && IsWitch && !witchCleared && !lobby.IsOwner();
-        internal bool IsWitch => battle.MainQueueData?.Key == GDEItemKeys.EnemyQueue_Queue_Witch;
-
-        internal static bool IsWitchSummon(string key) => key == GDEItemKeys.EnemyQueue_Queue_Witch_S1 ||
-            key == GDEItemKeys.EnemyQueue_Queue_Witch_S2 || key == GDEItemKeys.EnemyQueue_Queue_Witch_S3;
-
-        internal void RecordWitchSummon(string key) => witchSummons.Add(key);
-
-        private void ReceiveWitchSummons(EnemyCombatSnapshot snapshot)
-        {
-            if (!IsWitch) return;
-            SyncWitch = snapshot.WitchSummons != null;
-            if (!SyncWitch) return;
-            witchCleared = snapshot.WitchCleared;
-            while (!witchCleared && scheduledSummons < snapshot.WitchSummons.Length)
-            {
-                string queue = snapshot.WitchSummons[scheduledSummons++];
-                if (IsWitchSummon(queue)) BattleSystem.DelayInput(ReplaySummon(queue));
-            }
-        }
-
-        private IEnumerator ReplaySummon(string queue)
-        {
-            if (!witchCleared && battle == BattleSystem.instance && lobby == TogetherManager.ActiveLobby)
-                yield return battle.NewEnemy(queue);
-        }
+        internal readonly EnemySpawnSync Spawns;
+        private bool hostCleared;
+        internal bool? HostVictory => !lobby.IsOwner() && SharedBattleEnding.Coordinates(battle) ? hostCleared : (bool?)null;
+        internal bool IsHost => lobby.IsOwner();
+        internal bool Acknowledged(int request) => acknowledged >= request;
         private readonly Queue<EnemyChange> pending = new Queue<EnemyChange>();
         private readonly Dictionary<(ulong,string), int> accepted = new Dictionary<(ulong,string), int>();
         private readonly List<EnemyBuffEvent> buffEvents = new List<EnemyBuffEvent>();
@@ -74,6 +47,7 @@ namespace MultiplayerDeck
             this.battle = battle;
             this.lobby = lobby;
             roster = EnemyRoster.For(battle);
+            Spawns = new EnemySpawnSync(battle, roster, this);
         }
 
         public static EnemyCombatSession Current
@@ -90,6 +64,13 @@ namespace MultiplayerDeck
             }
         }
 
+        internal int RequestSpawn(string id, EnemyBirth birth)
+        {
+            pending.Enqueue(new EnemyChange { Kind = EnemyChangeKind.Spawn, Enemy = id, Birth = birth });
+            pollAt = 0;
+            return acknowledged + pending.Count;
+        }
+
         internal int Report(BattleChar enemy, EnemyChange change)
         {
             if ((change.Kind == EnemyChangeKind.Health ? Applying : ApplyingBuff) || enemy == null) return 0;
@@ -98,6 +79,7 @@ namespace MultiplayerDeck
                 roster.Observe(battle);
                 if (!roster.TryIdentify(enemy, out id)) return 0;
             }
+            if (!Spawns.CanReport(id)) return 0;
             change.Enemy = id;
             if (lobby.IsOwner())
             {
@@ -133,7 +115,7 @@ namespace MultiplayerDeck
             active?.Answer(sender, request);
         }
 
-        private List<EnemyState> Capture() => roster.Actors.Select(pair => new EnemyState { Enemy = pair.Key, Hp = pair.Value == null || pair.Value.IsDead ? 0 : pair.Value.HP, MaxHp = pair.Value == null ? 0 : pair.Value.GetStat.maxhp }).ToList();
+        private List<EnemyState> Capture() => roster.Actors.Select(pair => new EnemyState { Enemy = pair.Key, Birth = Spawns.Describe(pair.Key), Hp = pair.Value == null || pair.Value.IsDead ? 0 : pair.Value.HP, MaxHp = pair.Value == null ? 0 : pair.Value.GetStat.maxhp }).ToList();
 
         internal void PublishDeath(BattleChar enemy)
         {
@@ -154,7 +136,11 @@ namespace MultiplayerDeck
             if (request.Battle == nonce && request.Change != null && request.Sequence == ack + 1)
             {
                 var change = request.Change;
-                if (change.Kind == EnemyChangeKind.ClaimTargetMark)
+                if (change.Kind == EnemyChangeKind.Spawn)
+                {
+                    if (!SharedBattleEnding.ClearedLocally(battle)) Spawns.Accept(client.Item1, change.Enemy, change.Birth);
+                }
+                else if (change.Kind == EnemyChangeKind.ClaimTargetMark)
                 {
                     if (markClaims.TryGetValue(change.Amount, out var recipient) && recipient == client.Item1)
                     {
@@ -242,8 +228,7 @@ namespace MultiplayerDeck
             MessageDispatcher.Send(new EnemyCombatSnapshot {
                 Client = client, Battle = nonce, Revision = ++revision, Accepted = ack, KillingHit = killingHit,
                 Events = buffEvents.Skip(Math.Max(0, cursor)).Take(16).ToList(), Enemies = state,
-                WitchSummons = IsWitch ? witchSummons.ToArray() : null,
-                WitchCleared = IsWitch && SharedBattleEnding.ClearedLocally(battle)
+                HostCleared = SharedBattleEnding.ClearedLocally(battle)
             });
         }
 
@@ -253,7 +238,7 @@ namespace MultiplayerDeck
                 (authority.Length > 0 && snapshot.Battle != authority) || snapshot.Revision <= revision) return;
             authority = snapshot.Battle;
             revision = snapshot.Revision;
-            ReceiveWitchSummons(snapshot);
+            hostCleared = snapshot.HostCleared;
             (P_Hein Passive, SkillParticle Particle) kill = default;
             if (pending.Count > 0 && snapshot.Accepted == acknowledged + 1)
             {
@@ -266,6 +251,7 @@ namespace MultiplayerDeck
             Applying = true;
             try
             {
+                Spawns.Apply(snapshot.Enemies, acknowledged, hostCleared);
                 foreach (var item in snapshot.Events)
                 {
                     if (item.Number <= buffCursor) continue;
@@ -291,13 +277,6 @@ namespace MultiplayerDeck
                     // Keep local predictions until the specific mutation is acknowledged.
                     if (enemy.HP != state.Hp && (state.Hp <= 0 || !pending.Any(c => c.Enemy == state.Enemy && c.Kind == EnemyChangeKind.Health)))
                         enemy.HP = state.Hp;
-                }
-                if (witchCleared)
-                {
-                    // A summon may already be queued locally when the host finishes the fight.
-                    foreach (var pair in roster.Actors.ToArray())
-                        if (pair.Value != null && !pair.Value.IsDead && !snapshot.Enemies.Any(s => s.Enemy == pair.Key))
-                            pair.Value.HP = 0;
                 }
             }
             finally { Applying = false; }

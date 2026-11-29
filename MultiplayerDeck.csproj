@@ -417,6 +417,8 @@
     <Compile Include="Combat\EnemyBuffReplica.cs" />
     <Compile Include="Combat\EnemyCombatSession.cs" />
     <Compile Include="Combat\EnemyRoster.cs" />
+    <Compile Include="Combat\EnemySpawnSync.cs" />
+    <Compile Include="Patches\EnemySpawnPatches.cs" />
     <Compile Include="Combat\SharedBattleEnding.cs" />
     <Compile Include="Combat\SharedProphecy.cs" />
     <Compile Include="Combat\VanillaEnemyBuffs.cs" />

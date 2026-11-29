@@ -25,6 +25,11 @@ namespace MultiplayerDeck.Network.Messages
             foreach (var target in targets)
             {
                 if (target == null || target.Info == null) continue;
+                if (TargetHelper.TryEnemyId(target, out var id))
+                {
+                    message.Targets.Add(new TargetInfo(true, id, TargetHelper.NetworkEnemy));
+                    continue;
+                }
                 var info = TargetHelper.GetCertainTargetInformation(target);
                 message.Targets.Add(new TargetInfo(info.isEnemy, info.key, info.position));
             }

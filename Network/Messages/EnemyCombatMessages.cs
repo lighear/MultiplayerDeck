@@ -26,11 +26,12 @@ namespace MultiplayerDeck.Network.Messages
         public override void Handle(RemotePlayer sender) => EnemyCombatSession.HandleRequest(sender, this);
     }
 
-    public enum EnemyChangeKind { Apply, RemoveStacks, Remove, Health, ClaimTargetMark }
+    public enum EnemyChangeKind { Apply, RemoveStacks, Remove, Health, ClaimTargetMark, Spawn }
 
     public class EnemyChange
     {
         public EnemyChangeKind Kind;
+        public EnemyBirth Birth;
         public string Enemy, Key, Source;
         public int Amount;
         [JsonIgnore] internal ulong AppliedBy;
@@ -57,10 +58,18 @@ namespace MultiplayerDeck.Network.Messages
         public SkillNetworkDTO Card;
     }
 
+    public class EnemyBirth
+    {
+        public string Key;
+        public float X, Y, Z;
+        public bool Custom, Curse;
+    }
+
     public class EnemyState
     {
         public string Enemy;
         public int Hp, MaxHp;
+        public EnemyBirth Birth;
     }
 
     public class EnemyCombatSnapshot : NetworkMessage
@@ -70,31 +79,22 @@ namespace MultiplayerDeck.Network.Messages
         public int KillingHit;
         public List<EnemyState> Enemies;
         public List<EnemyBuffEvent> Events;
-        public string[] WitchSummons;
-        public bool WitchCleared;
+        public bool HostCleared;
         public override void Serialize(BinaryWriter w)
         {
             w.Write(Client); w.Write(Battle); w.Write(Revision); w.Write(Accepted);
             w.Write(JsonConvert.SerializeObject(Enemies));
             w.Write(JsonConvert.SerializeObject(Events));
             w.Write(KillingHit);
-            if (WitchSummons != null)
-            {
-                w.Write(WitchCleared);
-                w.Write(JsonConvert.SerializeObject(WitchSummons));
-            }
+            w.Write(HostCleared);
         }
         public override void Deserialize(BinaryReader r)
         {
             Client = r.ReadString(); Battle = r.ReadString(); Revision = r.ReadInt32(); Accepted = r.ReadInt32();
             Enemies = JsonConvert.DeserializeObject<List<EnemyState>>(r.ReadString());
             Events = JsonConvert.DeserializeObject<List<EnemyBuffEvent>>(r.ReadString());
-            if (r.BaseStream.Position < r.BaseStream.Length) KillingHit = r.ReadInt32();
-            if (r.BaseStream.Position < r.BaseStream.Length)
-            {
-                WitchCleared = r.ReadBoolean();
-                WitchSummons = JsonConvert.DeserializeObject<string[]>(r.ReadString());
-            }
+            KillingHit = r.ReadInt32();
+            HostCleared = r.ReadBoolean();
         }
         public override void Handle(RemotePlayer sender) => EnemyCombatSession.Current?.Receive(sender, this);
     }

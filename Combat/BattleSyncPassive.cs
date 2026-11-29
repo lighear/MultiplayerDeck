@@ -9,8 +9,8 @@ namespace MultiplayerDeck
     {
         public void EnemyAwake(BattleChar Enemy)
         {
-            Enemy.BuffAdd(ModItemKeys.Buff_B_MultiplayerDeck_LifeLink, Enemy, false, 0, false, -1, true);
             EnemyRoster.For(BattleSystem.instance).Register(Enemy);
+            Enemy.BuffAdd(ModItemKeys.Buff_B_MultiplayerDeck_LifeLink, Enemy, false, 0, false, -1, true);
         }
 
         public void Turn()

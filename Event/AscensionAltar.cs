@@ -7,7 +7,6 @@ namespace MultiplayerDeck
     public sealed class AltarState : EventState
     {
         public Dictionary<ulong, EventItem> Equipment = new Dictionary<ulong, EventItem>();
-        // Offers contains confirmed tiers, including contributions from older saves.
         public Dictionary<ulong, int> Offers = new Dictionary<ulong, int>();
         public Dictionary<ulong, string> Rewards = new Dictionary<ulong, string>();
     }
@@ -84,12 +83,6 @@ namespace MultiplayerDeck
                 case "remove":
                     if (state.Offers.ContainsKey(player) || !state.Equipment.TryGetValue(player, out receipt.Grant)) return false;
                     return state.Equipment.Remove(player);
-                case "restore":
-                    // Older versions kept the equipped item on its owner's side until settlement.
-                    if (state.Equipment.ContainsKey(player) || !state.Offers.ContainsKey(player) ||
-                        !(request.ReferenceItem?.Restore() is Item_Equip)) return false;
-                    state.Equipment[player] = request.ReferenceItem;
-                    return true;
                 case "confirm":
                     if (state.Offers.ContainsKey(player) || !state.Equipment.TryGetValue(player, out var item)) return false;
                     int tier = item.Restore().ItemClassNum;
@@ -110,7 +103,7 @@ namespace MultiplayerDeck
 
         public override void Accepted(LocalEventState local, EventRequest request)
         {
-            if (request.Action == "place" || request.Action == "offer") local.ReservedItem = request.Item;
+            if (request.Action == "place") local.ReservedItem = request.Item;
             if (request.Action == "remove") local.ReservedItem = null;
         }
 
@@ -124,18 +117,6 @@ namespace MultiplayerDeck
                 NetworkEventSession.Deliver(rewarded ? ItemBase.GetItem(reward) : local.ReservedItem.Restore(), rewarded);
                 local.ReservedItem = null;
                 return true;
-            }
-            if (!state.Equipment.ContainsKey(Self) && local.Pending == null)
-            {
-                if (state.Offers.ContainsKey(Self))
-                    NetworkEventSession.Submit("restore", reference: local.ReservedItem);
-                else
-                {
-                    // A withdrawal already acknowledged by an older host returned the item locally.
-                    NetworkEventSession.Deliver(local.ReservedItem.Restore(), false);
-                    local.ReservedItem = null;
-                    return true;
-                }
             }
             return false;
         }

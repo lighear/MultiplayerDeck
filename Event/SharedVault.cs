@@ -6,8 +6,7 @@ namespace MultiplayerDeck
 {
     public sealed class VaultState : EventState
     {
-        // Existing saves identify stacks by GUID. Keep that identity across slot reuse so
-        // a delayed withdrawal can never claim a different item placed in the same cell.
+        // A delayed withdrawal cannot claim a replacement stack in the same cell.
         public Dictionary<string, EventItem> Slots = new Dictionary<string, EventItem>();
         public Dictionary<string, int> Positions = new Dictionary<string, int>();
 
@@ -17,9 +16,6 @@ namespace MultiplayerDeck
             foreach (var pair in Positions)
                 if (Slots.ContainsKey(pair.Key) && pair.Value >= 0 && pair.Value < cells.Length)
                     cells[pair.Value] = pair.Key;
-            var unassigned = Slots.Keys.Except(cells).OrderBy(k => k, StringComparer.Ordinal).GetEnumerator();
-            for (int i = 0; i < cells.Length; i++)
-                if (cells[i] == null && unassigned.MoveNext()) cells[i] = unassigned.Current;
             return cells;
         }
     }
@@ -47,7 +43,7 @@ namespace MultiplayerDeck
                 grid.Show(cells.Select(k => k == null ? null : state.Slots[k].Restore()).ToList(), 9);
                 revision = state.Revision;
             }
-            Explain(Description + (state.Slots.Count > Capacity ? "\n旧存档中还有 " + (state.Slots.Count - Capacity) + " 组物品，取走后依次显示。" : ""));
+            Explain(Description);
         }
 
         internal override bool Put(int slot, DragData drag) => cells[slot] == null &&
@@ -76,8 +72,6 @@ namespace MultiplayerDeck
                 string key = Guid.NewGuid().ToString("N");
                 state.Slots.Add(key, request.Item);
                 state.Positions[key] = slot;
-                // Pin migrated stacks to the slots in which players currently see them.
-                for (int i = 0; i < layout.Length; i++) if (layout[i] != null) state.Positions[layout[i]] = i;
                 return true;
             }
             if (request.Action != "take" || request.Key == null || layout[slot] != request.Key) return false;

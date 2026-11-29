@@ -45,6 +45,22 @@ namespace MultiplayerDeck
         }
 
         internal void MarkDead(BattleChar actor) => defeated.Add(actor);
+        internal void Bind(string id, BattleChar actor)
+        {
+            if (identities.TryGetValue(actor, out var previous) && previous != id) Actors.Remove(previous);
+            identities[actor] = id;
+            Actors[id] = actor;
+        }
+
+        internal void Forget(string id)
+        {
+            if (Actors.TryGetValue(id, out var actor) && !ReferenceEquals(actor, null))
+            {
+                identities.Remove(actor);
+                defeated.Remove(actor);
+            }
+            Actors.Remove(id);
+        }
         internal bool TryIdentify(BattleChar actor, out string id) => identities.TryGetValue(actor, out id);
     }
 }

@@ -174,32 +174,17 @@ namespace MultiplayerDeck
             private static void Finalizer((BattleChar, SkillParticle) __state) => Current = __state;
         }
 
-        [HarmonyPatch(typeof(Extended_Witch_0), nameof(Extended_Witch_0.SkillUseSingle))]
-        private static class WitchSummoningSkill
-        {
-            private static bool Prefix()
-            {
-                var session = EnemyCombatSession.Current;
-                return session == null || !session.IsWitch || !session.SyncWitch || MultiplayerDeck_Plugin.IsLobbyOwner;
-            }
-        }
-
-        [HarmonyPatch(typeof(BattleSystem), nameof(BattleSystem.NewEnemy), new[] { typeof(string) })]
-        private static class WitchSummonQueue
-        {
-            private static void Postfix(string EnemyQueueData)
-            {
-                if (MultiplayerDeck_Plugin.IsLobbyOwner && EnemyCombatSession.IsWitchSummon(EnemyQueueData))
-                    EnemyCombatSession.Current?.RecordWitchSummon(EnemyQueueData);
-            }
-        }
-
         [HarmonyPatch(typeof(BattleSystem), nameof(BattleSystem.EnemyClear), MethodType.Getter)]
-        private static class WitchVictory
+        private static class ConfirmedVictory
         {
-            private static void Postfix(ref bool __result)
+            private static void Postfix(BattleSystem __instance, bool ___isStarting, ref bool __result)
             {
-                if (__result && EnemyCombatSession.Current?.WaitingForWitchClear == true) __result = false;
+                var confirmed = EnemyCombatSession.Current?.HostVictory;
+                if (!confirmed.HasValue) return;
+                // Wave previews and counters follow the local timeline. Once the host has won,
+                // a stale preview alone must not require another turn to release the room.
+                __result = confirmed.Value && (__result || (___isStarting && !__instance.ClearEnabled &&
+                    __instance.EnemyTeam.AliveChars_Vanish.Count == 0 && !__instance.Particles.Any(p => p.NonEffect)));
             }
         }
 

@@ -13,7 +13,7 @@ namespace MultiplayerDeck
     {
         public int Number;
         public string Action, Key;
-        public EventItem Item, ReferenceItem;
+        public EventItem Item;
         public int Slot = -1, Destination = -1;
     }
 
@@ -101,12 +101,11 @@ namespace MultiplayerDeck
         }
 
         internal static bool Submit(string action, string key = null, ItemBase deposit = null, int slot = -1,
-            int destination = -1, InventoryManager inventory = null, bool single = false, DragData cursor = null,
-            EventItem reference = null)
+            int destination = -1, InventoryManager inventory = null, bool single = false, DragData cursor = null)
         {
             if (Tile == null || Pending) return false;
             var request = new EventRequest { Number = local.Number + 1, Action = action, Key = key,
-                Slot = slot, Destination = destination, ReferenceItem = reference };
+                Slot = slot, Destination = destination };
             if (deposit != null)
             {
                 if (inventory == null) inventory = PartyInventory.InvenM;

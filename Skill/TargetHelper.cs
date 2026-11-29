@@ -13,6 +13,20 @@ namespace MultiplayerDeck
     public static class TargetHelper
     {
         private const int LucyPosition = -2;
+        internal const int NetworkEnemy = -3;
+
+        internal static bool TryEnemyId(BattleChar target, out string id)
+        {
+            id = null;
+            return target is BattleEnemy && MultiplayerDeck_Plugin.IsMultiplayer && BattleSystem.instance != null &&
+                EnemyRoster.For(BattleSystem.instance).TryIdentify(target, out id);
+        }
+
+        internal static BattleChar ResolveEnemy(BattleSystem battle, string id)
+        {
+            return battle != null && EnemyRoster.For(battle).Actors.TryGetValue(id, out var target) &&
+                target != null && !target.IsDead ? target : null;
+        }
 
         public static TargetInformation GetCertainTargetInformation(BattleChar battleChar)
         {
@@ -41,6 +55,7 @@ namespace MultiplayerDeck
         {
             if (isEnemy)
             {
+                if (position == NetworkEnemy) return ResolveEnemy(BattleSystem.instance, key);
                 List<BattleChar> list = BattleSystem.instance?.EnemyTeam?.AliveChars?.FindAll(enemy => enemy.Info.KeyData == key);
                 if (list == null)
                 {
