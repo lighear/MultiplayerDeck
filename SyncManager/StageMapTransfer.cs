@@ -12,6 +12,7 @@ namespace MultiplayerDeck
         private static int generation, applied;
         private static StageMapMessage outbound;
         private static StageMapSerializer.NetStageMapPacket incoming;
+        private static HexMap loadedMap;
         private static readonly HashSet<ulong> ready = new HashSet<ulong>();
         private static float retryAt;
         private static bool entering, consumed, complete;
@@ -23,6 +24,7 @@ namespace MultiplayerDeck
             generation = applied = 0;
             outbound = null;
             incoming = null;
+            loadedMap = null;
             ready.Clear();
             entering = consumed = complete = false;
         }
@@ -58,6 +60,7 @@ namespace MultiplayerDeck
             var map = StageMapSerializer.DeserializeMapPacketFromPayload(message.Payload);
             if (map?.MapData == null || string.IsNullOrEmpty(map.StageKey)) return;
             incoming = map;
+            loadedMap = null;
             generation = message.Generation;
             entering = consumed = complete = false;
             retryAt = 0;
@@ -72,8 +75,27 @@ namespace MultiplayerDeck
         internal static bool TryLoad(ref HexMap map)
         {
             if (Incoming == null || consumed) return false;
-            map = StageMapSerializer.LoadRemoteMap(incoming);
+            map = loadedMap = StageMapSerializer.LoadRemoteMap(incoming);
             consumed = true;
+            return true;
+        }
+
+        internal static bool RestoreEncounters(HexMap map)
+        {
+            if (Incoming == null || loadedMap != map) return false;
+            // GeneratorMap_Load already restored TileInfo.Cursed by coordinate. Event guards
+            // need their scene objects as well, including guards without a vanilla BaseEvent save.
+            var guards = incoming.Guards;
+            foreach (var tile in map.EventTileList)
+            {
+                var site = tile.TileEventObject;
+                if (site == null) continue;
+                var guard = guards?.FirstOrDefault(g => g.X == (int)tile.Pos.x && g.Y == (int)tile.Pos.y);
+                if (guards == null ? tile.SaveMapTileData?.BaseEvent?.EventMonster != true : guard == null) continue;
+                if (site.MonsterEvent == null) site.MonsterInit();
+                if (!string.IsNullOrEmpty(guard?.Queue)) site.MonsterEvent.Queue = new GameDataEditor.GDEEnemyQueueData(guard.Queue);
+                if (tile.MonsterEffect == null) StageSystem.instance.MonsterTileEffect(tile);
+            }
             return true;
         }
 
@@ -82,6 +104,7 @@ namespace MultiplayerDeck
             if (!consumed || incoming == null || StageSystem.instance?.Map?.StageData?.Key != incoming.StageKey) return;
             applied = generation;
             incoming = null;
+            loadedMap = null;
             Debug.Log("[StageSync] Applied map " + applied + " " + StageSystem.instance.Map.StageData.Key);
             SendReady();
         }

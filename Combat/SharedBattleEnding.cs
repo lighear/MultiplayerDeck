@@ -21,6 +21,9 @@ namespace MultiplayerDeck
         private static bool released, dispatching;
         private static float nextSend;
 
+        internal static bool ClearedLocally(BattleSystem instance) =>
+            battle == instance && local == Ending.ClearBattle;
+
         internal static void Initialize(BattleSystem instance, string session)
         {
             battle = instance;

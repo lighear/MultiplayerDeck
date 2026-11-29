@@ -174,18 +174,49 @@ namespace MultiplayerDeck
             private static void Finalizer((BattleChar, SkillParticle) __state) => Current = __state;
         }
 
+        [HarmonyPatch(typeof(Extended_Witch_0), nameof(Extended_Witch_0.SkillUseSingle))]
+        private static class WitchSummoningSkill
+        {
+            private static bool Prefix()
+            {
+                var session = EnemyCombatSession.Current;
+                return session == null || !session.IsWitch || !session.SyncWitch || MultiplayerDeck_Plugin.IsLobbyOwner;
+            }
+        }
+
+        [HarmonyPatch(typeof(BattleSystem), nameof(BattleSystem.NewEnemy), new[] { typeof(string) })]
+        private static class WitchSummonQueue
+        {
+            private static void Postfix(string EnemyQueueData)
+            {
+                if (MultiplayerDeck_Plugin.IsLobbyOwner && EnemyCombatSession.IsWitchSummon(EnemyQueueData))
+                    EnemyCombatSession.Current?.RecordWitchSummon(EnemyQueueData);
+            }
+        }
+
+        [HarmonyPatch(typeof(BattleSystem), nameof(BattleSystem.EnemyClear), MethodType.Getter)]
+        private static class WitchVictory
+        {
+            private static void Postfix(ref bool __result)
+            {
+                if (__result && EnemyCombatSession.Current?.WaitingForWitchClear == true) __result = false;
+            }
+        }
+
+        [HarmonyPatch(typeof(BattleEnemy), nameof(BattleEnemy.Dead))]
+        private static class EnemyDeath
+        {
+            private static void Postfix(BattleEnemy __instance)
+            {
+                if (!MultiplayerDeck_Plugin.IsMultiplayer || !__instance.IsDead) return;
+                EnemyRoster.For(BattleSystem.instance).MarkDead(__instance);
+                EnemyCombatSession.Current?.PublishDeath(__instance);
+            }
+        }
+
         [HarmonyPatch(typeof(BattleChar), "HP", MethodType.Setter)]
         private static class EnemyHealth
         {
-            private static void Postfix(BattleChar __instance)
-            {
-                if (__instance is BattleEnemy && MultiplayerDeck_Plugin.IsMultiplayer && __instance.HP <= 0)
-                {
-                    EnemyRoster.For(BattleSystem.instance).MarkDead(__instance);
-                    if (MultiplayerDeck_Plugin.IsLobbyOwner) EnemyCombatSession.Current?.PublishDeath(__instance);
-                }
-            }
-
             private static void Prefix(BattleChar __instance, ref int __0)
             {
                 if (!(__instance is BattleEnemy) || !MultiplayerDeck_Plugin.IsMultiplayer || MultiplayerDeck_Plugin.IsLobbyOwner ||
@@ -202,7 +233,7 @@ namespace MultiplayerDeck
                 if (sequence > 0 && next < previous && !nonlethal && hit.Target == __instance &&
                     hit.Particle?.UseStatus?.Info?.Passive is P_Hein hein)
                     session.TrackHeinHit(sequence, hein, hit.Particle);
-                if (next == 0) __0 = 1;
+                if (sequence > 0 && next == 0) __0 = 1;
             }
         }
     }

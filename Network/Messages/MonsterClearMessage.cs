@@ -26,4 +26,20 @@ namespace MultiplayerDeck.Network.Messages
             StageSyncManager.Instance.MonsterClear(new Vector2(X, Y));
         }
     }
+
+    public sealed class EventGuardClearMessage : NetworkMessage
+    {
+        public int X, Y, Generation;
+        public string Stage;
+        public override void Serialize(BinaryWriter w) { w.Write(X); w.Write(Y); w.Write(Generation); w.Write(Stage); }
+        public override void Deserialize(BinaryReader r) { X = r.ReadInt32(); Y = r.ReadInt32(); Generation = r.ReadInt32(); Stage = r.ReadString(); }
+        public override void Handle(RemotePlayer sender)
+        {
+            var map = StageSystem.instance?.Map;
+            if (map?.MapObject == null || map.StageData.Key != Stage || StageMapTransfer.CurrentGeneration != Generation ||
+                X < 0 || X >= map.MapObject.GetLength(0) || Y < 0 || Y >= map.MapObject.GetLength(1)) return;
+            var site = map.MapObject[X, Y].TileEventObject;
+            if (site != null && site.Monster && site.MonsterEvent != null) site.MonsterEvent.MonsterEnd();
+        }
+    }
 }

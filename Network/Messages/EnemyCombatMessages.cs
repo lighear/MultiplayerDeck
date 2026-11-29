@@ -70,12 +70,19 @@ namespace MultiplayerDeck.Network.Messages
         public int KillingHit;
         public List<EnemyState> Enemies;
         public List<EnemyBuffEvent> Events;
+        public string[] WitchSummons;
+        public bool WitchCleared;
         public override void Serialize(BinaryWriter w)
         {
             w.Write(Client); w.Write(Battle); w.Write(Revision); w.Write(Accepted);
             w.Write(JsonConvert.SerializeObject(Enemies));
             w.Write(JsonConvert.SerializeObject(Events));
             w.Write(KillingHit);
+            if (WitchSummons != null)
+            {
+                w.Write(WitchCleared);
+                w.Write(JsonConvert.SerializeObject(WitchSummons));
+            }
         }
         public override void Deserialize(BinaryReader r)
         {
@@ -83,6 +90,11 @@ namespace MultiplayerDeck.Network.Messages
             Enemies = JsonConvert.DeserializeObject<List<EnemyState>>(r.ReadString());
             Events = JsonConvert.DeserializeObject<List<EnemyBuffEvent>>(r.ReadString());
             if (r.BaseStream.Position < r.BaseStream.Length) KillingHit = r.ReadInt32();
+            if (r.BaseStream.Position < r.BaseStream.Length)
+            {
+                WitchCleared = r.ReadBoolean();
+                WitchSummons = JsonConvert.DeserializeObject<string[]>(r.ReadString());
+            }
         }
         public override void Handle(RemotePlayer sender) => EnemyCombatSession.Current?.Receive(sender, this);
     }

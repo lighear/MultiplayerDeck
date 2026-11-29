@@ -22,6 +22,13 @@ namespace MultiplayerDeck
             public string StageKey;
             public int StageNum;
             public Data_Map MapData;
+            public EventGuard[] Guards;
+        }
+
+        public class EventGuard
+        {
+            public int X, Y;
+            public string Queue;
         }
 
         public static NetStageMapPacket CreateMapPacket()
@@ -34,7 +41,11 @@ namespace MultiplayerDeck
             {
                 StageKey = mapData.StageDataKey,
                 StageNum = PlayData.TSavedata.StageNum,
-                MapData = mapData
+                MapData = mapData,
+                Guards = StageSystem.instance.Map.EventTileList
+                    .Where(t => t.TileEventObject != null && t.TileEventObject.Monster)
+                    .Select(t => new EventGuard { X = (int)t.Pos.x, Y = (int)t.Pos.y,
+                        Queue = t.TileEventObject.MonsterEvent?.Queue?.Key }).ToArray()
             };
         }
 

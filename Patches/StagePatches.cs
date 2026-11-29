@@ -3,7 +3,9 @@ using HarmonyLib;
 using MultiplayerDeck.Network.Messages;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
+using System.Reflection.Emit;
 using UnityEngine;
 
 namespace MultiplayerDeck
@@ -177,6 +179,31 @@ namespace MultiplayerDeck
         [HarmonyPatch]
         public static class StageMapSyncPatch
         {
+            // At this point the event objects exist. Bypass only vanilla's guard/curse
+            // selection block for a map received from the host, before decoration starts.
+            [HarmonyPatch(typeof(StageSystem), nameof(StageSystem.InstantiateIsometric))]
+            [HarmonyTranspiler]
+            public static IEnumerable<CodeInstruction> RestoreRoomEncounters(IEnumerable<CodeInstruction> instructions, ILGenerator generator)
+            {
+                var code = instructions.ToList();
+                int loaded = code.FindIndex(i => i.LoadsField(AccessTools.Field(typeof(TempSaveData), nameof(TempSaveData.IsLoaded))));
+                int curse = code.FindLastIndex(i => i.StoresField(AccessTools.Field(typeof(TileInfo), nameof(TileInfo.Cursed))));
+                if (loaded < 0 || curse <= loaded || curse + 1 >= code.Count ||
+                    (code[curse + 1].opcode != OpCodes.Leave && code[curse + 1].opcode != OpCodes.Leave_S))
+                    throw new System.InvalidOperationException("Cannot locate StageSystem guard and curse placement");
+                var vanilla = generator.DefineLabel();
+                var afterPlacement = code[curse + 1].operand;
+                code[loaded + 1].labels.Add(vanilla);
+                code.InsertRange(loaded + 1, new[] {
+                    new CodeInstruction(OpCodes.Ldarg_2),
+                    CodeInstruction.Call(typeof(StageMapTransfer), nameof(StageMapTransfer.RestoreEncounters)),
+                    new CodeInstruction(OpCodes.Brfalse, vanilla),
+                    new CodeInstruction(OpCodes.Pop), // vanilla IsLoaded
+                    new CodeInstruction(OpCodes.Br, afterPlacement)
+                });
+                return code;
+            }
+
             [HarmonyPatch(typeof(HexGenerator), "GeneratorMap")]
             [HarmonyPrefix]
             public static bool ClientLoadReceivedMap(ref HexMap __result)
@@ -237,6 +264,18 @@ namespace MultiplayerDeck
                     return;
                 }
                 MessageDispatcher.Send(new MonsterClearMessage { X = Pos.x, Y = Pos.y });
+            }
+        }
+
+        [HarmonyPatch(typeof(MonsterGuardEvent), nameof(MonsterGuardEvent.AttackMonster))]
+        private static class EventGuardEncounter
+        {
+            private static void Postfix(MonsterGuardEvent __instance)
+            {
+                if (!IsMultiplayer) return;
+                var tile = __instance.MyEventObject.Tile;
+                MessageDispatcher.Send(new EventGuardClearMessage { X = (int)tile.Pos.x, Y = (int)tile.Pos.y,
+                    Generation = StageMapTransfer.CurrentGeneration, Stage = tile.MyMap.StageData.Key });
             }
         }
 
