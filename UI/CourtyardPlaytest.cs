@@ -212,6 +212,8 @@ namespace MultiplayerDeck
             select.Apply();
             yield return new WaitForSecondsRealtime(1);
             var skills = FindObjectOfType<SkinSkillSelectWindow>();
+            bool replaceLucy = MultiplayerDeck_Plugin.Setting("ReplaceInitialLucy");
+            if (replaceLucy && skills != null) { Debug.LogError("[CourtyardCheck] Unexpected Lucy picker"); yield break; }
             if (skills != null) skills.Apply();
             yield return new WaitForSecondsRealtime(2);
             if (ScenePickerCount() != 0) { Debug.LogError("[CourtyardCheck] Second picker after confirming"); yield break; }
@@ -225,6 +227,15 @@ namespace MultiplayerDeck
                 " started=" + PlayData.TSavedata?.GameStarted + " door=" + (FindObjectOfType<Door>() != null) +
                 " stage=" + PlayData.TSavedata?.StageNum + " window=" + (FindObjectOfType<CharSelectMainUIV2>() != null));
             while (PlayData.TSavedata?.Party?.Count < 2) yield return null;
+            if (PlayData.TSavedata.LucySkills.Contains(MultiplayerSkills.Teamwork) != replaceLucy)
+            { Debug.LogError("[CourtyardCheck] Incorrect starting Lucy skill"); yield break; }
+            foreach (var pair in MultiplayerSkills.ByCharacter)
+            {
+                var pool = PlayData.GetMySkills(pair.Key, false);
+                if (pool.Any(card => pair.Value.Contains(card.KeyID)))
+                { Debug.LogError("[CourtyardCheck] Generated skill in learning pool for " + pair.Key); yield break; }
+            }
+            Debug.Log("[CourtyardCheck] PASS starting Lucy skill and multiplayer character pools");
             var equipped = PlayData.TSavedata.Party[1].Equip;
             var originalEquipment = equipped[0];
             equipped[0] = ItemBase.GetItem("EnchantedRing");
@@ -392,9 +403,15 @@ namespace MultiplayerDeck
                 }
                 yield return null;
             }
+            var opening = BattleSyncManager.Instance.battleStartDeckManager;
             if (PlayData.TSavedata.StageBattleNum != 1 ||
                 !PlayData.TSavedata.EnemyQueueList.Contains(BattleSystem.instance.MainQueueData.Key))
             { Debug.LogError("[CourtyardCheck] Random encounter missing from native stage history"); yield break; }
+            var team = BattleSystem.instance.AllyTeam;
+            if (!opening.Combined && team.Skills.Concat(team.Skills_Deck).Concat(team.Skills_UsedDeck)
+                .Any(s => s.MySkill.User == (host ? "Hein" : "Azar")))
+            { Debug.LogError("[CourtyardCheck] Foreign investigator card in private deck"); yield break; }
+            Debug.Log("[CourtyardCheck] Opening deck mode: " + (opening.Combined ? "merged" : "private"));
             Debug.Log("[CourtyardCheck] PASS " + BattleSystem.instance.MainQueueData.Key + " battle " +
                 BattleSyncManager.Instance.battleStartDeckManager.BattleId + " hand " + BattleSystem.instance.AllyTeam.Skills.Count);
             if (BattleSyncManager.Instance.SharedPilesActive) yield return CheckSharedCombat(host, BattleSystem.instance.AllyTeam);

@@ -120,10 +120,13 @@ namespace MultiplayerDeck
             rect.pivot = anchor.pivot;
             rect.sizeDelta = anchor.sizeDelta;
             rect.anchoredPosition = anchor.anchoredPosition;
-            rect.localScale = anchor.localScale;
+            rect.localScale = Vector3.Scale(anchor.localScale, new Vector3(0.88f, 1f, 1f));
             icon.sprite = teamIcon;
             icon.preserveAspect = true;
             icon.raycastTarget = false;
+            var outline = icon.gameObject.AddComponent<UnityEngine.UI.Outline>();
+            outline.effectColor = new Color32(27, 44, 47, 235);
+            outline.effectDistance = new Vector2(1f, -1f);
         }
 
         private static void Postfix(SKillCollection __instance, string Key, List<GameObject> ___MySkills)

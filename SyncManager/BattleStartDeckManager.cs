@@ -12,6 +12,7 @@ namespace MultiplayerDeck
         private readonly Dictionary<ulong, BattleStartDeckMessage> contributions = new Dictionary<ulong, BattleStartDeckMessage>();
         private readonly HashSet<ulong> ready = new HashSet<ulong>();
         private List<SkillNetworkDTO> personal, combined;
+        internal bool Combined { get; private set; }
         internal bool Prepared { get; private set; }
         private BloodMistMessage openingMist;
         private BattleSystem battle;
@@ -32,7 +33,8 @@ namespace MultiplayerDeck
             lobby = TogetherManager.ActiveLobby;
             client = Guid.NewGuid().ToString("N");
             host = lobby.IsOwner() ? client : "";
-            personal = battle.AllyTeam.Skills_Deck.Select(SkillSerializer.SkillToDTO).Where(s => s != null).ToList();
+            Combined = lobby.IsOwner() && MultiplayerDeck_Plugin.Setting("DeckCombine");
+            personal = null;
             contributions.Clear();
             ready.Clear();
             Prepared = false;
@@ -66,12 +68,13 @@ namespace MultiplayerDeck
             var peers = TogetherManager.players.Where(p => !p.IsUser(lobby.ownerID)).ToList();
             if (!Prepared && peers.Any(p => !contributions.ContainsKey(p.steamUser.m_SteamID)))
             {
-                MessageDispatcher.Send(new RequestForBattleStartDeckMessage { Battle = host, Queue = Queue });
+                MessageDispatcher.Send(new RequestForBattleStartDeckMessage { Battle = host, Queue = Queue, Combined = Combined });
                 return;
             }
             if (!Prepared)
             {
-                combined = BattleTeam.Shuffle(personal.Concat(peers.SelectMany(p => contributions[p.steamUser.m_SteamID].DeckDto)).ToList());
+                if (Combined)
+                    combined = BattleTeam.Shuffle(PersonalDeck().Concat(peers.SelectMany(p => contributions[p.steamUser.m_SteamID].DeckDto)).ToList());
                 if (!Apply(combined)) return;
             }
             var participants = peers.Where(p => contributions.ContainsKey(p.steamUser.m_SteamID)).ToList();
@@ -80,17 +83,20 @@ namespace MultiplayerDeck
                 if (deckReceived || !ready.Contains(peer.steamUser.m_SteamID)) Reply(contributions[peer.steamUser.m_SteamID].Client);
         }
 
-        internal void Request(RemotePlayer sender, string battleId, string queue)
+        internal void Request(RemotePlayer sender, string battleId, string queue, bool merge)
         {
             if (!Waiting || lobby.IsOwner() || sender == null || !sender.IsUser(lobby.ownerID) || queue != Queue ||
                 !Guid.TryParseExact(battleId, "N", out _)) return;
             if (Prepared && host != battleId) return;
+            Combined = merge;
             host = battleId;
             Contribute();
         }
 
+        private List<SkillNetworkDTO> PersonalDeck() => personal ?? (personal = battle.AllyTeam.Skills_Deck.Select(SkillSerializer.SkillToDTO).Where(s => s != null).ToList());
+
         private void Contribute() => MessageDispatcher.Send(new BattleStartDeckMessage {
-            Battle = host, Client = client, Phase = Prepared ? OpeningDeckPhase.Prepared : OpeningDeckPhase.Contribution, DeckDto = personal
+            Battle = host, Client = client, Phase = Prepared ? OpeningDeckPhase.Prepared : OpeningDeckPhase.Contribution, DeckDto = Combined ? PersonalDeck() : null
         });
 
         internal void Receive(RemotePlayer sender, BattleStartDeckMessage message)
@@ -141,6 +147,11 @@ namespace MultiplayerDeck
 
         private bool Apply(List<SkillNetworkDTO> deck)
         {
+            if (!Combined)
+            {
+                Prepared = true;
+                return true;
+            }
             var skills = deck.Select(SkillSerializer.CreateSkillFromDTO).ToList();
             if (skills.Any(s => s == null))
             {

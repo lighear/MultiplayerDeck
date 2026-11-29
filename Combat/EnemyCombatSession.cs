@@ -160,9 +160,10 @@ namespace MultiplayerDeck
             if (!resolvedMarks.Add(buff)) return false;
             ulong player = Buffs.LastApplier(buff);
             if (player == 0 || player == lobby.ownerID.m_SteamID) return true;
-            if (BattleSyncManager.FindTargetMarkCard() == null) return false;
+            bool combined = BattleSyncManager.Instance.battleStartDeckManager.Combined;
+            if (combined && BattleSyncManager.FindTargetMarkCard() == null) return false;
             int ticket = buffEvents.Count + 1;
-            markClaims.Add(ticket, player);
+            if (combined) markClaims.Add(ticket, player);
             AddMarkEvent(new TargetMarkDraw { Recipient = player, Ticket = ticket });
             return false;
         }
@@ -179,9 +180,9 @@ namespace MultiplayerDeck
             }
             else if (mine)
             {
-                if (battle.AllyTeam.CantDraw)
+                if (!BattleSyncManager.Instance.battleStartDeckManager.Combined || battle.AllyTeam.CantDraw)
                 {
-                    // Let the native cannot-draw callbacks run on the caster's team.
+                    // 独立牌库在施加端抽回卡牌，共享牌库也由该端处理禁止抽牌的回调。
                     var card = BattleSyncManager.FindTargetMarkCard();
                     if (card != null) battle.AllyTeam.ForceDrawF(card);
                     return;

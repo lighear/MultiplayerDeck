@@ -1,4 +1,4 @@
-﻿using GameDataEditor;
+using GameDataEditor;
 using MultiplayerDeck.Network;
 using MultiplayerDeck.Network.Messages;
 using System;
@@ -69,7 +69,7 @@ namespace MultiplayerDeck
             observed = SharedPiles.Capture(Team);
         }
 
-        private bool InBattle(string id) => battleStartDeckManager.Active && battleStartDeckManager.deckReceived &&
+        private bool InBattle(string id) => battleStartDeckManager.Combined && battleStartDeckManager.Active && battleStartDeckManager.deckReceived &&
             id == BattleId && !string.IsNullOrEmpty(id);
 
         public void Tick()

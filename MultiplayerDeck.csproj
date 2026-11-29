@@ -3,7 +3,7 @@
   <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
   <PropertyGroup>
     <OutputType>Library</OutputType>
-    <AssemblyName>MultiplayerDeck20261127203655</AssemblyName>
+    <AssemblyName>MultiplayerDeck20261129172537</AssemblyName>
     <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
     <OutputPath>bin\Debug\</OutputPath>
     <DefineConstants>DEBUG;TRACE</DefineConstants>
@@ -405,22 +405,30 @@
     </Reference>
 <!-- Extra Reference End-->
   </ItemGroup>
-      <!-- Compile ItemGroup Start-->
+            <!-- Compile ItemGroup Start-->
   <ItemGroup>
     <Compile Include="MultiplayerDeck_ModDefinition.cs" />
     <Compile Include="MultiplayerDeck_ModItemKeys.cs" />
     <Compile Include="MultiplayerDeck_Plugin.cs" />
-    <Compile Include="Buff\B_MultiplayerDeck_LifeLink.cs" />
     <Compile Include="Buff\Buff_Network.cs" />
-    <Compile Include="Buff\B_Lian_Multi_0.cs" />
-    <Compile Include="Network\Messages\NetworkBuffEffectMessage.cs" />
+    <Compile Include="Buff\B_MultiplayerDeck_LifeLink.cs" />
     <Compile Include="BuffSyncAPI\BuffSyncRegistry.cs" />
     <Compile Include="Combat\BattleSyncPassive.cs" />
     <Compile Include="Combat\EnemyBuffReplica.cs" />
     <Compile Include="Combat\EnemyCombatSession.cs" />
     <Compile Include="Combat\EnemyRoster.cs" />
     <Compile Include="Combat\SharedBattleEnding.cs" />
+    <Compile Include="Combat\SharedProphecy.cs" />
     <Compile Include="Combat\VanillaEnemyBuffs.cs" />
+    <Compile Include="Event\AscensionAltar.cs" />
+    <Compile Include="Event\EventItem.cs" />
+    <Compile Include="Event\MatterConverter.cs" />
+    <Compile Include="Event\NetworkEventMap.cs" />
+    <Compile Include="Event\NetworkEventPanel.cs" />
+    <Compile Include="Event\NetworkEventSession.cs" />
+    <Compile Include="Event\SharedEventGrid.cs" />
+    <Compile Include="Event\SharedVault.cs" />
+    <Compile Include="Lobby\RoomDeparture.cs" />
     <Compile Include="Lobby\TogetherManager.cs" />
     <Compile Include="Lobby\VoteManager.cs" />
     <Compile Include="MultiLucySkelController\MultiLucySkelController.cs" />
@@ -440,21 +448,24 @@
     <Compile Include="Network\Messages\BloodMistMessage.cs" />
     <Compile Include="Network\Messages\BossClearMessage.cs" />
     <Compile Include="Network\Messages\BuffAddMessage.cs" />
-    <Compile Include="Network\Messages\SharedPileEditMessage.cs" />
-    <Compile Include="Network\Messages\SharedPileStateMessage.cs" />
-    <Compile Include="Network\Messages\SharedDrawResultMessage.cs" />
+    <Compile Include="Network\Messages\DepartureMessages.cs" />
     <Compile Include="Network\Messages\EnemyCombatMessages.cs" />
     <Compile Include="Network\Messages\ExchangeSkillMessage.cs" />
     <Compile Include="Network\Messages\LobbyClosedMessage.cs" />
     <Compile Include="Network\Messages\MessageDispatcher.cs" />
     <Compile Include="Network\Messages\MonsterClearMessage.cs" />
+    <Compile Include="Network\Messages\NetworkBuffEffectMessage.cs" />
     <Compile Include="Network\Messages\NetworkMessage.cs" />
     <Compile Include="Network\Messages\NetworkSkillEffectMessage.cs" />
     <Compile Include="Network\Messages\NextStageCompleteMessage.cs" />
+    <Compile Include="Network\Messages\PartyStatusMessage.cs" />
     <Compile Include="Network\Messages\PlayerPositionMessage.cs" />
     <Compile Include="Network\Messages\ReadyMessage.cs" />
-    <Compile Include="Network\Messages\SharedDrawRequestMessage.cs" />
     <Compile Include="Network\Messages\RequestForBattleStartDeckMessage.cs" />
+    <Compile Include="Network\Messages\SharedDrawRequestMessage.cs" />
+    <Compile Include="Network\Messages\SharedDrawResultMessage.cs" />
+    <Compile Include="Network\Messages\SharedPileEditMessage.cs" />
+    <Compile Include="Network\Messages\SharedPileStateMessage.cs" />
     <Compile Include="Network\Messages\SkillPlayedMessage.cs" />
     <Compile Include="Network\Messages\StageMapMessage.cs" />
     <Compile Include="Network\Messages\TestMessage.cs" />
@@ -468,14 +479,36 @@
     <Compile Include="Patches\EnemyBuffCasterStats.cs" />
     <Compile Include="Patches\EnemyCombatPatches.cs" />
     <Compile Include="Patches\EnemyMaximumHealth.cs" />
+    <Compile Include="Patches\MultiplayerSkillPatches.cs" />
     <Compile Include="Patches\SharedPoisonTiming.cs" />
     <Compile Include="Patches\StagePatches.cs" />
-    <Compile Include="Skill\MultiplayerSkills.cs" />
-    <Compile Include="Patches\MultiplayerSkillPatches.cs" />
     <Compile Include="Skill\BattleTarget.cs" />
+    <Compile Include="Skill\MultiplayerSkills.cs" />
     <Compile Include="Skill\RemoteSkillVisual.cs" />
     <Compile Include="Skill\SkillExtended_Network.cs" />
     <Compile Include="Skill\TargetHelper.cs" />
+    <Compile Include="Skill\TwinNetworkSkill.cs" />
+    <Compile Include="Skill\Characters\Azar.cs" />
+    <Compile Include="Skill\Characters\Control.cs" />
+    <Compile Include="Skill\Characters\Hein.cs" />
+    <Compile Include="Skill\Characters\Ilya.cs" />
+    <Compile Include="Skill\Characters\Joey.cs" />
+    <Compile Include="Skill\Characters\Leryn.cs" />
+    <Compile Include="Skill\Characters\Lian.cs" />
+    <Compile Include="Skill\Characters\Lucy.cs" />
+    <Compile Include="Skill\Characters\Mement.cs" />
+    <Compile Include="Skill\Characters\MissChain.cs" />
+    <Compile Include="Skill\Characters\Momori.cs" />
+    <Compile Include="Skill\Characters\Phoenix.cs" />
+    <Compile Include="Skill\Characters\Priest.cs" />
+    <Compile Include="Skill\Characters\Prime.cs" />
+    <Compile Include="Skill\Characters\Queen.cs" />
+    <Compile Include="Skill\Characters\ShadowPriest.cs" />
+    <Compile Include="Skill\Characters\SilverStein.cs" />
+    <Compile Include="Skill\Characters\Sizz.cs" />
+    <Compile Include="Skill\Characters\Trisha.cs" />
+    <Compile Include="Skill\Characters\TW_Blue.cs" />
+    <Compile Include="Skill\Characters\TW_Red.cs" />
     <Compile Include="SyncManager\BattleStartDeckManager.cs" />
     <Compile Include="SyncManager\BattleSyncManager.cs" />
     <Compile Include="SyncManager\BuffSyncManager.cs" />
@@ -484,8 +517,6 @@
     <Compile Include="SyncManager\SkillSerializer.cs" />
     <Compile Include="SyncManager\StageMapSerializer.cs" />
     <Compile Include="SyncManager\StageMapTransfer.cs" />
-    <Compile Include="Lobby\RoomDeparture.cs" />
-    <Compile Include="Network\Messages\DepartureMessages.cs" />
     <Compile Include="SyncManager\StageSyncManager.cs" />
     <Compile Include="UI\ConnectionPanel.cs" />
     <Compile Include="UI\CourtyardPlaytest.cs" />
@@ -493,16 +524,17 @@
     <Compile Include="UI\MultiplayerDeckMainUI.cs" />
     <Compile Include="UI\OverlayInputShield.cs" />
     <Compile Include="UI\PracticeSessionChecks.cs" />
-    <Compile Include="UI\RoomMembers.cs" />
-    <Compile Include="UI\RemotePartyPanel.cs" />
     <Compile Include="UI\RemoteCharacterSheet.cs" />
+    <Compile Include="UI\RemotePartyPanel.cs" />
     <Compile Include="UI\RemoteSheetHover.cs" />
-    <Compile Include="Network\Messages\PartyStatusMessage.cs" />
+    <Compile Include="UI\RoomMembers.cs" />
     <Compile Include="UI\RoomStyles.cs" />
     <Compile Include="UI\VotePanel.cs" />
-    <Compile Include="Combat\SharedProphecy.cs" />
-    <Compile Include="Event\*.cs" />
   </ItemGroup>
   <!-- Compile ItemGroup End-->
+  <!-- 编辑器重新生成清单时可能收录输出目录中的源码。 -->
+  <ItemGroup>
+    <Compile Remove="bin\**\*.cs;obj\**\*.cs" />
+  </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>

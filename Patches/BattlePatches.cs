@@ -2,7 +2,6 @@ using HarmonyLib;
 using MultiplayerDeck.Network.Messages;
 using System;
 using System.Collections;
-using System.Linq;
 using UnityEngine;
 
 namespace MultiplayerDeck
@@ -92,38 +91,18 @@ namespace MultiplayerDeck
             private static bool Prefix() => !HandLocked;
         }
 
-        [HarmonyPatch(typeof(SkillButton), "_Waste")]
-        public static class ExchangePatch
+        [HarmonyPatch(typeof(Skill), nameof(Skill.DeleteData))]
+        private static class ExchangePatch
         {
-            [HarmonyPrefix]
-            public static void Prefix(SkillButton __instance)
+            private static bool Prefix(Skill __instance, bool Useskill)
             {
-                if (!IsMultiplayer)
-                {
-                    return;
-                }
-                if (__instance.BClickWaste)
-                {
-                    int seed = __instance.Myskill.CharinfoSkilldata.Seed;
-                    MessageDispatcher.Send(new ExchangeSkillMessage { TargetAccountId = BattleSyncManager.RandomOtherPlayerId(), Skill = __instance.Myskill.CloneSkill(true) });
-                    BattleSystem.instance.StartCoroutine(RemoveWastedSkill());
-                    IEnumerator RemoveWastedSkill()
-                    {
-                        yield return new WaitForFixedUpdate();
-                        Skill skill = BattleSystem.instance.AllyTeam.Skills_UsedDeck.FirstOrDefault(s => s.CharinfoSkilldata.Seed == seed);
-                        if (skill != null)
-                        {
-                            BattleSystem.instance.AllyTeam.Skills_UsedDeck.Remove(skill);
-                            yield break;
-                        }
-                        skill = BattleSystem.instance.AllyTeam.Skills_Deck.FirstOrDefault(s => s.CharinfoSkilldata.Seed == seed);
-                        if (skill != null)
-                        {
-                            BattleSystem.instance.AllyTeam.Skills_Deck.Remove(skill);
-                            yield break;
-                        }
-                    }
-                }
+                var button = __instance.MyButton;
+                if (!IsMultiplayer || Useskill || button == null || !button.BClickWaste || button.IsNowCasting) return true;
+                ulong recipient = BattleSyncManager.RandomOtherPlayerId();
+                if (recipient == 0 || !__instance.MyTeam.Skills.Remove(__instance)) return true;
+
+                MessageDispatcher.Send(new ExchangeSkillMessage { TargetAccountId = recipient, Skill = __instance });
+                return false;
             }
         }
 
@@ -135,7 +114,7 @@ namespace MultiplayerDeck
             {
                 var sync = BattleSyncManager.Instance;
                 if (!IsMultiplayer || IsLobbyOwner || __instance != BattleSystem.instance?.AllyTeam ||
-                    !sync.battleStartDeckManager.Active || !sync.battleStartDeckManager.deckReceived) return true;
+                    !sync.battleStartDeckManager.Combined || !sync.battleStartDeckManager.Active || !sync.battleStartDeckManager.deckReceived) return true;
 
                 __result = sync.DrawFromHost(input);
                 return false;

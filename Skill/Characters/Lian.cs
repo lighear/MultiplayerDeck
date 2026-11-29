@@ -1,5 +1,5 @@
-using System.Collections.Generic;
 using GameDataEditor;
+using System.Collections.Generic;
 
 namespace MultiplayerDeck
 {

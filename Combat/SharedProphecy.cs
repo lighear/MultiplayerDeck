@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using HarmonyLib;
+using GameDataEditor;
 using I2.Loc;
 
 namespace MultiplayerDeck
@@ -34,13 +35,38 @@ namespace MultiplayerDeck
                 Predicate<Skill> filter, bool OnlyFilter, ref IEnumerator __result)
             {
                 if (!BattleSyncManager.Instance.SharedPilesActive) return true;
-                __result = Select(MainChar, isClickDiscard, PlusDel, filter, OnlyFilter);
+                __result = Select(() => Offer(MainChar, filter, OnlyFilter), isClickDiscard, PlusDel);
                 return false;
             }
         }
 
-        private static IEnumerator Select(BattleChar priest, bool discard, SkillButton.SkillClickDel extra,
-            Predicate<Skill> filter, bool onlyFilter)
+        internal static IEnumerator FromTeammate(int priestLevel)
+        {
+            return Select(() =>
+            {
+                var team = BattleSystem.instance.AllyTeam;
+                int count = priestLevel >= 4 ? 4 : priestLevel >= 3 ? 3 : 2;
+                var pool = team.Skills_Deck.ToList();
+                foreach (var ally in team.AliveChars)
+                {
+                    if (count < pool.Count && ally.BuffFind(GDEItemKeys.Buff_B_Priest_8_S))
+                    {
+                        ally.BuffReturn(GDEItemKeys.Buff_B_Priest_8_S).SelfStackDestroy();
+                        count++;
+                    }
+                }
+                var result = new List<Skill>();
+                while (result.Count < count && pool.Count > 0)
+                {
+                    var card = pool.Random(BattleRandom.PriestDraw);
+                    pool.Remove(card);
+                    result.Add(card);
+                }
+                return result;
+            }, false, null);
+        }
+
+        private static IEnumerator Select(Func<List<Skill>> offerCards, bool discard, SkillButton.SkillClickDel extra)
         {
             var battle = BattleSystem.instance;
             var team = battle.AllyTeam;
@@ -61,7 +87,7 @@ namespace MultiplayerDeck
             do
             {
                 yield return battle.StartCoroutine(team.DrawCheck());
-                if (offers == null || offers.Count == 0) offers = Offer(priest, filter, onlyFilter);
+                if (offers == null || offers.Count == 0) offers = offerCards();
                 if (offers.Count == 0) yield break;
                 var choice = new Choice { Offers = offers };
                 SkillButton.SkillClickDel clicked = button =>
@@ -74,7 +100,7 @@ namespace MultiplayerDeck
                 // Register just the native picker created by this iterator, including counting-card previews.
                 while (true)
                 {
-                    creating = choice;
+                    creating = BattleSyncManager.Instance.SharedPilesActive ? choice : null;
                     bool more;
                     try { more = menu.MoveNext(); }
                     finally { creating = null; }

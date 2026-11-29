@@ -36,22 +36,33 @@ namespace MultiplayerDeck
             }
         }
 
-        private static int Price(ItemBase item)
+        private static int? MistRate
         {
-            int value = item.Price();
-            return value + (int)Misc.PerToNum(value, PlayData.TSavedata.bMist?.RuleChange.StorePricePer ?? 0);
+            get
+            {
+                var mist = PlayData.TSavedata.bMist;
+                if (mist == null || mist.Level <= 0) return null;
+                return mist.RuleChange.StorePricePer;
+            }
         }
 
-        private int minPrice, maxPrice, mist = int.MinValue;
+        private static int RedemptionPrice(int value, int? mistRate)
+        {
+            int surcharge = mistRate.HasValue ? (int)Misc.PerToNum(value, mistRate.Value) : 100;
+            return (value + surcharge) / 100 * 100;
+        }
+
+        private int minPrice, maxPrice;
+        private int? lastMistRate;
         protected override void Refresh()
         {
-            int rate = PlayData.TSavedata.bMist?.RuleChange.StorePricePer ?? 0;
-            if (choices == null || rate != mist)
+            int? rate = MistRate;
+            if (choices == null || rate != lastMistRate)
             {
-                mist = rate;
+                lastMistRate = rate;
                 choices = Pool(category, tier).ToArray();
-                minPrice = choices.Length == 0 ? 0 : choices.Min(Price);
-                maxPrice = choices.Length == 0 ? 0 : choices.Max(Price);
+                minPrice = choices.Length == 0 ? 0 : choices.Min(i => RedemptionPrice(i.Price(), rate));
+                maxPrice = choices.Length == 0 ? 0 : choices.Max(i => RedemptionPrice(i.Price(), rate));
             }
             var input = MyInven.InventoryItems.FirstOrDefault();
             long gold = ((ConverterState)State).Gold;
@@ -91,12 +102,15 @@ namespace MultiplayerDeck
             }
             if (request.Action != "buy" || !int.TryParse(request.Key, out int group) ||
                 group < 0 || group >= Categories.Length || request.Slot < 0 || request.Slot >= Tiers.Length) return false;
-            var available = Pool(group, request.Slot).Where(i => Price(i) <= state.Gold).ToArray();
+            int? rate = MistRate;
+            var available = Pool(group, request.Slot)
+                .Select(item => new { Item = item, Cost = RedemptionPrice(item.Price(), rate) })
+                .Where(option => option.Cost <= state.Gold).ToArray();
             if (available.Length == 0) return false;
             var result = available[UnityEngine.Random.Range(0, available.Length)];
-            receipt.Grant = EventItem.Pack(ItemBase.GetItem(result.itemkey));
+            receipt.Grant = EventItem.Pack(ItemBase.GetItem(result.Item.itemkey));
             receipt.RewardWindow = true;
-            state.Gold -= Price(result);
+            state.Gold -= result.Cost;
             return true;
         }
     }

@@ -50,8 +50,8 @@ namespace MultiplayerDeck
             }
             else if (BattleSyncManager.Instance.battleStartDeckManager.Waiting)
             {
-                title = "等待同步牌库";
-                detail = "全员入场并合并牌库后发牌";
+                title = "等待队友入场";
+                detail = "全员准备完成后发牌";
             }
             else if (SharedProphecy.WaitingForParty)
             {

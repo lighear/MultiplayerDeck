@@ -118,6 +118,7 @@ namespace MultiplayerDeck
             {
                 __state = TransferredCaster;
                 if (!Shared(__instance) || __instance.Usestate_F?.Info.Ally != true) return true;
+                if (__instance is B_Queen_1_T && !BattleSyncManager.Instance.battleStartDeckManager.Combined) return true;
                 if (!MultiplayerDeck_Plugin.IsLobbyOwner) return false;
                 if ((__instance is B_ShadowPriest_1_T || __instance is B_ShadowPriest_11_T) && __instance.StackNum > 0)
                     TransferredCaster = EnemyCombatSession.Current.Buffs.RemoteLayer(__instance.StackInfo.Last());
