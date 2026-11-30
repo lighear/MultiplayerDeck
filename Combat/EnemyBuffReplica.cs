@@ -13,11 +13,17 @@ namespace MultiplayerDeck
             new System.Runtime.CompilerServices.ConditionalWeakTable<StackBuff, EnemyChange>();
         private readonly HashSet<string> unconfirmed = new HashSet<string>();
         private readonly HashSet<string> displaced = new HashSet<string>();
+        private readonly Dictionary<BattleChar, StackBuff> sacrifice = new Dictionary<BattleChar, StackBuff>();
         private readonly Dictionary<(BattleChar,string), HashSet<string>> knownLayers = new Dictionary<(BattleChar,string), HashSet<string>>();
 
         private void TrackLayer(Buff buff, StackBuff layer, EnemyChange change)
         {
             layers.Add(layer, change);
+            if (buff is B_ShadowPriest_4_T)
+            {
+                sacrifice[buff.BChar] = layer;
+                change.RemainingHits = 2;
+            }
             var key = (buff.BChar, change.Key);
             if (!knownLayers.TryGetValue(key, out var ids)) knownLayers[key] = ids = new HashSet<string>();
             ids.Add(change.Layer);
@@ -48,23 +54,12 @@ namespace MultiplayerDeck
         internal ulong LastApplier(Buff buff) => buff.StackNum > 0 &&
             layers.TryGetValue(buff.StackInfo.Last(), out var change) ? change.AppliedBy : 0;
 
-        internal bool TryTick(Buff buff, out int amount)
+        internal EnemyChange Layer(StackBuff layer) => layers.TryGetValue(layer, out var data) ? data : null;
+        internal StackBuff Sacrifice(BattleChar target) => sacrifice.TryGetValue(target, out var layer) ? layer : null;
+
+        internal void ForgetSacrifice(BattleChar target, string[] removed)
         {
-            amount = 0;
-            if (!buff.StackInfo.Any(s => layers.TryGetValue(s, out var c) && c.Remote)) return false;
-            var effect = buff.BuffData.Tick;
-            if (effect == null) return false;
-            foreach (var layer in buff.StackInfo)
-            {
-                layers.TryGetValue(layer, out var remote);
-                if (remote != null && !remote.Remote) remote = null;
-                float attack = remote?.Attack ?? layer.UseState.GetStat.atk;
-                float healing = remote?.Healing ?? layer.UseState.GetStat.reg;
-                amount += BattleChar.CalculationResult(attack, effect.DMG_Per, effect.DMG_Base + buff.PlusDamageTick);
-                amount -= BattleChar.CalculationResult(healing, effect.HEAL_Per, effect.HEAL_Base + buff.PlusHealTick);
-                amount -= (int)Misc.PerToNum(buff.BChar.GetStat.maxhp, effect.HEAL_MaxHpPer);
-            }
-            return true;
+            if (sacrifice.TryGetValue(target, out var layer) && removed.Contains(Layer(layer).Layer)) sacrifice.Remove(target);
         }
 
         internal void RefreshStat(Buff buff)
@@ -106,6 +101,8 @@ namespace MultiplayerDeck
         internal void ApplyCommand(BattleChar target, EnemyChange change, EnemyRoster roster)
         {
             if (!Supports(change.Key)) return;
+            if (change.Key == GDEItemKeys.Buff_B_ShadowPriest_4_T && change.Removed != null)
+                ForgetSacrifice(target, change.Removed);
             var buff = target.BuffReturn(change.Key, false);
             if (change.Kind == EnemyChangeKind.Apply)
             {

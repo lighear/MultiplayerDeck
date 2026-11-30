@@ -26,7 +26,7 @@ namespace MultiplayerDeck.Network.Messages
         public override void Handle(RemotePlayer sender) => EnemyCombatSession.HandleRequest(sender, this);
     }
 
-    public enum EnemyChangeKind { Apply, RemoveStacks, Remove, Health, ClaimTargetMark, Spawn }
+    public enum EnemyChangeKind { Apply, RemoveStacks, Remove, Health, ClaimTargetMark, Spawn, SacrificeHit, Uncurse }
 
     public class EnemyChange
     {
@@ -37,9 +37,10 @@ namespace MultiplayerDeck.Network.Messages
         [JsonIgnore] internal ulong AppliedBy;
         public string Layer, SourceEnemy;
         public string[] Removed;
-        public float Defense, Attack, Healing;
+        public float Defense, Attack, Healing, DotHit;
         public bool Nonlethal;
         [JsonIgnore] internal bool Remote;
+        [JsonIgnore] internal int RemainingHits;
     }
 
     public class EnemyBuffEvent
@@ -61,6 +62,7 @@ namespace MultiplayerDeck.Network.Messages
     public class EnemyBirth
     {
         public string Key;
+        public string CurseKey;
         public float X, Y, Z;
         public bool Custom, Curse;
     }
@@ -80,6 +82,7 @@ namespace MultiplayerDeck.Network.Messages
         public List<EnemyState> Enemies;
         public List<EnemyBuffEvent> Events;
         public bool HostCleared;
+        public string[] OpeningCurses;
         public override void Serialize(BinaryWriter w)
         {
             w.Write(Client); w.Write(Battle); w.Write(Revision); w.Write(Accepted);
@@ -87,6 +90,7 @@ namespace MultiplayerDeck.Network.Messages
             w.Write(JsonConvert.SerializeObject(Events));
             w.Write(KillingHit);
             w.Write(HostCleared);
+            w.Write(JsonConvert.SerializeObject(OpeningCurses));
         }
         public override void Deserialize(BinaryReader r)
         {
@@ -95,6 +99,7 @@ namespace MultiplayerDeck.Network.Messages
             Events = JsonConvert.DeserializeObject<List<EnemyBuffEvent>>(r.ReadString());
             KillingHit = r.ReadInt32();
             HostCleared = r.ReadBoolean();
+            OpeningCurses = JsonConvert.DeserializeObject<string[]>(r.ReadString());
         }
         public override void Handle(RemotePlayer sender) => EnemyCombatSession.Current?.Receive(sender, this);
     }

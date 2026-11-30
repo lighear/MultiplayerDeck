@@ -38,7 +38,6 @@ namespace MultiplayerDeck
         private string authority = "";
         private int acknowledged, revision;
         private float pollAt;
-        internal bool InitializingHealth { get; set; }
         internal readonly EnemyBuffReplica Buffs = new EnemyBuffReplica();
         internal bool Applying { get; private set; }
 
@@ -61,6 +60,42 @@ namespace MultiplayerDeck
                 if (current == null || current.battle != battle || current.lobby != lobby)
                     current = new EnemyCombatSession(battle, lobby);
                 return current;
+            }
+        }
+
+        internal bool BeginUncurse()
+        {
+            var change = CaptureUncurse();
+            if (!battle.CurseBattle && change.Removed.Length == 0) return false;
+            if (IsHost) Remember(nonce, change);
+            else pending.Enqueue(change);
+            return true;
+        }
+
+        private EnemyChange CaptureUncurse()
+        {
+            roster.Observe(battle);
+            return new EnemyChange { Kind = EnemyChangeKind.Uncurse, Removed = roster.Actors
+                .Where(p => p.Value != null && !p.Value.IsDead && p.Value.Buffs.Any(b => b is B_CursedMob && !b.DestroyBuff))
+                .Select(p => p.Key).ToArray() };
+        }
+
+        private void ReceiveUncurse(EnemyChange change)
+        {
+            battle.CurseBattle = false;
+            foreach (var id in change.Removed)
+            {
+                if (!roster.Actors.TryGetValue(id, out var enemy) || enemy == null || enemy.IsDead) continue;
+                foreach (var curse in enemy.Buffs.OfType<B_CursedMob>().Where(b => !b.DestroyBuff).ToArray())
+                {
+                    curse.Uncurse();
+                    enemy.BuffRemove(curse.BuffData.Key);
+                }
+            }
+            foreach (var enemy in battle.EnemyList)
+            {
+                var guard = enemy.BuffReturn(GameDataEditor.GDEItemKeys.Buff_P_Guard_LifeShare, false);
+                if (guard != null) guard.PlusStat.maxhp = 0;
             }
         }
 
@@ -140,6 +175,12 @@ namespace MultiplayerDeck
                 {
                     if (!SharedBattleEnding.ClearedLocally(battle)) Spawns.Accept(client.Item1, change.Enemy, change.Birth);
                 }
+                else if (change.Kind == EnemyChangeKind.Uncurse)
+                {
+                    var acceptedUncurse = CaptureUncurse();
+                    ReceiveUncurse(acceptedUncurse);
+                    Remember(nonce, acceptedUncurse);
+                }
                 else if (change.Kind == EnemyChangeKind.ClaimTargetMark)
                 {
                     if (markClaims.TryGetValue(change.Amount, out var recipient) && recipient == client.Item1)
@@ -159,6 +200,7 @@ namespace MultiplayerDeck
                         finally { Applying = false; }
                         if (change.Amount < 0 && actor.IsDead) lastKillingHit[request.Client] = request.Sequence;
                     }
+                    else if (change.Kind == EnemyChangeKind.SacrificeHit) EnemyCombatPatches.ResolveSacrifice(actor, change);
                     else if (EnemyBuffReplica.Supports(change.Key) && string.IsNullOrEmpty(change.SourceEnemy))
                     {
                         change.AppliedBy = client.Item1;
@@ -228,7 +270,7 @@ namespace MultiplayerDeck
             MessageDispatcher.Send(new EnemyCombatSnapshot {
                 Client = client, Battle = nonce, Revision = ++revision, Accepted = ack, KillingHit = killingHit,
                 Events = buffEvents.Skip(Math.Max(0, cursor)).Take(16).ToList(), Enemies = state,
-                HostCleared = SharedBattleEnding.ClearedLocally(battle)
+                HostCleared = SharedBattleEnding.ClearedLocally(battle), OpeningCurses = Spawns.OpeningCurses
             });
         }
 
@@ -238,6 +280,7 @@ namespace MultiplayerDeck
                 (authority.Length > 0 && snapshot.Battle != authority) || snapshot.Revision <= revision) return;
             authority = snapshot.Battle;
             revision = snapshot.Revision;
+            Spawns.ReceiveOpening(snapshot.OpeningCurses);
             hostCleared = snapshot.HostCleared;
             (P_Hein Passive, SkillParticle Particle) kill = default;
             if (pending.Count > 0 && snapshot.Accepted == acknowledged + 1)
@@ -262,10 +305,18 @@ namespace MultiplayerDeck
                         buffCursor++;
                         continue;
                     }
+                    if (item.Change.Kind == EnemyChangeKind.Uncurse)
+                    {
+                        if (!Spawns.OpeningComplete) break;
+                        ReceiveUncurse(item.Change);
+                        buffCursor++;
+                        continue;
+                    }
                     if (!roster.Actors.TryGetValue(item.Change.Enemy, out var target)) break;
                     if (target != null && !target.IsDead)
                     {
-                        if (item.Origin != nonce) ApplyBuff(target, item.Change);
+                        if (item.Change.Kind == EnemyChangeKind.SacrificeHit) EnemyCombatPatches.ResolveSacrifice(target, item.Change);
+                        else if (item.Origin != nonce) ApplyBuff(target, item.Change);
                         else Buffs.ConfirmLocal(target, item.Change, roster);
                     }
                     buffCursor++;

@@ -11,6 +11,11 @@ namespace MultiplayerDeck
     internal static class EnemySpawnPatches
     {
         internal static bool PlayerAction { get; private set; }
+        [HarmonyPatch(typeof(SkillExtended_UnCurse), nameof(SkillExtended_UnCurse.SkillUseSingle))]
+        private static class UncurseSkill
+        {
+            private static bool Prefix() => EnemyCombatSession.Current?.BeginUncurse() ?? true;
+        }
         private static readonly ConditionalWeakTable<IEnumerator, OwnedRoutine> owned = new ConditionalWeakTable<IEnumerator, OwnedRoutine>();
 
         [HarmonyPatch]
@@ -117,12 +122,15 @@ namespace MultiplayerDeck
         [HarmonyPatch(typeof(BattleSystem), nameof(BattleSystem.CreatEnemy))]
         private static class CreateActor
         {
-            private static bool Prefix(string EnemyString, Vector3 Pos, bool CustomPos, bool Curse, ref BattleEnemy __result,
+            private static bool Prefix(string EnemyString, Vector3 Pos, bool CustomPos, ref bool Curse, ref BattleEnemy __result,
                 out EnemySpawnSync.Creation __state)
             {
                 __state = null;
                 var sync = EnemyCombatSession.Current?.Spawns;
-                return sync == null || sync.Begin(EnemyString, Pos, CustomPos, Curse, ref __result, out __state);
+                if (sync == null) return true;
+                bool create = sync.Begin(EnemyString, Pos, CustomPos, Curse, ref __result, out __state);
+                if (!MultiplayerDeck_Plugin.IsLobbyOwner) Curse = false;
+                return create;
             }
             private static void Finalizer(EnemySpawnSync.Creation __state, BattleEnemy __result) => EnemySpawnSync.End(__state, __result);
         }
@@ -133,6 +141,7 @@ namespace MultiplayerDeck
         private static class ActorIdentity
         {
             private static void Prefix(BattleEnemy __instance) => EnemySpawnSync.BindCreating(__instance);
+            private static void Postfix(BattleEnemy __instance) => EnemySpawnSync.AttachCurse(__instance);
         }
     }
 }

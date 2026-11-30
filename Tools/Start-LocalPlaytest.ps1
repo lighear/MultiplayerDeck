@@ -1,8 +1,9 @@
 ﻿# Run with Windows PowerShell 5.1 or later from a local game installation.
 [CmdletBinding()]
-param([switch]$PrepareOnly, [switch]$JoinRoom, [switch]$Practice, [switch]$VerifyBuffs, [switch]$VerifySession, [switch]$VerifyCourtyard, [switch]$WithSLAndBasicMethods)
+param([switch]$PrepareOnly, [switch]$JoinRoom, [switch]$Practice, [switch]$VerifyBuffs, [switch]$VerifyCurses, [switch]$VerifySession, [switch]$VerifyCourtyard, [switch]$WithSLAndBasicMethods)
 
 $ErrorActionPreference = 'Stop'
+if ($VerifyCurses) { $VerifyBuffs = $true }
 $project = (Resolve-Path "$PSScriptRoot/..").Path
 $game = (Resolve-Path "$project/../../..").Path
 $package = Join-Path $game 'Mod/MultiplayerDeck'
@@ -149,6 +150,7 @@ if (!$PrepareOnly) {
         if ($VerifyCourtyard) { $arguments += '-deck-verify-courtyard' }
         if ($VerifySession) { $arguments += '-deck-verify-session' }
         if ($VerifyBuffs) { $arguments += '-deck-verify' }
+        if ($VerifyCurses) { $arguments += '-deck-verify-curses' }
         Start-Process -FilePath "$root/ChronoArk.exe" -WorkingDirectory $root -ArgumentList $arguments
     }
 }

@@ -28,6 +28,7 @@ namespace MultiplayerDeck
 
         internal static void PreparePracticeMist()
         {
+            if (verifyCurses) PlayData.BattleCurse = true;
             if (!verifySession || preparedPractice) return;
             preparedPractice = true;
             initialMistSlots = PlayData.TSavedata.ArkPassivePlus;
@@ -77,6 +78,22 @@ namespace MultiplayerDeck
                 yield return null;
             }
             int tick = poison.Tick();
+            var layer = poison.StackInfo.Single();
+            var casterStat = layer.UseState.GetStat;
+            float attack = casterStat.atk;
+            try
+            {
+                casterStat.atk += host ? 200 : 400;
+                int actual = poison.Tick(), view = poison.DotDMGView();
+                string description = Buff.BuffDes(poison);
+                string expected = string.Format(I2.Loc.ScriptLocalization.UI_Battle_Buff.TickDamage, tick);
+                if (actual != tick || view != tick || !description.Contains(expected))
+                {
+                    Debug.LogError($"[SessionCheck] Poison expected={tick} actual={actual} view={view} tooltip={description} expected line={expected}");
+                    yield break;
+                }
+            }
+            finally { casterStat.atk = attack; }
             int preview = enemy.TickDamageReturn().TickDamage;
             int automatic = SharedPoisonTiming.PeriodicDamage(enemy).TickDamage;
             if (tick <= 0 || automatic != preview - (host ? 0 : tick))
@@ -85,6 +102,16 @@ namespace MultiplayerDeck
                 yield break;
             }
             Debug.Log("[SessionCheck] PASS poison preview/tick " + preview + "/" + automatic);
+            int initialHp = enemy.HP;
+            if (host) yield return new WaitForSecondsRealtime(3);
+            enemy.TickUpdate(SharedPoisonTiming.PeriodicDamage(enemy));
+            if (!host && enemy.HP != initialHp)
+            { Debug.LogError("[SessionCheck] Peer applied an extra poison tick"); yield break; }
+            limit = Time.realtimeSinceStartup + 10;
+            while (enemy.HP != initialHp - preview && Time.realtimeSinceStartup < limit) yield return null;
+            if (enemy.HP != initialHp - preview)
+            { Debug.LogError("[SessionCheck] Poison HP did not converge"); yield break; }
+            Debug.Log($"[SessionCheck] PASS one poison tick HP {initialHp} -> {enemy.HP}");
             if (!host)
             {
                 int expected = enemy.GetStat.maxhp;

@@ -30,10 +30,9 @@ namespace MultiplayerDeck
         {
             base.BuffOneAwake();
             this.PlusPerStat.MaxHP = (TogetherManager.players.Count - 1) * 100;
-            var session = EnemyCombatSession.Current;
-            if (session != null) session.InitializingHealth = true;
-            try { this.BChar.HP = this.BChar.GetStat.maxhp; }
-            finally { if (session != null) session.InitializingHealth = false; }
+            // An enemy is still being constructed. HPChange listeners such as Shiranui's
+            // acquire their AI later and must only observe changes after initialization.
+            BChar.Info.Hp = BChar.GetStat.maxhp;
         }
 
     }

@@ -11,6 +11,7 @@ namespace MultiplayerDeck
     public partial class MultiplayerDeckMainUI
     {
         private bool playtest, practiceStarted, verifyBuffs;
+        private static readonly bool verifyCurses = System.Environment.GetCommandLineArgs().Contains("-deck-verify-curses");
 
         private IEnumerator StartPracticeWhenReady()
         {
@@ -25,6 +26,7 @@ namespace MultiplayerDeck
             practiceStarted = true;
             windowShow = false;
             PlayData.init();
+            if (verifyCurses) ChronoArkMod.ModEditor.ModEditorV2.TestBattleQueue = "EQ_4_1";
             SceneManager.LoadScene("Battle");
             if (verifySession) StartCoroutine(CheckPracticeSession());
             if (verifyBuffs) StartCoroutine(CheckPracticeSync());
@@ -42,6 +44,11 @@ namespace MultiplayerDeck
             }
             var enemy = battle.EnemyTeam.AliveChars[0];
             var source = battle.AllyTeam.AliveChars[0];
+            if (verifyCurses)
+            {
+                yield return VerifyCursesAndSacrifice(battle, enemy, source);
+                yield break;
+            }
             string key = GDEItemKeys.Buff_B_Queen_1_T;
             int before = CountConstrict(battle);
             if (!MultiplayerDeck_Plugin.IsLobbyOwner)
@@ -83,6 +90,91 @@ namespace MultiplayerDeck
             yield return VerifyDispel(enemy);
             yield return VerifyContagion(enemy, source);
             yield return VerifySharedPiles(battle, source);
+        }
+
+        // Choose different candidate enemies and curse types on the two isolated installations.
+        [HarmonyLib.HarmonyPatch(typeof(BattleSystem), nameof(BattleSystem.CreatEnemy))]
+        private static class PracticeCurseRoll
+        {
+            private static int slot;
+            [HarmonyLib.HarmonyPriority(HarmonyLib.Priority.First)]
+            private static void Prefix(BattleSystem __instance, ref bool Curse, out string[] __state)
+            {
+                __state = null;
+                if (!verifyCurses || !EnemySpawnSync.InOpening) return;
+                bool host = MultiplayerDeck_Plugin.IsLobbyOwner;
+                Curse = slot++ == (host ? 1 : 2);
+                if (!Curse) return;
+                __state = __instance.CursedBuff.ToArray();
+                __instance.CursedBuff.Clear();
+                __instance.CursedBuff.Add(host ? GDEItemKeys.Buff_B_CursedMob_0 : GDEItemKeys.Buff_B_CursedMob_1);
+                Debug.Log("[Practice] Forced local curse slot=" + slot + " key=" + __instance.CursedBuff[0]);
+            }
+            private static void Finalizer(BattleSystem __instance, string[] __state)
+            {
+                if (__state == null) return;
+                __instance.CursedBuff.Clear();
+                __instance.CursedBuff.AddRange(__state);
+            }
+        }
+
+        private IEnumerator VerifyCursesAndSacrifice(BattleSystem battle, BattleChar enemy, BattleChar source)
+        {
+            bool host = MultiplayerDeck_Plugin.IsLobbyOwner;
+            var roster = EnemyRoster.For(battle);
+            var cursed = battle.EnemyList.Where(e => e.Buffs.OfType<B_CursedMob>().Any()).ToList();
+            foreach (var actor in battle.EnemyList)
+            {
+                roster.TryIdentify(actor, out string id);
+                Debug.Log($"[Practice] {id} curse={actor.Buffs.OfType<B_CursedMob>().FirstOrDefault()?.BuffData.Key} max={actor.GetStat.maxhp} actions={actor.Info.PlusActCount.Count}");
+            }
+            if (cursed.Count != 1 || !cursed[0].BuffFind(GDEItemKeys.Buff_B_CursedMob_0) || cursed[0].Info.PlusActCount.Count < 2)
+            { Debug.LogError("[Practice] Wrong curse placement or actions"); yield break; }
+            int actions = cursed[0].Info.PlusActCount.Count;
+            yield return new WaitForSecondsRealtime(2);
+            if (!host)
+            {
+                PartyInventory.InvenM.AddNewItem(ItemBase.GetItem(GDEItemKeys.Item_Scroll_Scroll_Uncurse));
+                var skill = Skill.TempSkill(GDEItemKeys.Skill_S_UnCurse, battle.AllyTeam.LucyChar, battle.AllyTeam);
+                skill.AllExtendeds.OfType<SkillExtended_UnCurse>().First().SkillUseSingle(skill, new System.Collections.Generic.List<BattleChar>());
+            }
+            yield return new WaitForSecondsRealtime(3);
+            if (cursed[0].BuffFind(GDEItemKeys.Buff_B_CursedMob_0) || cursed[0].Info.PlusActCount.Count != actions - 2)
+            { Debug.LogError("[Practice] Uncurse removed incorrect actions"); yield break; }
+            Debug.Log("[Practice] PASS client uncurse removed exactly two actions");
+            if (host) battle.CreatEnemy(enemy.Info.KeyData, Vector3.right, true, true);
+            yield return new WaitForSecondsRealtime(3);
+            var summon = battle.EnemyList.Single(e => e.Buffs.OfType<B_CursedMob>().Any(b => !b.DestroyBuff));
+            var effect = summon.Buffs.OfType<B_CursedMob>().Single(b => !b.DestroyBuff);
+            var rewards = effect.Itemviews.ToArray();
+            roster.TryIdentify(summon, out string summonId);
+            Debug.Log($"[Practice] cursed summon {summonId} key={effect.BuffData.Key} max={summon.GetStat.maxhp}");
+            if (!host) summon.HP = 0;
+            yield return new WaitForSecondsRealtime(3);
+            if (!summon.IsDead || rewards.Length == 0 || rewards.Any(item => battle.Reward.Count(r => ReferenceEquals(r, item)) != 1))
+            { Debug.LogError("[Practice] Cursed summon death reward count mismatch"); yield break; }
+            Debug.Log("[Practice] PASS one native reward per cursed death");
+            string key = GDEItemKeys.Buff_B_ShadowPriest_4_T;
+            if (!host) enemy.BuffAdd(key, source, false, 999, false, 4);
+            yield return new WaitForSecondsRealtime(3);
+            var mark = enemy.BuffReturn(key, false) as B_ShadowPriest_4_T;
+            if (mark == null) { Debug.LogError("[Practice] Missing sacrifice mark"); yield break; }
+            mark.Hit(null, 0, false);
+            mark.Hit(null, 1, false);
+            yield return new WaitForSecondsRealtime(3);
+            mark.Hit(null, 1, false);
+            yield return new WaitForSecondsRealtime(2);
+            int count = enemy.BuffReturn(GDEItemKeys.Buff_B_ShadowPriest_1_T, false)?.StackNum ?? 0;
+            int left = (int)HarmonyLib.AccessTools.Field(typeof(B_ShadowPriest_4_T), "Num").GetValue(mark);
+            if (left != 0 || count > 2) Debug.LogError("[Practice] Sacrifice consumed incorrect charges");
+            else Debug.Log($"[Practice] PASS shared sacrifice remaining={left} erosion={count}");
+            yield return new WaitForSecondsRealtime(2);
+            if (host)
+            {
+                mark.SelfDestroy();
+                enemy.BuffReturn(GDEItemKeys.Buff_B_ShadowPriest_1_T, false)?.SelfDestroy();
+            }
+            yield return new WaitForSecondsRealtime(2);
         }
 
         private IEnumerator VerifyStackAndHealth(BattleChar enemy, BattleChar source)

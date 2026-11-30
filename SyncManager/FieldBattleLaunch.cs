@@ -17,19 +17,21 @@ namespace MultiplayerDeck
         private static bool queued, receiving;
         private static string starting;
         private static BattleStartMessage proposal;
+        private static string acceptedProposal;
+        private static RandomEventUI proposedEvent, enteringEvent;
         private static float retryAt;
 
-        internal static bool WaitingForChoice => pending != null && ChoiceOpen();
+        internal static bool WaitingForChoice => pending != null && ChoiceOpen(enteringEvent);
 
-        internal static bool ChoiceOpen()
+        internal static bool ChoiceOpen(RandomEventUI originatingEvent = null)
         {
             if (NetworkEventPanel.Visible) return true;
-            bool Open(UI ui) => ui != null && !ui.Destoryed && ui.gameObject.activeInHierarchy;
+            bool Open(UI ui) => ui != null && ui != originatingEvent && !ui.Destoryed && ui.gameObject.activeInHierarchy;
             var field = FieldSystem.instance;
             if (field != null && field.RandomEventUITrans != null &&
-                field.RandomEventUITrans.GetComponentInChildren<RandomEventUI>() != null) return true;
+                field.RandomEventUITrans.GetComponentsInChildren<RandomEventUI>().Any(Open)) return true;
             // Events may stack a chest selection, then a reward inventory, on top of the original window.
-            return Open(UIManager.NowActiveUI) || UIManager.WaitUi.Any(ui => ui != null && !ui.Destoryed) ||
+            return Open(UIManager.NowActiveUI) || UIManager.WaitUi.Any(ui => ui != null && ui != originatingEvent && !ui.Destoryed) ||
                 UIManager.AllUI.Any(ui => Open(ui) && (ui.EventUI || ui is RandomEventUI || ui is SelectItemUI || ui is RewardInven)) ||
                 (UIManager.inst?.TextDialogue != null && UIManager.GetIsdialogue);
         }
@@ -39,6 +41,8 @@ namespace MultiplayerDeck
             if (lobby == TogetherManager.ActiveLobby) return;
             lobby = TogetherManager.ActiveLobby;
             outgoing = pending = proposal = null;
+            proposedEvent = enteringEvent = null;
+            acceptedProposal = null;
             starting = null;
             queued = false;
             seen.Clear();
@@ -80,6 +84,13 @@ namespace MultiplayerDeck
                 request.StageKey = StageSystem.instance?.Map?.StageData?.Key;
                 request.MapGeneration = StageMapTransfer.CurrentGeneration;
                 proposal = request;
+                var parent = FieldSystem.instance.RandomEventUITrans;
+                proposedEvent = UIManager.AllUI.OfType<RandomEventUI>()
+                    .Concat(parent == null ? Array.Empty<RandomEventUI>() : parent.GetComponentsInChildren<RandomEventUI>(true))
+                    .FirstOrDefault(ui => ui != null && !ui.Destoryed &&
+                        ((ui.MainScript is RE_MaidsHouse && request.QueueData == GDEItemKeys.EnemyQueue_S1_MaidHouse) ||
+                         (ui.MainScript is RE_ShiranuiEvent && request.QueueData == GDEItemKeys.EnemyQueue_Shiranui_Queue) ||
+                         (ui.MainScript is RE_GrandCasino && request.QueueData == GDEItemKeys.EnemyQueue_Casino_Queue)));
             }
             return false;
         }
@@ -90,7 +101,7 @@ namespace MultiplayerDeck
             SharedBossEvents.EncounterStarted(message.QueueData);
             starting = message.QueueData;
             if (receiving && !lobby.IsOwner()) { outgoing = null; return; }
-            message.Id = Guid.NewGuid().ToString("N");
+            message.Id = acceptedProposal ?? Guid.NewGuid().ToString("N");
             message.Stage = PlayData.TSavedata.StageNum;
             message.MapGeneration = StageMapTransfer.CurrentGeneration;
             message.StageKey = StageSystem.instance?.Map?.StageData?.Key;
@@ -127,6 +138,7 @@ namespace MultiplayerDeck
             if (!lobby.IsOwner())
             {
                 if (!player.IsUser(lobby.ownerID) || message.RollOnHost) return;
+                enteringEvent = proposal?.Id == message.Id ? proposedEvent : null;
                 proposal = null;
             }
             else if (player.IsUser(lobby.ownerID) || pending != null || starting != null || BattleSystem.instance != null) return;
@@ -154,7 +166,7 @@ namespace MultiplayerDeck
                 MessageDispatcher.Send(proposal);
             }
             if (pending == null || queued || !OnEncounterMap(pending) || BattleSystem.instance != null ||
-                FieldSystem.instance == null || StageSystem.instance == null || ChoiceOpen()) return;
+                FieldSystem.instance == null || StageSystem.instance == null || ChoiceOpen(enteringEvent)) return;
             var request = pending;
             var room = lobby;
             queued = true;
@@ -166,11 +178,13 @@ namespace MultiplayerDeck
                 if (room != TogetherManager.ActiveLobby) yield break;
                 queued = false;
                 if (request != pending) yield break;
-                if (!OnEncounterMap(request) || BattleSystem.instance != null || FieldSystem.instance == null || FieldSystem.instance.BattleStartFlag || ChoiceOpen()) yield break;
+                if (!OnEncounterMap(request) || BattleSystem.instance != null || FieldSystem.instance == null || FieldSystem.instance.BattleStartFlag || ChoiceOpen(enteringEvent)) yield break;
                 pending = null;
+                enteringEvent = null;
                 Debug.Log("[FieldBattle] Entering " + request.QueueData + " on " + request.StageKey);
                 if (!room.IsOwner()) request.Mist?.Apply(true);
                 receiving = true;
+                acceptedProposal = room.IsOwner() ? request.Id : null;
                 try
                 {
                     if (room.IsOwner() && request.RollOnHost)
@@ -188,7 +202,7 @@ namespace MultiplayerDeck
                             request.Map, request.NormalBattle, request.Cursed, request.RewardKey, request.Preset, request.NoGameover);
                     }
                 }
-                finally { receiving = false; }
+                finally { receiving = false; acceptedProposal = null; }
             }
         }
     }

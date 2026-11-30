@@ -1,6 +1,6 @@
 # 原版敌方 Buff 兼容清单
 
-当前安装版本包含 619 个原版 Buff 数据键。其中 237 项支持玩家对敌人施加真实效果；16 项常规状态也支持敌人对敌人施加，由房主判定。友方目标由各自的游戏处理。
+当前安装版本包含 619 个原版 Buff 数据键。其中 238 项支持玩家对敌人施加真实效果；16 项常规状态也支持敌人对敌人施加，由房主判定。友方目标由各自的游戏处理。
 
 每层的自然到期由本机时间轴决定。驱散和特殊消层按施加编号传递，同名敌人按出生次序区分。下表列出数据与脚本的适配范围；运行过的双窗口用例见 README。
 
@@ -68,12 +68,12 @@
 | 联合意志 | `B_Control_9_T` | 玩家施加共享 | 数据或纯属性效果；各端独立计时 |
 | 洞察 | `B_Control_P` | 玩家施加共享 | 在敌方目标运行原版效果，特殊驱散按施加层同步 |
 | 闪耀的十字架 | `B_Crossoflight` | 仅本机 | 保留原版事件 CanSkillBuffAdd、FixedUpdate |
-| 诅咒：凶残的 | `B_CursedMob_0` | 仅本机 | 依赖专用基类 B_CursedMob |
-| 诅咒：巨大的 | `B_CursedMob_1` | 仅本机 | 依赖专用基类 B_CursedMob |
-| 诅咒：坚固的 | `B_CursedMob_2` | 仅本机 | 依赖专用基类 B_CursedMob |
-| 诅咒：恐怖的 | `B_CursedMob_3` | 仅本机 | 依赖专用基类 B_CursedMob |
-| 诅咒：刽子手 | `B_CursedMob_4` | 仅本机 | 依赖专用基类 B_CursedMob |
-| 诅咒：无法停止的 | `B_CursedMob_5` | 仅本机 | 依赖专用基类 B_CursedMob |
+| 诅咒：凶残的 | `B_CursedMob_0` | 房主选定 | 各端按房主的敌人编号与诅咒键初始化，解咒同步，各队独立结算原版效果与掉落 |
+| 诅咒：巨大的 | `B_CursedMob_1` | 房主选定 | 各端按房主的敌人编号与诅咒键初始化，解咒同步，各队独立结算原版效果与掉落 |
+| 诅咒：坚固的 | `B_CursedMob_2` | 房主选定 | 各端按房主的敌人编号与诅咒键初始化，解咒同步，各队独立结算原版效果与掉落 |
+| 诅咒：恐怖的 | `B_CursedMob_3` | 房主选定 | 各端按房主的敌人编号与诅咒键初始化，解咒同步，各队独立结算原版效果与掉落 |
+| 诅咒：刽子手 | `B_CursedMob_4` | 房主选定 | 各端按房主的敌人编号与诅咒键初始化，解咒同步，各队独立结算原版效果与掉落 |
+| 诅咒：无法停止的 | `B_CursedMob_5` | 房主选定 | 各端按房主的敌人编号与诅咒键初始化，解咒同步，各队独立结算原版效果与掉落 |
 | 无视嘲讽 | `B_DarkCross` | 仅本机 | 保留原版事件 SkillUse |
 | 死亡之路 | `B_Deathbringer_0_T` | 仅本机 | 保留原版事件 DamageChange、FixedUpdate |
 | 重伤 | `B_DeepWound` | 仅本机 | 保留原版事件 Draw |
@@ -460,7 +460,7 @@
 | 暗黑庇佑 | `B_ShadowPriest_11_T` | 玩家施加共享 | 房主执行死亡回调并广播每层的落点和剩余时间 |
 | 暗黑圣堂 | `B_ShadowPriest_13_T` | 仅本机 | 保留原版事件 DamageTake、DealDamage、get_MainThurible |
 | 暗黑屏障 | `B_ShadowPriest_3_T` | 仅本机 | 护盾有独立的剩余吸收量 |
-| 献祭标记 | `B_ShadowPriest_4_T` | 仅本机 | 本版原版 Hit 可能施加蚕食，末尾抛出 NotImplementedException；保留施加端脚本，成功产生的蚕食按正常规则同步 |
+| 献祭标记 | `B_ShadowPriest_4_T` | 玩家施加共享 | 两次受击机会由房主统一消耗，成功施加的蚕食同步到各端 |
 | （未命名） | `B_ShadowPriest_7_S` | 仅本机 | 原版隐藏状态；只在本机保留其脚本生命周期 |
 | 灵魂印记 | `B_ShadowPriest_7_T` | 仅本机 | 保留原版事件 Attacks、Awake、Damage、Del、FixedUpdate、SelfdestroyPlus |
 | 灵魂吸收 | `B_ShadowPriest_8_T` | 仅本机 | 移除时改变个人灵魂香炉充能 |

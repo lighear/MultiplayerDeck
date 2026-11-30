@@ -227,6 +227,7 @@ namespace MultiplayerDeck
             "B_Queen_6_T",
             "B_Statue1_T_1",
             "B_ShadowPriest_1_T",
+            "B_ShadowPriest_4_T",
             "B_ShadowPriest_11_T",
             "B_Ballon_P_0",
             "B_GuitarList_P_1",

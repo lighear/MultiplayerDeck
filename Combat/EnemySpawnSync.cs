@@ -20,6 +20,11 @@ namespace MultiplayerDeck
         private readonly Dictionary<string, Prediction> predictions = new Dictionary<string, Prediction>();
         private static HashSet<string> enemyKeys;
         private bool openingReady;
+        internal bool OpeningComplete => openingReady;
+        private readonly List<string> openingCurses = new List<string>();
+        private string[] receivedCurses;
+        internal string[] OpeningCurses => openingReady ? openingCurses.ToArray() : null;
+        internal void ReceiveOpening(string[] curses) { if (curses != null) receivedCurses = curses; }
         internal static bool OpeningRequest;
 
         private sealed class Prediction
@@ -37,6 +42,7 @@ namespace MultiplayerDeck
 
         // These scopes last one synchronous native call (or one MoveNext), never a Unity frame.
         private static Batch batch;
+        internal static bool InOpening => batch?.Opening == true;
         private static Creation creating;
         private static Creation replay;
         internal sealed class Creation
@@ -125,6 +131,11 @@ namespace MultiplayerDeck
         {
             try
             {
+                if (scope.Opening && !session.IsHost)
+                {
+                    while (receivedCurses == null && EnemyCombatSession.Current == session) yield return null;
+                    if (receivedCurses == null) yield break;
+                }
                 while (true)
                 {
                     var previous = batch;
@@ -148,7 +159,9 @@ namespace MultiplayerDeck
             var scope = creating == null ? batch : null;
             if (forced == null && scope?.Opening == true)
             {
-                call = creating = new Creation { Owner = this };
+                int index = scope.Index++;
+                call = creating = new Creation { Owner = this, Birth = new EnemyBirth {
+                    CurseKey = receivedCurses != null && index < receivedCurses.Length ? receivedCurses[index] : null } };
                 return true;
             }
             bool player = forced == null && (scope?.Player ?? EnemySpawnPatches.PlayerAction);
@@ -175,12 +188,23 @@ namespace MultiplayerDeck
             if (creating?.Id != null) creating.Owner.roster.Bind(creating.Id, actor);
         }
 
+        internal static void AttachCurse(BattleEnemy actor)
+        {
+            if (creating != null && !creating.Owner.session.IsHost && !string.IsNullOrEmpty(creating.Birth?.CurseKey))
+                actor.BuffAdd(creating.Birth.CurseKey, actor);
+        }
+
         internal static void End(Creation call, BattleEnemy result)
         {
             if (call == null) return;
             creating = call.Previous;
-            if (call.Id == null) return;
             var owner = call.Owner;
+            if (owner.session.IsHost && result != null)
+            {
+                call.Birth.CurseKey = result.Buffs.OfType<B_CursedMob>().FirstOrDefault()?.BuffData.Key;
+                if (call.Id == null) owner.openingCurses.Add(call.Birth.CurseKey);
+            }
+            if (call.Id == null) return;
             if (result == null)
             {
                 owner.births.Remove(call.Id);
@@ -275,6 +299,8 @@ namespace MultiplayerDeck
                     if (battle.BossBattle && !enemy.Boss) pos.z -= 0.3f;
                     enemy.PosObject.transform.localPosition = pos;
                 }
+                if (actor != null && !actor.IsDead && !string.IsNullOrEmpty(birth.CurseKey) &&
+                    !actor.BuffFind(birth.CurseKey, false)) actor.BuffAdd(birth.CurseKey, actor);
                 births[id] = birth;
                 if (actor == null) roster.Actors[id] = null; // A short-lived summon can die between polls.
                 if (callbacks.TryGetValue(id, out var callback))

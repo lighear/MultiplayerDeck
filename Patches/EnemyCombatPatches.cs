@@ -46,17 +46,66 @@ namespace MultiplayerDeck
                 var change = new EnemyChange { Kind = EnemyChangeKind.Apply, Key = key, SourceEnemy = sourceEnemy,
                     AppliedBy = TogetherManager.currentUser.steamUser.m_SteamID,
                     Source = UseState.Info.KeyData, Amount = buff.StackInfo.Last().RemainTime,
-                    Attack = UseState.GetStat.atk, Healing = UseState.GetStat.reg, Defense = buff.PlusStat.def };
+                    Attack = UseState.GetStat.atk, Healing = UseState.GetStat.reg, Defense = buff.PlusStat.def,
+                    DotHit = UseState.GetStat.HIT_DOT };
                 var caster = HostCallbacks.TransferredCaster;
-                if (caster != null && caster.Key == key)
+                if (caster != null && (caster.Key == key || (caster.Key == GDEItemKeys.Buff_B_ShadowPriest_4_T && key == GDEItemKeys.Buff_B_ShadowPriest_1_T)))
                 {
                     change.Source = caster.Source;
                     change.Attack = caster.Attack;
                     change.Healing = caster.Healing;
+                    change.DotHit = caster.DotHit;
                     change.Remote = true;
                 }
                 if (session.Buffs.TrackLocal(buff, change)) session.Report(__instance, change);
             }
+        }
+
+        [HarmonyPatch(typeof(B_ShadowPriest_4_T), nameof(B_ShadowPriest_4_T.Hit))]
+        private static class SacrificeHit
+        {
+            private static bool Prefix(B_ShadowPriest_4_T __instance, int Dmg)
+            {
+                if (!Shared(__instance) || __instance.StackNum == 0) return true;
+                var session = EnemyCombatSession.Current;
+                var layer = session.Buffs.Layer(__instance.StackInfo.Last());
+                if (layer == null) return true;
+                if (Dmg != 0)
+                {
+                    var hit = new EnemyChange { Kind = EnemyChangeKind.SacrificeHit, Key = __instance.BuffData.Key, Layer = layer.Layer };
+                    if (session.IsHost) ResolveSacrifice(__instance.BChar, hit);
+                    else session.Report(__instance.BChar, hit);
+                }
+                return false;
+            }
+        }
+
+        private static readonly AccessTools.FieldRef<B_ShadowPriest_4_T, int> charges =
+            AccessTools.FieldRefAccess<B_ShadowPriest_4_T, int>("Num");
+
+        internal static void ResolveSacrifice(BattleChar enemy, EnemyChange hit)
+        {
+            var session = EnemyCombatSession.Current;
+            // Natural expiry on the host may precede a qualifying hit on another timeline.
+            var stack = session.Buffs.Sacrifice(enemy);
+            if (stack == null) return;
+            var layer = session.Buffs.Layer(stack);
+            if (layer.Layer != hit.Layer || layer.RemainingHits <= 0) return;
+            var mark = enemy.BuffReturn(GDEItemKeys.Buff_B_ShadowPriest_4_T, false) as B_ShadowPriest_4_T;
+            if (session.IsHost) hit.Amount = layer.RemainingHits - 1;
+            layer.RemainingHits = hit.Amount;
+            if (mark != null && mark.StackInfo.Contains(stack)) charges(mark) = hit.Amount;
+            if (!session.IsHost) return;
+            session.Report(enemy, hit);
+            var previous = HostCallbacks.TransferredCaster;
+            try
+            {
+                HostCallbacks.TransferredCaster = layer.Remote ? layer : null;
+                var caster = stack.UseState;
+                int bonus = layer.Remote ? (int)layer.DotHit - (int)caster.GetStat.HIT_DOT : 0;
+                enemy.BuffAdd(GDEItemKeys.Buff_B_ShadowPriest_1_T, caster, false, bonus);
+            }
+            finally { HostCallbacks.TransferredCaster = previous; }
         }
 
         // Natural expiry belongs to the local timeline. A callback can still dispel a
@@ -100,6 +149,7 @@ namespace MultiplayerDeck
             if (session.ApplyingBuff) return;
             if (buff.StackNum == 0) return;
             string[] ids = kind == EnemyChangeKind.Remove ? session.Buffs.DispelledLayers(buff) : session.Buffs.LayerIds(selected);
+            if (buff is B_ShadowPriest_4_T) session.Buffs.ForgetSacrifice(buff.BChar, ids);
             if (ids.Length > 0) session.Report(buff.BChar, new EnemyChange { Kind = kind, Key = buff.BuffData.Key, Removed = ids });
         }
 
@@ -145,7 +195,7 @@ namespace MultiplayerDeck
             {
                 if (!Shared(__instance) || (__instance.Usestate_F?.Info.Ally != true && !VanillaEnemyBuffs.EnemyCasts.Contains(__instance.BuffData.Key))) return true;
                 if (SharedPoisonTiming.SuppressSharedTicks) { __result = 0; return false; }
-                return !EnemyCombatSession.Current.Buffs.TryTick(__instance, out __result);
+                return true;
             }
         }
 
@@ -207,7 +257,7 @@ namespace MultiplayerDeck
                 if (!(__instance is BattleEnemy) || !MultiplayerDeck_Plugin.IsMultiplayer || MultiplayerDeck_Plugin.IsLobbyOwner ||
                     !__instance.BuffFind(ModItemKeys.Buff_B_MultiplayerDeck_LifeLink, false)) return;
                 var session = EnemyCombatSession.Current;
-                if (session == null || session.Applying || session.InitializingHealth || __instance.IsDead) return;
+                if (session == null || session.Applying || __instance.IsDead) return;
                 int previous = __instance.HP;
                 int next = Math.Max(0, Math.Min(__instance.GetStat.maxhp, __0));
                 if (previous == next) return;
