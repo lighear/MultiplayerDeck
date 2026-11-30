@@ -10,44 +10,8 @@ using UnityEngine;
 
 namespace MultiplayerDeck
 {
-    [System.Serializable]
-    public sealed class MultiplayerCourtyardSave : CustomValue { }
-
     public partial class MultiplayerDeck_Plugin
     {
-        [HarmonyPatch(typeof(TempSaveData), nameof(TempSaveData.Save))]
-        private static class MarkCourtyardSave
-        {
-            private static void Prefix(TempSaveData __instance)
-            {
-                if (IsMultiplayer && __instance.GameStarted && __instance.StageNum == 0 &&
-                    __instance.NowStageMapKey == GDEItemKeys.Stage_Stage1_1 &&
-                    __instance.GetCustomValue<MultiplayerCourtyardSave>() == null)
-                    __instance.AddCustomValue(new MultiplayerCourtyardSave());
-            }
-        }
-
-        [HarmonyPatch(typeof(SaveManager), nameof(SaveManager.TempSaveLoad))]
-        private static class KeepCourtyardSave
-        {
-            // Vanilla discards stage zero after deserialization, including a playable first courtyard.
-            private static int StageForLoadCheck(TempSaveData save) =>
-                save.StageNum == 0 && save.GameStarted && save.NowStageMapKey == GDEItemKeys.Stage_Stage1_1 &&
-                save.GetCustomValue<MultiplayerCourtyardSave>() != null ? 1 : save.StageNum;
-
-            private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
-            {
-                foreach (var instruction in instructions)
-                {
-                    if (instruction.LoadsField(AccessTools.Field(typeof(TempSaveData), nameof(TempSaveData.StageNum))))
-                    {
-                        instruction.opcode = OpCodes.Call;
-                        instruction.operand = AccessTools.Method(typeof(KeepCourtyardSave), nameof(StageForLoadCheck));
-                    }
-                    yield return instruction;
-                }
-            }
-        }
         [HarmonyPatch(typeof(FieldSystem), "BattleStartCo")]
         public static class BattleStartSyncPatch
         {
