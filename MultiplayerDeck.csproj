@@ -529,6 +529,7 @@
     <Compile Include="UI\ConnectionPanel.cs" />
     <Compile Include="UI\CourtyardPlaytest.cs" />
     <Compile Include="UI\LocalPractice.cs" />
+    <Compile Include="UI\ExchangeRecipientPicker.cs" />
     <Compile Include="UI\MultiplayerDeckMainUI.cs" />
     <Compile Include="UI\OverlayInputShield.cs" />
     <Compile Include="UI\PracticeSessionChecks.cs" />

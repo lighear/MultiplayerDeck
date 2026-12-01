@@ -1,5 +1,6 @@
 using HarmonyLib;
 using MultiplayerDeck.Network.Messages;
+using System.Linq;
 using System;
 using System.Collections;
 using UnityEngine;
@@ -94,14 +95,44 @@ namespace MultiplayerDeck
         [HarmonyPatch(typeof(Skill), nameof(Skill.DeleteData))]
         private static class ExchangePatch
         {
+            internal static SkillButton ChoosingFor;
+            internal static ulong Recipient;
+
             private static bool Prefix(Skill __instance, bool Useskill)
             {
                 var button = __instance.MyButton;
                 if (!IsMultiplayer || Useskill || button == null || !button.BClickWaste || button.IsNowCasting) return true;
-                ulong recipient = BattleSyncManager.RandomOtherPlayerId();
+                ulong recipient = button == ChoosingFor ? Recipient : ExchangeRecipientPicker.OnlyTeammate();
                 if (recipient == 0 || !__instance.MyTeam.Skills.Remove(__instance)) return true;
 
                 MessageDispatcher.Send(new ExchangeSkillMessage { TargetAccountId = recipient, Skill = __instance });
+                return false;
+            }
+        }
+
+        [HarmonyPatch(typeof(SkillButton), nameof(SkillButton.ClickWaste))]
+        private static class ChooseExchangeRecipient
+        {
+            private static bool Prefix(SkillButton __instance)
+            {
+                if (!IsMultiplayer || __instance == ExchangePatch.ChoosingFor || __instance.CharStatView ||
+                    __instance.IsNowCasting || __instance.AlreadyWasted || __instance.Myskill == null ||
+                    __instance.Myskill.MyTeam.DiscardCount <= 0) return true;
+                if (HandLocked) return false;
+                var others = ExchangeRecipientPicker.Teammates().ToList();
+                if (others.Count < 2) return true;
+                var lobby = TogetherManager.ActiveLobby;
+                var skill = __instance.Myskill;
+                ExchangeRecipientPicker.Open(others, player =>
+                {
+                    if (__instance == null || __instance.Myskill != skill || __instance.IsNowCasting || HandLocked ||
+                        TogetherManager.ActiveLobby != lobby || !skill.MyTeam.Skills.Contains(skill) ||
+                        !ExchangeRecipientPicker.Teammates().Any(p => p.steamUser == player.steamUser)) return;
+                    ExchangePatch.ChoosingFor = __instance;
+                    ExchangePatch.Recipient = player.steamUser.m_SteamID;
+                    try { __instance.ClickWaste(); }
+                    finally { ExchangePatch.ChoosingFor = null; ExchangePatch.Recipient = 0; }
+                });
                 return false;
             }
         }
