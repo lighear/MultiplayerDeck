@@ -107,7 +107,7 @@ namespace MultiplayerDeck
             personal = new List<SkillNetworkDTO>();
             foreach (var card in battle.AllyTeam.Skills_Deck)
             {
-                var dto = SkillSerializer.SkillToDTO(card);
+                var dto = SkillSerializer.CaptureOpeningCard(card);
                 if (dto == null) continue;
                 dto.InInitialDeck = card.CharinfoSkilldata != null && battle.BattleInitialSkillsData.Contains(card.CharinfoSkilldata);
                 personal.Add(dto);
@@ -172,6 +172,7 @@ namespace MultiplayerDeck
         {
             if (!Combined)
             {
+                PersonalDeck(); // Independent decks can still exchange cards.
                 Prepared = true;
                 return true;
             }
