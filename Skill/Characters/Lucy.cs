@@ -1,4 +1,5 @@
 using I2.Loc;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -13,15 +14,16 @@ namespace MultiplayerDeck
                 !MultiplayerSkills.ByCharacter.TryGetValue(ally.Info.KeyData, out var keys))
             {
                 BChar.MyTeam.Draw(1);
-                return;
             }
-
-            var team = ally.MyTeam;
-            BattleSystem.DelayInput(BattleSystem.I_OtherSkillSelect(
-                keys.Select(key => Skill.TempSkill(key, ally, team)).ToList(),
-                button => team.Add(button.Myskill, true),
-                ScriptLocalization.System_SkillSelect.CreateSkill,
-                false, true, true, false, true));
+            else
+            {
+                var team = ally.MyTeam;
+                BattleSystem.DelayInput(BattleSystem.I_OtherSkillSelect(
+                    keys.Select(key => Skill.TempSkill(key, ally, team)).ToList(),
+                    button => team.Add(button.Myskill, true),
+                    ScriptLocalization.System_SkillSelect.CreateSkill,
+                    false, true, true, false, true));
+            }
         }
     }
 
@@ -30,7 +32,12 @@ namespace MultiplayerDeck
         public override void SkillUseSingle(Skill skill, List<BattleChar> targets)
         {
             base.SkillUseSingle(skill, targets);
-            BChar.MyTeam.Draw(2);
+            BattleSystem.DelayInput(Draw());
+            IEnumerator Draw()
+            {
+                BChar.MyTeam.Draw(2);
+                yield break;
+            }
         }
     }
 }

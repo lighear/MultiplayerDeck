@@ -56,7 +56,8 @@ namespace MultiplayerDeck
     {
         private static HexMap map;
         private static ILobby room;
-        internal static NetworkEventTile Tile;
+        private static MapTile site;
+        internal static NetworkEventTile Tile => site?.Info.Type as NetworkEventTile;
         internal static EventState State;
         private static LocalEventState local;
         private static NetworkEventRegistry.Entry entry;
@@ -72,7 +73,7 @@ namespace MultiplayerDeck
             NetworkEventPanel.Close();
             map = next;
             room = TogetherManager.ActiveLobby;
-            Tile = room == null ? null : map?.EventTileList.Select(t => t.Info.Type).OfType<NetworkEventTile>().FirstOrDefault();
+            site = room == null ? null : map?.EventTileList.FirstOrDefault(t => t.Info.Type is NetworkEventTile);
             entry = null;
             if (Tile != null) NetworkEventRegistry.Entries.TryGetValue(Tile.EventId, out entry);
             State = ReadState(Tile?.SharedState);
@@ -94,10 +95,34 @@ namespace MultiplayerDeck
         {
             Bind();
             if (Tile == null || TogetherManager.currentUser == null || PartyInventory.InvenM == null) return;
+            if (room.IsOwner() && entry?.Rules?.Advance(State) == true)
+            {
+                RecordState();
+                BroadcastState();
+            }
             ApplyReceipt();
+            if (entry?.Rules?.IsFinished(State) == true) HideFinishedMarker();
             if (Time.unscaledTime < retry || (!Pending && local.ReservedItem == null && !NetworkEventPanel.Visible)) return;
             retry = Time.unscaledTime + 1f;
             if (!room.IsOwner() || Pending) SendRequest();
+        }
+
+        private static void HideFinishedMarker()
+        {
+            // MiniHex.SightUpdate consults Eventend when the map is revealed or rebuilt.
+            Tile.Eventend = true;
+            var miniMap = FieldSystem.instance?.MiniMap;
+            if (miniMap == null || miniMap.NowMap != map) return;
+            Hide(miniMap.MapImages);
+            Hide(miniMap.TeleportMap?.MapImages);
+
+            void Hide(MiniHex[,] cells)
+            {
+                var cell = cells?[(int)site.Pos.x, (int)site.Pos.y];
+                // The map can be closed on this peer while a teammate finishes the event.
+                if (cell != null && cell.MyTile == site && cell.gameObject.activeSelf)
+                    cell.gameObject.SetActive(false);
+            }
         }
 
         internal static bool Submit(string action, string key = null, ItemBase deposit = null, int slot = -1,
@@ -174,12 +199,22 @@ namespace MultiplayerDeck
                 }
                 catch (Exception e) { Debug.LogException(e); }
                 State.Receipts[player] = receipt;
-                State.Revision++;
-                Tile.SharedState = JsonConvert.SerializeObject(State);
+                RecordState();
             }
+            BroadcastState();
+            ApplyReceipt();
+        }
+
+        private static void RecordState()
+        {
+            State.Revision++;
+            Tile.SharedState = JsonConvert.SerializeObject(State);
+        }
+
+        private static void BroadcastState()
+        {
             MessageDispatcher.Send(new EventMessage { Instance = Tile.InstanceId, Snapshot = true, Revision = State.Revision,
                 Body = Tile.SharedState ?? "{}" });
-            ApplyReceipt();
         }
 
         private static void ApplyReceipt()

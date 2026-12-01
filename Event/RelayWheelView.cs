@@ -1,0 +1,183 @@
+using System.Collections.Generic;
+using System.Linq;
+using I2.Loc;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace MultiplayerDeck
+{
+    // Drive the original casino prefab from the host's timeline on both the spinner and spectators.
+    internal sealed class RelayWheelView : MonoBehaviour
+    {
+        private static RelayWheelView current;
+        private UI_MiniGame_Roulette wheel;
+        private NetworkEventTile tile;
+        private int round;
+        private RelayWheelFace face;
+        private RectTransform pointer;
+        private float shownTime, closeTime;
+        private int displayedTick, requestedTick = -1;
+        private bool spinner, fastMotion, closing;
+        private TextMeshProUGUI title;
+        private string heading, levelLabel, resultLabel;
+
+        internal static void Show(RelayRouletteState state)
+        {
+            if (current != null && current.tile == NetworkEventSession.Tile && current.round == state.Round) return;
+            if (current != null) Destroy(current.gameObject);
+            var go = AddressableLoadManager.Instantiate(UIManager.inst.AR_RouletteUI,
+                AddressableLoadManager.ManageType.Stage, UIManager.inst.ActiveSlot.transform);
+            var view = go.AddComponent<RelayWheelView>();
+            current = view;
+            view.Init(state);
+        }
+
+        private void Init(RelayRouletteState state)
+        {
+            tile = NetworkEventSession.Tile;
+            round = state.Round;
+            spinner = NetworkEventSession.Self == state.Spinner;
+            heading = RelayRoulette.PlayerName(state.Spinner);
+            levelLabel = RelayRoulette.Level(round) + "级";
+            wheel = GetComponent<UI_MiniGame_Roulette>();
+            wheel.enabled = false; // Suppress the prefab's local random animation, input and reward.
+            title = GetComponentsInChildren<TextMeshProUGUI>(true).FirstOrDefault(label =>
+                label.GetComponent<Localize>()?.Term == "UI/MiniGame/Roulette/Title" ||
+                label.text == ScriptLocalization.UI_MiniGame_Roulette.Title);
+            if (title != null)
+            {
+                title.fontSizeMin = 18;
+                title.fontSizeMax = title.fontSize;
+                title.enableAutoSizing = true;
+                title.enableWordWrapping = false;
+                title.overflowMode = TextOverflowModes.Ellipsis;
+            }
+            // Advance the original animator on the shared clock, including its default opening state.
+            wheel.MyAni.speed = 0f;
+            wheel.MyAni.Update(0f);
+            BuildFace(state);
+            wheel.StopBtn.onClick = new Button.ButtonClickedEvent();
+            wheel.StopBtn.onClick.AddListener(StopWheel);
+            wheel.StopBtn.gameObject.SetActive(spinner);
+            GetComponent<Image>().raycastTarget = true;
+            Draw(state);
+        }
+
+        private void BuildFace(RelayRouletteState state)
+        {
+            var main = (RectTransform)wheel.LED.parent;
+            wheel.Effects[0].transform.parent.gameObject.SetActive(false);
+            wheel.LED.gameObject.SetActive(false);
+            face = RelayWheelFace.Create(main, state);
+
+            var inventories = new[] { wheel.RewardInven_Normal, wheel.RewardInven_Uncommon, wheel.RewardInven_Rare,
+                wheel.RewardInven_Unique, wheel.RewardInven_Legendary };
+            int width = RelayRoulette.PrizeWidth(state);
+            float iconRadius = face.Radius * 0.64f;
+            for (int i = 0; i < inventories.Length; i++)
+            {
+                inventories[i].gameObject.SetActive(i < state.Prizes.Length);
+                if (i >= state.Prizes.Length) continue;
+                inventories[i].ItemView = true;
+                var group = inventories[i].gameObject.AddComponent<CanvasGroup>();
+                group.blocksRaycasts = false;
+                inventories[i].CreateInven(new List<ItemBase> { ItemBase.GetItem(state.Prizes[i]) });
+                inventories[i].transform.localPosition = RelayWheelFace.Direction((i + 0.5f) * width) * iconRadius;
+            }
+            int lossStart = state.Prizes.Length * width;
+            var missIcon = main.Find("Icon");
+            missIcon.gameObject.SetActive(lossStart < RelayRoulette.Circle);
+            missIcon.localPosition = RelayWheelFace.Direction((lossStart + RelayRoulette.Circle) * 0.5f) * iconRadius;
+            var marker = new GameObject("Relay pointer", typeof(RectTransform), typeof(RelayWheelPointer)).GetComponent<RelayWheelPointer>();
+            marker.raycastTarget = false;
+            pointer = marker.rectTransform;
+            pointer.SetParent(face.transform, false);
+            pointer.sizeDelta = face.rectTransform.sizeDelta;
+        }
+
+        private void StopWheel()
+        {
+            if (!spinner || !wheel.StopBtn.interactable || NetworkEventSession.Pending) return;
+            requestedTick = displayedTick;
+            NetworkEventSession.Submit("stop", key: displayedTick.ToString(), slot: round);
+        }
+
+        internal static bool TryGetTick(RelayRouletteState state, out int tick)
+        {
+            tick = -1;
+            if (current == null || current.tile != NetworkEventSession.Tile || current.round != state.Round ||
+                current.shownTime < RelayRoulette.AllowStop) return false;
+            tick = current.displayedTick;
+            return true;
+        }
+
+        private void LateUpdate()
+        {
+            var state = NetworkEventSession.State as RelayRouletteState;
+            if (NetworkEventSession.Tile != tile || state == null || !state.Spinning || state.Round != round)
+            {
+                Destroy(gameObject);
+                return;
+            }
+            Draw(state);
+            if (spinner && wheel.StopBtn.interactable && (shownTime >= RelayRoulette.AutoStop ||
+                (GamepadManager.IsPad && Input.GetKeyDown(GamepadManager.XBOX_A_KEY))))
+                StopWheel();
+        }
+
+        private void Draw(RelayRouletteState state)
+        {
+            bool landed = state.BrakeAt >= 0;
+            float elapsed = state.Playhead;
+            if (landed)
+            {
+                displayedTick = RelayRoulette.LandingTick(state);
+                float outro = elapsed - state.BrakeAt - RelayRoulette.CloseDelay;
+                if (outro >= 0 && !closing)
+                {
+                    wheel.MyAni.Play("Close", 0, 0f);
+                    closing = true;
+                }
+                if (closing && outro > closeTime)
+                {
+                    AdvanceAnimator(outro - closeTime, 1f);
+                    closeTime = outro;
+                }
+            }
+            else if (requestedTick < 0 || !NetworkEventSession.Pending)
+            {
+                requestedTick = -1;
+                float next = Mathf.Max(shownTime, elapsed);
+                if (shownTime < RelayRoulette.IntroDuration)
+                    AdvanceAnimator(Mathf.Min(next, RelayRoulette.IntroDuration) - shownTime, 1.5f);
+                if (next >= RelayRoulette.IntroDuration)
+                {
+                    if (!fastMotion)
+                    {
+                        wheel.MyAni.Play(state.AlternateMotion ? "On2" : "On");
+                        fastMotion = true;
+                    }
+                    AdvanceAnimator(next - Mathf.Max(shownTime, RelayRoulette.IntroDuration), 12f);
+                }
+                shownTime = next;
+                float angle = Mathf.Repeat(-wheel.Bar.localEulerAngles.z, 360f);
+                displayedTick = Mathf.Min(RelayRoulette.Circle - 1, (int)(angle * (RelayRoulette.Circle / 360f)));
+            }
+            pointer.localEulerAngles = Vector3.back * ((displayedTick + 0.5f) * (360f / RelayRoulette.Circle));
+            face.Highlight(RelayRoulette.PrizeAt(state, displayedTick));
+            wheel.StopBtn.interactable = spinner && shownTime >= RelayRoulette.AllowStop && !landed && !NetworkEventSession.Pending;
+            if (landed && resultLabel == null)
+                resultLabel = state.Result == null ? "未中奖" : "获得 " + ItemBase.GetItem(state.Result).GetName;
+            wheel.RewardText.text = landed ? (state.Result == null ? "×" : "!") : levelLabel;
+            if (title != null) title.text = landed ? resultLabel : heading;
+        }
+
+        private void AdvanceAnimator(float delta, float speed)
+        {
+            wheel.MyAni.speed = speed;
+            wheel.MyAni.Update(delta);
+            wheel.MyAni.speed = 0f;
+        }
+    }
+}

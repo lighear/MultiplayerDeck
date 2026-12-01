@@ -430,6 +430,9 @@
     <Compile Include="Event\NetworkEventMap.cs" />
     <Compile Include="Event\NetworkEventPanel.cs" />
     <Compile Include="Event\NetworkEventSession.cs" />
+    <Compile Include="Event\RelayRoulette.cs" />
+    <Compile Include="Event\RelayWheelView.cs" />
+    <Compile Include="Event\RelayWheelFace.cs" />
     <Compile Include="Event\SharedEventGrid.cs" />
     <Compile Include="Event\SharedVault.cs" />
     <Compile Include="Lobby\RoomDeparture.cs" />

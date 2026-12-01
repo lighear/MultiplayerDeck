@@ -12,12 +12,15 @@ namespace MultiplayerDeck
         private static NetworkEventPanel current;
         internal static bool Visible => current?.MyUI != null && !current.MyUI.Destoryed;
         protected abstract string Description { get; }
+        protected virtual int ItemSlots => 1;
         protected EventState State => NetworkEventSession.State;
         protected bool Pending => NetworkEventSession.Pending;
         protected ulong Self => NetworkEventSession.Self;
         protected abstract void Refresh();
         protected virtual void Choose(int button) { }
         public abstract bool Transact(EventState state, ulong player, EventRequest request, EventReceipt receipt);
+        public virtual bool Advance(EventState state) => false;
+        public virtual bool IsFinished(EventState state) => false;
         public virtual void Accepted(LocalEventState local, EventRequest request) { }
         public virtual bool SettleLocal(EventState state, LocalEventState local) => false;
 
@@ -40,7 +43,7 @@ namespace MultiplayerDeck
         public override void EventInit()
         {
             // GDE setters persist overrides. Only modify this window's copy.
-            AccessTools.Field(typeof(GDERandomEventData), "_UseItemSlot").SetValue(MainData, 1);
+            AccessTools.Field(typeof(GDERandomEventData), "_UseItemSlot").SetValue(MainData, ItemSlots);
             AccessTools.Field(typeof(GDERandomEventData), "_ItemSlotView").SetValue(MainData, false);
             MainData.UseButton = new List<string>();
             MainData.UseButtonTooltip = new List<string>();

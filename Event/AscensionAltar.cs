@@ -16,6 +16,7 @@ namespace MultiplayerDeck
         private SharedEventGrid grid;
         private ulong[] seats = new ulong[0];
         private int revision = -1;
+        public override bool IsFinished(EventState state) => ((AltarState)state).Rewards.Count > 0;
         protected override string Description => "所有玩家各放入一件装备，全员确认后重铸。若所有装备品质相同，则重铸为更高一阶品质的装备。";
 
         public override void EventOpen()
