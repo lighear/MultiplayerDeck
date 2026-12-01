@@ -13,7 +13,7 @@ using UnityEngine;
 namespace MultiplayerDeck
 {
     [Flags]
-    public enum BossEventKind { None = 0, Sword = 1, Inquisition = 2 }
+    public enum BossEventKind { None = 0, Sword = 1, Inquisition = 2, Popcorn = 4 }
 
     [Serializable]
     public sealed class BossEventProgress : CustomValue
@@ -44,15 +44,16 @@ namespace MultiplayerDeck
     {
         private static float nextSync, nextReward;
         internal static bool ChoosingBoss { get; private set; }
-        private const BossEventKind Both = BossEventKind.Sword | BossEventKind.Inquisition;
+        private const BossEventKind EquipmentEvents = BossEventKind.Sword | BossEventKind.Inquisition;
         private static string MapKey => StageSystem.instance?.Map?.StageData?.Key;
         private static BossEventKind Kind(RandomEventBaseScript script) => script is RE_SwordSanctuary ? BossEventKind.Sword :
-            script is RE_TheInquisition ? BossEventKind.Inquisition : BossEventKind.None;
+            script is RE_TheInquisition ? BossEventKind.Inquisition :
+            script is RE_PopcornGirl ? BossEventKind.Popcorn : BossEventKind.None;
 
-        private static BossEventProgress Current(bool create = false)
+        private static BossEventProgress Current(bool create = false, string map = null)
         {
             var save = PlayData.TSavedata;
-            string key = MapKey;
+            string key = map ?? MapKey;
             if (!MultiplayerDeck_Plugin.IsMultiplayer || save == null || string.IsNullOrEmpty(key)) return null;
             var entry = save.CustomValues.OfType<BossEventProgress>().FirstOrDefault(p => p.Stage == save.StageNum && p.Map == key);
             if (entry != null) return entry;
@@ -65,11 +66,32 @@ namespace MultiplayerDeck
         private static void Activate(BossEventProgress entry, BossEventKind added)
         {
             entry.Activated |= added;
+            if ((added & BossEventKind.Popcorn) != 0) SetPopcorn(entry.Map);
             if (!entry.BossStarted && !PlayData.TSavedata.BossClear)
             {
                 if ((added & BossEventKind.Sword) != 0) PlayData.TSavedata.SwordSanctuary = true;
                 if ((added & BossEventKind.Inquisition) != 0) PlayData.TSavedata.TheInquisition = true;
             }
+        }
+
+        internal static bool HasPopcorn => PlayData.TSavedata?.GetCustomValue<PlayDataCV_PopcornGirl>() is PlayDataCV_PopcornGirl marker &&
+            marker.MapKey == PlayData.TSavedata.NowStageMapKey;
+
+        internal static void PreparePopcorn()
+        {
+            string map = PlayData.TSavedata.NowStageMapKey;
+            var entry = Current(true, map);
+            if (entry == null) return;
+            entry.Activated |= BossEventKind.Popcorn;
+            SetPopcorn(map);
+        }
+
+        private static void SetPopcorn(string map)
+        {
+            var save = PlayData.TSavedata;
+            var marker = save.GetCustomValue<PlayDataCV_PopcornGirl>();
+            if (marker == null) save.AddCustomValue(new PlayDataCV_PopcornGirl { MapKey = map });
+            else marker.MapKey = map;
         }
 
         private static void Send(BossEventProgress entry)
@@ -84,7 +106,7 @@ namespace MultiplayerDeck
             if (!MultiplayerDeck_Plugin.IsMultiplayer || sender == null || !TogetherManager.players.Any(p => p.IsUser(sender.steamUser)) ||
                 string.IsNullOrEmpty(message.Map) || message.Map != MapKey || PlayData.TSavedata?.StageNum != message.Stage ||
                 message.Generation != StageMapTransfer.CurrentGeneration ||
-                message.Activated == 0 || (message.Activated & ~Both) != 0) return;
+                message.Activated == 0 || (message.Activated & ~(EquipmentEvents | BossEventKind.Popcorn)) != 0) return;
             var entry = Current(true);
             var added = message.Activated & ~entry.Activated;
             if (added == 0) return;
@@ -107,7 +129,7 @@ namespace MultiplayerDeck
             nextReward = Time.unscaledTime + 0.5f;
             foreach (var entry in PlayData.TSavedata.CustomValues.OfType<BossEventProgress>())
             {
-                var pending = entry.Activated & ~entry.Rewarded;
+                var pending = entry.Activated & EquipmentEvents & ~entry.Rewarded;
                 if (pending == 0) continue;
                 // A player can be settling another event when the room activates this one.
                 if (BattleSystem.instance != null || FieldSystem.instance == null || FieldBattleLaunch.ChoiceOpen()) return;
@@ -147,11 +169,12 @@ namespace MultiplayerDeck
             {
                 yield return AccessTools.Method(typeof(RE_SwordSanctuary), "UseButton1");
                 yield return AccessTools.Method(typeof(RE_TheInquisition), "UseButton1");
+                yield return AccessTools.Method(typeof(RE_PopcornGirl), "UseButton1");
             }
             private static bool Prefix(RandomEventBaseScript __instance)
             {
                 if (!MultiplayerDeck_Plugin.IsMultiplayer) return true;
-                if (PlayData.TSavedata.BossClear) { CloseClaimedChoice(__instance, true); return false; }
+                if (PlayData.TSavedata.BossClear && !(__instance is RE_PopcornGirl)) { CloseClaimedChoice(__instance, true); return false; }
                 var entry = Current(true);
                 if (entry == null) return true;
                 var kind = Kind(__instance);

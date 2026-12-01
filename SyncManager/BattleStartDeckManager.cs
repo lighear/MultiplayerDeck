@@ -15,6 +15,7 @@ namespace MultiplayerDeck
         internal bool Combined { get; private set; }
         internal bool Prepared { get; private set; }
         private BloodMistMessage openingMist;
+        private string popcornMap;
         private BattleSystem battle;
         private ILobby lobby;
         private string client, host;
@@ -40,6 +41,7 @@ namespace MultiplayerDeck
             Prepared = false;
             combined = null;
             openingMist = lobby.IsOwner() ? BloodMistMessage.Capture() : null;
+            popcornMap = null;
             deckReceived = false;
             nextPoll = 0;
             nextWaitLog = Time.unscaledTime + 8f;
@@ -73,6 +75,12 @@ namespace MultiplayerDeck
             }
             if (!Prepared)
             {
+                var map = PlayData.TSavedata.NowStageMapKey;
+                if (!string.IsNullOrEmpty(map) && (SharedBossEvents.HasPopcorn || peers.Any(p => contributions[p.steamUser.m_SteamID].PopcornMap == map)))
+                {
+                    popcornMap = map;
+                    SharedBossEvents.PreparePopcorn();
+                }
                 if (Combined)
                     combined = BattleTeam.Shuffle(PersonalDeck().Concat(peers.SelectMany(p => contributions[p.steamUser.m_SteamID].DeckDto)).ToList());
                 if (!Apply(combined)) return;
@@ -108,7 +116,8 @@ namespace MultiplayerDeck
         }
 
         private void Contribute() => MessageDispatcher.Send(new BattleStartDeckMessage {
-            Battle = host, Client = client, Phase = Prepared ? OpeningDeckPhase.Prepared : OpeningDeckPhase.Contribution, DeckDto = Combined ? PersonalDeck() : null
+            Battle = host, Client = client, Phase = Prepared ? OpeningDeckPhase.Prepared : OpeningDeckPhase.Contribution, DeckDto = Combined ? PersonalDeck() : null,
+            PopcornMap = SharedBossEvents.HasPopcorn ? PlayData.TSavedata.NowStageMapKey : null
         });
 
         internal void Receive(RemotePlayer sender, BattleStartDeckMessage message)
@@ -129,6 +138,8 @@ namespace MultiplayerDeck
                     if (!Prepared)
                     {
                         message.Mist.Apply(true);
+                        if (!string.IsNullOrEmpty(message.PopcornMap) && message.PopcornMap == PlayData.TSavedata.NowStageMapKey)
+                            SharedBossEvents.PreparePopcorn();
                         if (!Apply(message.DeckDto)) return;
                     }
                     Contribute();
@@ -147,7 +158,7 @@ namespace MultiplayerDeck
 
         private void Reply(string recipient) => MessageDispatcher.Send(new BattleStartDeckMessage {
             Battle = host, Client = recipient, Phase = deckReceived ? OpeningDeckPhase.Release : OpeningDeckPhase.Prepare,
-            DeckDto = combined, Mist = openingMist
+            DeckDto = combined, Mist = openingMist, PopcornMap = popcornMap
         });
 
         private void Release()

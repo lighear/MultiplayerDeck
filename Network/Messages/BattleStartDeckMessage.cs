@@ -11,6 +11,7 @@ namespace MultiplayerDeck.Network.Messages
         public OpeningDeckPhase Phase;
         public BloodMistMessage Mist;
         public List<SkillNetworkDTO> DeckDto;
+        internal string PopcornMap;
 
         public override void Serialize(BinaryWriter writer)
         {
@@ -23,6 +24,7 @@ namespace MultiplayerDeck.Network.Messages
                 SkillSerializer.SkillDTOListSerialize(writer, DeckDto);
                 if (DeckDto != null)
                     foreach (var card in DeckDto) writer.Write(card.InInitialDeck);
+                if (!string.IsNullOrEmpty(PopcornMap)) writer.Write(PopcornMap);
             }
         }
 
@@ -36,9 +38,10 @@ namespace MultiplayerDeck.Network.Messages
             {
                 DeckDto = SkillSerializer.SkillDTOListDeserialize(reader);
                 long remaining = reader.BaseStream.Length - reader.BaseStream.Position;
-                if (remaining != 0 && remaining != DeckDto.Count) throw new InvalidDataException("Invalid opening card origins");
+                if (remaining != 0 && remaining < DeckDto.Count) throw new InvalidDataException("Invalid opening card origins");
                 // Older peers only supplied the opening list. Treat those cards as ordinary deck cards.
                 foreach (var card in DeckDto) card.InInitialDeck = remaining == 0 || reader.ReadBoolean();
+                if (reader.BaseStream.Position < reader.BaseStream.Length) PopcornMap = reader.ReadString();
             }
         }
 

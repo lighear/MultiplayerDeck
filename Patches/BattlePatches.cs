@@ -80,6 +80,9 @@ namespace MultiplayerDeck
 
         private static bool HandLocked => IsMultiplayer && VoteManager.Instance.HasLocalPlayerVotedYes(VoteManager.VoteTheme.TurnEnd);
 
+        // Same decision as SkillButton's trash icon and its redraw branch.
+        private static bool DiscardOnly(Skill skill) => skill.IsWaste || skill.isExcept || skill.Master.GetStat.Stun;
+
         [HarmonyPatch]
         private static class VotedHandInput
         {
@@ -101,7 +104,7 @@ namespace MultiplayerDeck
             private static bool Prefix(Skill __instance, bool Useskill)
             {
                 var button = __instance.MyButton;
-                if (!IsMultiplayer || Useskill || button == null || !button.BClickWaste || button.IsNowCasting) return true;
+                if (!IsMultiplayer || Useskill || button == null || !button.BClickWaste || button.IsNowCasting || DiscardOnly(__instance)) return true;
                 ulong recipient = button == ChoosingFor ? Recipient : ExchangeRecipientPicker.OnlyTeammate();
                 if (recipient == 0 || !__instance.MyTeam.Skills.Remove(__instance)) return true;
 
@@ -119,6 +122,7 @@ namespace MultiplayerDeck
                     __instance.IsNowCasting || __instance.AlreadyWasted || __instance.Myskill == null ||
                     __instance.Myskill.MyTeam.DiscardCount <= 0) return true;
                 if (HandLocked) return false;
+                if (DiscardOnly(__instance.Myskill)) return true;
                 var others = ExchangeRecipientPicker.Teammates().ToList();
                 if (others.Count < 2) return true;
                 var lobby = TogetherManager.ActiveLobby;
