@@ -38,9 +38,13 @@ namespace MultiplayerDeck
                 cards.Add(card);
             }
 
-            var window = SelectSkillList.NewSelectSkillList(false, "选择交给的队友。", cards, null,
+            var window = SelectSkillList.NewSelectSkillList(true, "选择交给的队友。", cards, null,
                 ManaView: false, HideButtonView: false, ShowFace: false);
             active = window;
+            window.BackUI.onClick.AddListener(() =>
+            {
+                if (active == window) active = null;
+            });
             for (int i = 0; i < cards.Count; i++)
             {
                 var player = players[i];
