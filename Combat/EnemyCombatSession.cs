@@ -26,14 +26,15 @@ namespace MultiplayerDeck
         private readonly List<EnemyBuffEvent> buffEvents = new List<EnemyBuffEvent>();
         private readonly HashSet<Buff> resolvedMarks = new HashSet<Buff>();
         private readonly Dictionary<int,ulong> markClaims = new Dictionary<int,ulong>();
-        private readonly Dictionary<string,int> clientCursors = new Dictionary<string,int>();
+        private readonly Dictionary<string,(int Buffs, int Pain)> clientCursors = new Dictionary<string,(int, int)>();
+        private readonly List<EnemyPainNumber> painNumbers = new List<EnemyPainNumber>();
         private readonly Dictionary<string,int> lastKillingHit = new Dictionary<string,int>();
         private readonly Dictionary<int,(P_Hein Passive, SkillParticle Particle)> heinHits =
             new Dictionary<int,(P_Hein, SkillParticle)>();
 
         internal void TrackHeinHit(int sequence, P_Hein passive, SkillParticle particle) =>
             heinHits[sequence] = (passive, particle);
-        private int buffCursor;
+        private int buffCursor, painCursor;
         internal bool ApplyingBuff { get; private set; }
         private string authority = "";
         private int acknowledged, revision;
@@ -133,7 +134,7 @@ namespace MultiplayerDeck
             pollAt = Time.unscaledTime + 0.45f;
             bool send = pending.Count > 0 && authority.Length > 0;
             MessageDispatcher.Send(new EnemyCombatRequest {
-                Client = nonce, Battle = authority, Queue = battle.MainQueueData.Key, BuffCursor = buffCursor,
+                Client = nonce, Battle = authority, Queue = battle.MainQueueData.Key, BuffCursor = buffCursor, PainCursor = painCursor,
                 Sequence = acknowledged + 1, Change = send ? pending.Peek() : null
             });
         }
@@ -144,7 +145,7 @@ namespace MultiplayerDeck
             if (lastFinished != null && lastFinished != active && request.Battle == lastFinished.nonce && sender != null &&
                 lastFinished.accepted.ContainsKey((sender.steamUser.m_SteamID, request.Client)))
             {
-                lastFinished.SendSnapshot(request.Client, lastFinished.accepted[(sender.steamUser.m_SteamID, request.Client)], lastFinished.finalState, request.BuffCursor);
+                lastFinished.SendSnapshot(request.Client, lastFinished.accepted[(sender.steamUser.m_SteamID, request.Client)], lastFinished.finalState, (request.BuffCursor, request.PainCursor));
                 return;
             }
             active?.Answer(sender, request);
@@ -165,7 +166,8 @@ namespace MultiplayerDeck
             if (!lobby.IsOwner() || sender == null || !Guid.TryParseExact(request.Client, "N", out _) ||
                 request.Queue != battle.MainQueueData?.Key || !TogetherManager.players.Any(p => p.IsUser(sender.steamUser))) return;
             var client = (sender.steamUser.m_SteamID, request.Client);
-            clientCursors[request.Client] = request.Battle == nonce ? request.BuffCursor : 0;
+            var cursors = request.Battle == nonce ? (request.BuffCursor, request.PainCursor) : (0, 0);
+            clientCursors[request.Client] = cursors;
             accepted.TryGetValue(client, out int ack);
             accepted[client] = ack;
             if (request.Battle == nonce && request.Change != null && request.Sequence == ack + 1)
@@ -210,7 +212,7 @@ namespace MultiplayerDeck
                 }
                 accepted[client] = ++ack;
             }
-            SendSnapshot(request.Client, ack, Capture(), request.Battle == nonce ? request.BuffCursor : 0);
+            SendSnapshot(request.Client, ack, Capture(), cursors);
         }
 
         // True lets vanilla resolve a locally owned mark. Remote marks get a ticket
@@ -264,12 +266,35 @@ namespace MultiplayerDeck
             finally { ApplyingBuff = false; }
         }
 
-        private void SendSnapshot(string client, int ack, List<EnemyState> state, int cursor)
+        internal void RecordPainNumber(BattleChar target, int damage, bool critical)
+        {
+            if (roster.TryIdentify(target, out var id))
+                painNumbers.Add(new EnemyPainNumber { Number = painNumbers.Count + 1, Enemy = id, Damage = damage, Critical = critical });
+        }
+
+        private void ReceivePainNumbers(List<EnemyPainNumber> numbers)
+        {
+            foreach (var number in numbers)
+            {
+                if (number.Number <= painCursor) continue;
+                if (number.Number != painCursor + 1 || !roster.Actors.TryGetValue(number.Enemy, out var target)) break;
+                if (target != null && !target.IsDead)
+                {
+                    var view = Misc.UIInst(battle.EffectViewOb);
+                    view.transform.position = target.GetTopPos();
+                    view.GetComponent<EffectView>().InputDamage(number.Damage, number.Critical, false, true);
+                }
+                painCursor++;
+            }
+        }
+
+        private void SendSnapshot(string client, int ack, List<EnemyState> state, (int Buffs, int Pain) cursors)
         {
             lastKillingHit.TryGetValue(client, out int killingHit);
             MessageDispatcher.Send(new EnemyCombatSnapshot {
                 Client = client, Battle = nonce, Revision = ++revision, Accepted = ack, KillingHit = killingHit,
-                Events = buffEvents.Skip(Math.Max(0, cursor)).Take(16).ToList(), Enemies = state,
+                Events = buffEvents.Skip(Math.Max(0, cursors.Buffs)).Take(16).ToList(), Enemies = state,
+                PainNumbers = painNumbers.Skip(Math.Max(0, cursors.Pain)).ToList(),
                 HostCleared = SharedBattleEnding.ClearedLocally(battle), OpeningCurses = Spawns.OpeningCurses
             });
         }
@@ -295,6 +320,7 @@ namespace MultiplayerDeck
             try
             {
                 Spawns.Apply(snapshot.Enemies, acknowledged, hostCleared);
+                ReceivePainNumbers(snapshot.PainNumbers);
                 foreach (var item in snapshot.Events)
                 {
                     if (item.Number <= buffCursor) continue;

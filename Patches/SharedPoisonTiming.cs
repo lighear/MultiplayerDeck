@@ -11,6 +11,7 @@ namespace MultiplayerDeck
     internal static class SharedPoisonTiming
     {
         internal static bool SuppressSharedTicks { get; private set; }
+        private static BattleChar pendingPainTarget;
 
         internal static BattleChar.TickInfo PeriodicDamage(BattleChar target)
         {
@@ -20,10 +21,31 @@ namespace MultiplayerDeck
             finally { SuppressSharedTicks = previous; }
         }
 
+        private static void ApplyPeriodicDamage(BattleChar target, BattleChar.TickInfo tick)
+        {
+            var previous = pendingPainTarget;
+            try
+            {
+                pendingPainTarget = tick.TickDamage > 0 && target is BattleEnemy && EnemyCombatSession.Current?.IsHost == true &&
+                    target.Buffs.Any(buff => EnemyCombatPatches.SharesTick(buff) && buff.Tick() > 0) ? target : null;
+                target.TickUpdate(tick);
+            }
+            finally { pendingPainTarget = previous; }
+        }
+
+        // Damage callbacks may cause another hit, even on the same target. Only the outer call owns this tick.
+        internal static bool TakePainTarget(BattleChar target)
+        {
+            if (!ReferenceEquals(target, pendingPainTarget)) return false;
+            pendingPainTarget = null;
+            return true;
+        }
+
         // Skills and tooltips also query Buff.Tick. Only the automatic enemy turn is host-only.
         private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
         {
             var calculate = AccessTools.Method(typeof(BattleChar), nameof(BattleChar.TickDamageReturn));
+            var apply = AccessTools.Method(typeof(BattleChar), nameof(BattleChar.TickUpdate));
             foreach (var instruction in instructions)
             {
                 if (instruction.Calls(calculate))
@@ -31,8 +53,45 @@ namespace MultiplayerDeck
                     instruction.opcode = OpCodes.Call;
                     instruction.operand = AccessTools.Method(typeof(SharedPoisonTiming), nameof(PeriodicDamage));
                 }
+                else if (instruction.Calls(apply))
+                {
+                    instruction.opcode = OpCodes.Call;
+                    instruction.operand = AccessTools.Method(typeof(SharedPoisonTiming), nameof(ApplyPeriodicDamage));
+                }
                 yield return instruction;
             }
+        }
+    }
+
+    [HarmonyPatch(typeof(BattleChar), nameof(BattleChar.Damage))]
+    internal static class SharedPainNumber
+    {
+        // The native pain branch has its final display amount and crit flag immediately before setting HP.
+        // Record them here so even the snapshot sent inside Dead() carries the killing tick.
+        private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions, ILGenerator generator)
+        {
+            var show = generator.DeclareLocal(typeof(bool));
+            yield return new CodeInstruction(OpCodes.Ldarg_0);
+            yield return CodeInstruction.Call(typeof(SharedPoisonTiming), nameof(SharedPoisonTiming.TakePainTarget));
+            yield return new CodeInstruction(OpCodes.Stloc, show);
+            var setHp = AccessTools.PropertySetter(typeof(BattleChar), nameof(BattleChar.HP));
+            foreach (var instruction in instructions)
+            {
+                if (instruction.Calls(setHp))
+                {
+                    yield return new CodeInstruction(OpCodes.Ldarg_2).MoveLabelsFrom(instruction);
+                    yield return new CodeInstruction(OpCodes.Ldarg_3);
+                    yield return new CodeInstruction(OpCodes.Ldloc, show);
+                    yield return CodeInstruction.Call(typeof(SharedPainNumber), nameof(ApplyHealth));
+                }
+                else yield return instruction;
+            }
+        }
+
+        private static void ApplyHealth(BattleChar target, int hp, int damage, bool critical, bool show)
+        {
+            if (show && damage > 0) EnemyCombatSession.Current?.RecordPainNumber(target, damage, critical);
+            target.HP = hp;
         }
     }
 

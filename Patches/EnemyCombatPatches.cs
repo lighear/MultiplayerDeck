@@ -13,6 +13,9 @@ namespace MultiplayerDeck
         private static bool Shared(Buff buff) => buff?.BChar is BattleEnemy && buff.BuffData != null &&
             EnemyBuffReplica.Supports(buff.BuffData.Key) && EnemyCombatSession.Current != null;
 
+        internal static bool SharesTick(Buff buff) => Shared(buff) &&
+            (buff.Usestate_F?.Info.Ally == true || VanillaEnemyBuffs.EnemyCasts.Contains(buff.BuffData.Key));
+
         [HarmonyPatch(typeof(BattleChar), "BuffAdd", new Type[] { typeof(string), typeof(BattleChar), typeof(bool), typeof(int), typeof(bool), typeof(int), typeof(bool) })]
         private static class Added
         {
@@ -193,8 +196,7 @@ namespace MultiplayerDeck
         {
             private static bool Prefix(Buff __instance, ref int __result)
             {
-                if (!Shared(__instance) || (__instance.Usestate_F?.Info.Ally != true && !VanillaEnemyBuffs.EnemyCasts.Contains(__instance.BuffData.Key))) return true;
-                if (SharedPoisonTiming.SuppressSharedTicks) { __result = 0; return false; }
+                if (SharedPoisonTiming.SuppressSharedTicks && SharesTick(__instance)) { __result = 0; return false; }
                 return true;
             }
         }
