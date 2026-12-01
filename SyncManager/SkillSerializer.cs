@@ -161,7 +161,9 @@ namespace MultiplayerDeck
         };
 
         // 从 DTO 重建（需要在游戏上下文环境中）
-        public static Skill CreateSkillFromDTO(SkillNetworkDTO dto)
+        public static Skill CreateSkillFromDTO(SkillNetworkDTO dto) => CreateSkillFromDTO(dto, reuseLocalCard: true);
+
+        internal static Skill CreateSkillFromDTO(SkillNetworkDTO dto, bool reuseLocalCard)
         {
             if (BattleSystem.instance == null || BattleSystem.instance.AllyTeam == null || dto == null)
             {
@@ -175,7 +177,7 @@ namespace MultiplayerDeck
                 return null;
             }
 
-            Skill skill = CreateFromLocalInitializedSkill(dto);
+            Skill skill = reuseLocalCard ? CreateFromLocalInitializedSkill(dto) : null;
             if (skill == null)
             {
                 if (string.IsNullOrEmpty(dto.SkillKey))

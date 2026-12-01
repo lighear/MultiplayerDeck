@@ -17,7 +17,11 @@ namespace MultiplayerDeck.Network.Messages
         public override void Deserialize(BinaryReader br)
         {
             TargetAccountId = br.ReadUInt64();
-            Skill = SkillSerializer.SkillDeserialize(br);
+            var card = SkillSerializer.ReadDTO(br);
+            // A matching local pile card can carry its own temporary Phantom Sword mark.
+            Skill = TogetherManager.currentUser != null && TargetAccountId == TogetherManager.currentUser.steamUser.m_SteamID
+                ? SkillSerializer.CreateSkillFromDTO(card, reuseLocalCard: false)
+                : null;
         }
 
         public override void Handle(RemotePlayer sender)
