@@ -1,8 +1,10 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using MultiplayerDeck.Network;
+using GameDataEditor;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -25,61 +27,94 @@ namespace MultiplayerDeck
         internal static void Open(List<RemotePlayer> players, Action<RemotePlayer> select)
         {
             if (active != null) return;
-            var window = SelectSkillList.NewSelectSkillList(true, "将交换的技能交给哪位队友？",
-                new List<Skill>(), null, ManaView: false, HideButtonView: false, ShowFace: false);
-            active = window;
-            var grid = window.Align.GetComponent<GridLayoutGroup>();
-            grid.cellSize = new Vector2(174, 172);
-            window.SkillLayout.TargetType = typeof(Button);
-            window.SkillLayout.Size = grid.cellSize + grid.spacing;
+            var team = BattleSystem.instance.AllyTeam;
+            var cards = new List<Skill>();
             foreach (var player in players)
             {
-                var tile = new GameObject("ExchangeRecipient", typeof(RectTransform), typeof(Image), typeof(Button));
-                tile.transform.SetParent(window.Align.transform, false);
-                var button = tile.GetComponent<Button>();
-                button.targetGraphic = tile.GetComponent<Image>();
-                button.targetGraphic.color = new Color(.21f, .28f, .35f, .96f);
-                string name = string.IsNullOrEmpty(player.userName) ? "未命名玩家" : player.userName;
-                if (player.pixmap != null)
-                {
-                    var avatar = new GameObject("Avatar", typeof(RectTransform), typeof(RawImage)).GetComponent<RawImage>();
-                    Place(avatar.rectTransform, tile.transform, new Vector2(102, 102), 18);
-                    avatar.texture = player.pixmap;
-                    avatar.raycastTarget = false;
-                }
-                else Label(window, tile.transform, StringInfo.GetNextTextElement(name), 48, 18, 82);
-                Label(window, tile.transform, name, 22, -56, 40);
-                button.onClick.AddListener(() =>
-                {
-                    if (active != window || !window.GetThisActive) return;
-                    active = null;
-                    window.DeleteDel(null);
-                    select(player);
-                });
-                window.SkillLayout.Targets.Add((RectTransform)tile.transform);
-                window.PSV.MainList.Add(tile);
+                var card = Skill.TempSkill(GDEItemKeys.Skill_S_Lucy_0, team.LucyChar, team);
+                card.MySkill.Name = string.IsNullOrEmpty(player.userName) ? "未命名玩家" : player.userName;
+                card.MySkill.Description = "";
+                card.AllExtendeds.Clear();
+                cards.Add(card);
             }
-            Canvas.ForceUpdateCanvases();
+
+            var window = SelectSkillList.NewSelectSkillList(false, "选择交给的队友。", cards, null,
+                ManaView: false, HideButtonView: false, ShowFace: false);
+            active = window;
+            for (int i = 0; i < cards.Count; i++)
+            {
+                var player = players[i];
+                var button = cards[i].MyButton;
+                button.Name.richText = false;
+                button.Name.text = cards[i].MySkill.Name;
+                button.SkillTypeImage.gameObject.SetActive(false);
+                button.TargetText.gameObject.SetActive(false);
+                button.TargetImage.gameObject.SetActive(false);
+                SetPortrait(button, player);
+                // The ordinary picker also unlocks clicked skills in the collection.
+                // These previews represent room members and only deliver the exchanged card.
+                button.ClickDelegate = clicked =>
+                {
+                    if (active == null || active != window || !window.GetThisActive) return;
+                    active = null;
+                    window.DeleteDel(clicked);
+                    select(player);
+                };
+            }
+            window.StartCoroutine(WatchRoster(window, players, select));
         }
 
-        private static void Label(SelectSkillList window, Transform parent, string value, float size, float y, float height)
+        private static IEnumerator WatchRoster(SelectSkillList window, List<RemotePlayer> players, Action<RemotePlayer> select)
         {
-            var label = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI)).GetComponent<TextMeshProUGUI>();
-            Place(label.rectTransform, parent, new Vector2(164, height), y);
-            label.font = window.Text.font;
-            label.fontSize = size;
-            label.richText = false;
-            label.alignment = TextAlignmentOptions.Center;
-            label.overflowMode = TextOverflowModes.Ellipsis;
-            label.raycastTarget = false;
-            label.text = value;
+            var lobby = TogetherManager.ActiveLobby;
+            while (active == window)
+            {
+                yield return new WaitForSecondsRealtime(.2f);
+                if (active != window) yield break;
+                var others = Teammates().ToList();
+                if (TogetherManager.ActiveLobby == lobby && others.Count == players.Count &&
+                    players.All(p => others.Any(peer => peer.steamUser == p.steamUser))) continue;
+                active = null;
+                window.ForceDelete();
+                if (TogetherManager.ActiveLobby != lobby) yield break;
+                if (others.Count == 1) select(others[0]);
+                else if (others.Count > 1) Open(others, select);
+                yield break;
+            }
         }
 
-        private static void Place(RectTransform rect, Transform parent, Vector2 size, float y)
+        private static void SetPortrait(SkillButton button, RemotePlayer player)
         {
-            rect.SetParent(parent, false);
-            rect.sizeDelta = size;
-            rect.anchoredPosition = new Vector2(0, y);
+            var art = button.SkillImage;
+            art.enabled = false;
+            var backdrop = new GameObject("CardBackground", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+            backdrop.rectTransform.SetParent(art.transform, false);
+            backdrop.rectTransform.anchorMin = Vector2.zero;
+            backdrop.rectTransform.anchorMax = Vector2.one;
+            backdrop.rectTransform.sizeDelta = Vector2.zero;
+            backdrop.color = new Color(.14f, .17f, .20f);
+            backdrop.raycastTarget = false;
+            var portrait = new GameObject("RecipientPortrait", typeof(RectTransform), typeof(AspectRatioFitter));
+            portrait.transform.SetParent(art.transform, false);
+            var fitter = portrait.GetComponent<AspectRatioFitter>();
+            fitter.aspectRatio = 1f;
+            fitter.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+            if (player.pixmap != null)
+            {
+                var image = portrait.AddComponent<RawImage>();
+                image.texture = player.pixmap;
+                image.raycastTarget = false;
+            }
+            else
+            {
+                var label = portrait.AddComponent<TextMeshProUGUI>();
+                label.font = button.Name.font;
+                label.fontSize = 44;
+                label.richText = false;
+                label.alignment = TextAlignmentOptions.Center;
+                label.raycastTarget = false;
+                label.text = StringInfo.GetNextTextElement(button.Myskill.MySkill.Name);
+            }
         }
     }
 }
