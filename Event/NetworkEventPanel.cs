@@ -92,6 +92,10 @@ namespace MultiplayerDeck
         internal virtual bool Put(int slot, DragData drag) => false;
         internal virtual string DragKey(int slot) => null;
         internal virtual void Take(int slot, string key, int destination) { }
+        internal virtual void DropOnSlot(int slot, string key, ItemSlot target)
+        {
+            if (target.MyManager == PartyInventory.InvenM) Take(slot, key, target.Number);
+        }
         internal virtual void QuickMove(ItemBase item) { }
 
         [HarmonyPatch(typeof(RandomEventUI), nameof(RandomEventUI.MoveItem))]

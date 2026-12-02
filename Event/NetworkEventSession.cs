@@ -15,6 +15,7 @@ namespace MultiplayerDeck
         public string Action, Key;
         public EventItem Item;
         public int Slot = -1, Destination = -1;
+        public string EquipCharacter;
     }
 
     public sealed class EventReceipt
@@ -126,11 +127,12 @@ namespace MultiplayerDeck
         }
 
         internal static bool Submit(string action, string key = null, ItemBase deposit = null, int slot = -1,
-            int destination = -1, InventoryManager inventory = null, bool single = false, DragData cursor = null)
+            int destination = -1, InventoryManager inventory = null, bool single = false, DragData cursor = null,
+            string equipCharacter = null)
         {
             if (Tile == null || Pending) return false;
             var request = new EventRequest { Number = local.Number + 1, Action = action, Key = key,
-                Slot = slot, Destination = destination };
+                Slot = slot, Destination = destination, EquipCharacter = equipCharacter };
             if (deposit != null)
             {
                 if (inventory == null) inventory = PartyInventory.InvenM;
@@ -225,7 +227,8 @@ namespace MultiplayerDeck
             {
                 EventItem delivery = receipt.Accepted ? receipt.Grant : request.Item;
                 if (receipt.Accepted) entry?.Rules?.Accepted(local, request);
-                if (delivery != null) Deliver(delivery.Restore(), receipt.Accepted && receipt.RewardWindow, request.Destination);
+                if (delivery != null) Deliver(delivery.Restore(), receipt.Accepted && receipt.RewardWindow, request.Destination,
+                    receipt.Accepted ? request.EquipCharacter : null);
                 local.Number = request.Number;
                 local.Pending = null;
                 Notice = receipt.Accepted ? "" : "交易未完成，请查看最新库存和余额。";
@@ -234,11 +237,29 @@ namespace MultiplayerDeck
             if (entry?.Rules != null && entry.Rules.SettleLocal(State, local)) SaveLocal();
         }
 
-        internal static void Deliver(ItemBase item, bool rewardWindow, int destination = -1)
+        internal static bool CanEquip(CharEquipInven gear, int slot, ItemBase item)
+        {
+            return gear != null && !gear.ItemView && item is Item_Equip && gear.Info != null &&
+                PlayData.TSavedata.Party.Contains(gear.Info) && gear.InventoryItems == gear.Info.Equip &&
+                slot >= 0 && slot < gear.InventoryItems.Count && gear.InventoryItems[slot] == null && !gear.OnDropSlot(item);
+        }
+
+        internal static void Deliver(ItemBase item, bool rewardWindow, int destination = -1, string equipCharacter = null)
         {
             var bag = PartyInventory.InvenM;
             if (!rewardWindow)
             {
+                if (equipCharacter != null)
+                {
+                    var gear = FieldSystem.instance?.PartyWindow?.FirstOrDefault(w => w != null && w.Info?.KeyData == equipCharacter)?.MyInven;
+                    if (CanEquip(gear, destination, item) && gear.AddNewItem(destination, item))
+                    {
+                        if (UIManager.inst.CharstatUI.activeInHierarchy) UIManager.inst.CharstatUI.GetComponent<CharStatV4>().UpdateCharEquip();
+                        return;
+                    }
+                    // The slot may have changed while the host processed the withdrawal.
+                    destination = -1;
+                }
                 if (destination >= 0 && destination < bag.InventoryItems.Count && bag.InventoryItems[destination] == null &&
                     !item.OutInventory && bag.AddNewItem(destination, item)) return;
                 if (bag.AddNewItem(item)) return;

@@ -150,8 +150,8 @@ namespace MultiplayerDeck
             var target = e.pointerCurrentRaycast.gameObject?.GetComponentInParent<ItemSlot>();
             string token = key;
             Clear();
-            if (target != null && target.MyManager == PartyInventory.InvenM && !NetworkEventSession.Pending)
-                Panel.Take(Index, token, target.Number);
+            if (target != null && !NetworkEventSession.Pending)
+                Panel.DropOnSlot(Index, token, target);
         }
 
         private void OnDisable() => Clear();

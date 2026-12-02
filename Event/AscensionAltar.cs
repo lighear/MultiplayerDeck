@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using DarkTonic.MasterAudio;
 
 namespace MultiplayerDeck
 {
@@ -36,6 +37,9 @@ namespace MultiplayerDeck
                     ? gear.Restore() : null).ToList();
                 var labels = members.Select(p => p.userName + (state.Offers.ContainsKey(p.steamUser.m_SteamID) ? " ✓" : "")).ToArray();
                 grid.Show(items, Math.Max(1, Math.Min(6, seats.Length)), labels);
+                for (int i = 0; i < seats.Length; i++)
+                    if (items[i] != null && state.Offers.ContainsKey(seats[i]))
+                        AltarGlassSeal.Attach(MyInven.Align.transform.GetChild(i));
                 revision = state.Revision;
             }
             bool confirmed = state.Offers.ContainsKey(Self);
@@ -58,6 +62,17 @@ namespace MultiplayerDeck
         internal override void Take(int slot, string key, int destination)
         {
             if (key == "own" && DragKey(slot) != null) Submit("remove", destination: destination);
+        }
+
+        internal override void DropOnSlot(int slot, string key, ItemSlot target)
+        {
+            if (!(target.MyManager is CharEquipInven gear))
+            {
+                base.DropOnSlot(slot, key, target);
+                return;
+            }
+            if (key == "own" && DragKey(slot) == key && NetworkEventSession.CanEquip(gear, target.Number, MyInven.InventoryItems[slot]))
+                NetworkEventSession.Submit("remove", destination: target.Number, equipCharacter: gear.Info.KeyData);
         }
 
         internal override void QuickMove(ItemBase item)
@@ -106,6 +121,7 @@ namespace MultiplayerDeck
         {
             if (request.Action == "place") local.ReservedItem = request.Item;
             if (request.Action == "remove") local.ReservedItem = null;
+            if (request.Action == "confirm") MasterAudio.PlaySound("Anvil");
         }
 
         public override bool SettleLocal(EventState shared, LocalEventState local)

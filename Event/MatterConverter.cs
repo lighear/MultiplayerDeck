@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using GameDataEditor;
+using DarkTonic.MasterAudio;
 
 namespace MultiplayerDeck
 {
@@ -88,6 +89,12 @@ namespace MultiplayerDeck
                 case 3: Submit("buy", key: category.ToString(), slot: tier); break;
             }
             Refresh();
+        }
+
+        public override void Accepted(LocalEventState local, EventRequest request)
+        {
+            if (request.Action == "sell") MasterAudio.PlaySound("Midas");
+            if (request.Action == "buy") MasterAudio.PlaySound("VendingMachineHandle");
         }
 
         public override bool Transact(EventState shared, ulong player, EventRequest request, EventReceipt receipt)
