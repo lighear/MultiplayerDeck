@@ -19,6 +19,7 @@ namespace MultiplayerDeck
         private static readonly Color MissColor = new Color32(73, 69, 81, 255);
         private static Color32 Rgb(int rgb) => new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
         private RelayRouletteState layout;
+        private RelayWheelHighlight prizeLight, missLight;
         private int active = -2;
         internal float Radius => rectTransform.rect.width * 0.5f;
 
@@ -31,6 +32,14 @@ namespace MultiplayerDeck
             face.transform.SetSiblingIndex(main.Find("CenterCircle").GetSiblingIndex());
             face.raycastTarget = false;
             face.layout = state;
+            int width = RelayRoulette.PrizeWidth(state);
+            face.prizeLight = RelayWheelHighlight.Create(face.rectTransform, width);
+            int prizeArea = width * state.Prizes.Length;
+            if (prizeArea < RelayRoulette.Circle)
+            {
+                face.missLight = RelayWheelHighlight.Create(face.rectTransform, RelayRoulette.Circle - prizeArea);
+                face.missLight.rectTransform.localRotation = Quaternion.Euler(0, 0, -360f * prizeArea / RelayRoulette.Circle);
+            }
             return face;
         }
 
@@ -44,7 +53,10 @@ namespace MultiplayerDeck
         {
             if (prize == active) return;
             active = prize;
-            SetVerticesDirty();
+            prizeLight.canvasRenderer.SetAlpha(prize >= 0 ? 1f : 0f);
+            if (missLight != null) missLight.canvasRenderer.SetAlpha(prize < 0 ? 1f : 0f);
+            if (prize >= 0)
+                prizeLight.rectTransform.localRotation = Quaternion.Euler(0, 0, -360f * prize * RelayRoulette.PrizeWidth(layout) / RelayRoulette.Circle);
         }
 
         protected override void OnPopulateMesh(VertexHelper mesh)
@@ -56,16 +68,16 @@ namespace MultiplayerDeck
             var palette = PrizeColors[tier];
             int start = 0;
             for (int i = 0; i < layout.Prizes.Length; i++, start += width)
-                DrawSector(mesh, start, start + width, Rgb(palette[i]), Rgb(TrimColors[tier]), active == i);
+                DrawSector(mesh, start, start + width, Rgb(palette[i]), Rgb(TrimColors[tier]));
             if (start < RelayRoulette.Circle)
-                DrawSector(mesh, start, RelayRoulette.Circle, MissColor, MissColor, active == -1);
+                DrawSector(mesh, start, RelayRoulette.Circle, MissColor, MissColor);
         }
 
-        private void DrawSector(VertexHelper mesh, int start, int end, Color color, Color trim, bool lit)
+        private void DrawSector(VertexHelper mesh, int start, int end, Color color, Color trim)
         {
             float radius = Radius;
             Color edge = Color.Lerp(color, Color.black, 0.55f);
-            Color outer = Color.Lerp(color, lit ? Color.white : Color.black, lit ? 0.22f : 0.12f);
+            Color outer = Color.Lerp(color, Color.black, 0.12f);
             int steps = Mathf.CeilToInt((end - start) * 180f / RelayRoulette.Circle);
             for (int i = 0; i <= steps; i++)
             {
@@ -93,6 +105,39 @@ namespace MultiplayerDeck
             mesh.AddVert(endPoint - offset, edge, Vector2.zero);
             mesh.AddVert(endPoint + offset, edge, Vector2.zero);
             mesh.AddTriangle(line, line + 1, line + 2);
+        }
+    }
+
+    // All prizes have the same width. Rotate a single prebuilt ring segment over the static face.
+    internal sealed class RelayWheelHighlight : MaskableGraphic
+    {
+        private int width;
+
+        internal static RelayWheelHighlight Create(RectTransform parent, int width)
+        {
+            var light = new GameObject("Sector highlight", typeof(RectTransform), typeof(RelayWheelHighlight)).GetComponent<RelayWheelHighlight>();
+            light.rectTransform.SetParent(parent, false);
+            light.rectTransform.sizeDelta = parent.sizeDelta;
+            light.raycastTarget = false;
+            light.width = width;
+            return light;
+        }
+
+        protected override void OnPopulateMesh(VertexHelper mesh)
+        {
+            mesh.Clear();
+            int steps = Mathf.Max(1, Mathf.CeilToInt(width * 180f / RelayRoulette.Circle));
+            var tint = new Color32(255, 255, 255, 60);
+            for (int i = 0; i <= steps; i++)
+            {
+                var radial = RelayWheelFace.Direction(width * (float)i / steps) * (rectTransform.rect.width * 0.5f);
+                mesh.AddVert(radial * 0.72f, tint, Vector2.zero);
+                mesh.AddVert(radial * 0.94f, tint, Vector2.zero);
+                if (i == 0) continue;
+                int v = i * 2 - 2;
+                mesh.AddTriangle(v, v + 1, v + 3);
+                mesh.AddTriangle(v, v + 3, v + 2);
+            }
         }
     }
 

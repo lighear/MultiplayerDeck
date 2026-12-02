@@ -16,7 +16,7 @@ namespace MultiplayerDeck
         private int round;
         private RelayWheelFace face;
         private RectTransform pointer;
-        private float shownTime, closeTime;
+        private float localSpinStart, shownTime, closeTime, pressedAt;
         private int displayedTick, requestedTick = -1;
         private bool spinner, fastMotion, closing;
         private TextMeshProUGUI title;
@@ -38,6 +38,7 @@ namespace MultiplayerDeck
             tile = NetworkEventSession.Tile;
             round = state.Round;
             spinner = NetworkEventSession.Self == state.Spinner;
+            localSpinStart = Time.time - state.Playhead;
             heading = RelayRoulette.PlayerName(state.Spinner);
             levelLabel = RelayRoulette.Level(round) + "级";
             wheel = GetComponent<UI_MiniGame_Roulette>();
@@ -100,6 +101,7 @@ namespace MultiplayerDeck
         {
             if (!spinner || !wheel.StopBtn.interactable || NetworkEventSession.Pending) return;
             requestedTick = displayedTick;
+            pressedAt = Time.time;
             NetworkEventSession.Submit("stop", key: displayedTick.ToString(), slot: round);
         }
 
@@ -120,10 +122,10 @@ namespace MultiplayerDeck
                 Destroy(gameObject);
                 return;
             }
-            Draw(state);
-            if (spinner && wheel.StopBtn.interactable && (shownTime >= RelayRoulette.AutoStop ||
-                (GamepadManager.IsPad && Input.GetKeyDown(GamepadManager.XBOX_A_KEY))))
+            // Sample the last displayed frame for gamepad input, just as the UI click does.
+            if (spinner && wheel.StopBtn.interactable && GamepadManager.IsPad && Input.GetKeyDown(GamepadManager.XBOX_A_KEY))
                 StopWheel();
+            Draw(state);
         }
 
         private void Draw(RelayRouletteState state)
@@ -133,7 +135,8 @@ namespace MultiplayerDeck
             if (landed)
             {
                 displayedTick = RelayRoulette.LandingTick(state);
-                float outro = elapsed - state.BrakeAt - RelayRoulette.CloseDelay;
+                float sinceStop = spinner && requestedTick == displayedTick ? Time.time - pressedAt : elapsed - state.BrakeAt;
+                float outro = sinceStop - RelayRoulette.CloseDelay;
                 if (outro >= 0 && !closing)
                 {
                     wheel.MyAni.Play("Close", 0, 0f);
@@ -148,7 +151,9 @@ namespace MultiplayerDeck
             else if (requestedTick < 0 || !NetworkEventSession.Pending)
             {
                 requestedTick = -1;
-                float next = Mathf.Max(shownTime, elapsed);
+                // Host snapshots can arrive unevenly. Once started, the spinner follows the
+                // native animation on its own clock and sends the tick actually on screen.
+                float next = Mathf.Max(shownTime, spinner ? Time.time - localSpinStart : elapsed);
                 if (shownTime < RelayRoulette.IntroDuration)
                     AdvanceAnimator(Mathf.Min(next, RelayRoulette.IntroDuration) - shownTime, 1.5f);
                 if (next >= RelayRoulette.IntroDuration)
@@ -158,13 +163,16 @@ namespace MultiplayerDeck
                         wheel.MyAni.Play(state.AlternateMotion ? "On2" : "On");
                         fastMotion = true;
                     }
-                    AdvanceAnimator(next - Mathf.Max(shownTime, RelayRoulette.IntroDuration), 12f);
+                    // Match the native casino's Difficulty == 2 animation speed at every relay tier.
+                    AdvanceAnimator(next - Mathf.Max(shownTime, RelayRoulette.IntroDuration), 16.5f);
                 }
                 shownTime = next;
                 float angle = Mathf.Repeat(-wheel.Bar.localEulerAngles.z, 360f);
                 displayedTick = Mathf.Min(RelayRoulette.Circle - 1, (int)(angle * (RelayRoulette.Circle / 360f)));
             }
-            pointer.localEulerAngles = Vector3.back * ((displayedTick + 0.5f) * (360f / RelayRoulette.Circle));
+            // Close animates the native bar back to rest, while the winning sector stays lit.
+            pointer.localRotation = closing ? wheel.Bar.localRotation :
+                Quaternion.Euler(0f, 0f, -(displayedTick + 0.5f) * (360f / RelayRoulette.Circle));
             face.Highlight(RelayRoulette.PrizeAt(state, displayedTick));
             wheel.StopBtn.interactable = spinner && shownTime >= RelayRoulette.AllowStop && !landed && !NetworkEventSession.Pending;
             if (landed && resultLabel == null)

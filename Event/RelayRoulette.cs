@@ -17,6 +17,7 @@ namespace MultiplayerDeck
         public bool AlternateMotion;
         public string[] Prizes;
         public string Result;
+        public bool RewardInStopReceipt;
         public int StopTick = -1;
         public float Elapsed, BrakeAt = -1f;
         public Dictionary<ulong, List<string>> Unclaimed = new Dictionary<ulong, List<string>>();
@@ -38,7 +39,6 @@ namespace MultiplayerDeck
         internal const int Circle = 100 * 60;
         internal const float IntroDuration = 5f;
         internal const float AllowStop = IntroDuration + 2.5f;
-        internal const float AutoStop = AllowStop + 5f;
         internal const float CloseDelay = 0.5f;
 
         protected override int ItemSlots => 0;
@@ -128,6 +128,12 @@ namespace MultiplayerDeck
                 state.Playhead >= AllowStop && int.TryParse(request.Key, out int tick) && tick >= 0 && tick < Circle)
             {
                 StopAt(state, tick, state.Playhead);
+                if (state.Result != null)
+                {
+                    receipt.Grant = EventItem.Pack(ItemBase.GetItem(state.Result));
+                    receipt.RewardWindow = true;
+                    state.RewardInStopReceipt = true;
+                }
                 return true;
             }
             if (request.Action != "spin" || state.Failed || state.Spinning || state.Round >= Chances.Length ||
@@ -137,6 +143,7 @@ namespace MultiplayerDeck
             state.Spinner = player;
             state.AlternateMotion = Random.Range(0, 2) == 1;
             state.Result = null;
+            state.RewardInStopReceipt = false;
             state.StopTick = -1;
             state.BrakeAt = -1;
             state.MarkTime(0);
@@ -158,21 +165,26 @@ namespace MultiplayerDeck
             var state = (RelayRouletteState)shared;
             if (!state.Spinning) return false;
             float elapsed = state.Playhead;
-            // Allow an in-flight stop from the spinner to arrive before using the host's displayed position.
-            if (state.BrakeAt < 0 && elapsed >= AutoStop + 1f && RelayWheelView.TryGetTick(state, out int tick))
+            bool finished = state.BrakeAt >= 0 && elapsed >= state.BrakeAt + CloseDelay + 2f;
+            if (!finished && elapsed - state.Elapsed < 0.5f)
+                return false;
+            // A connected player can aim indefinitely, just like at the casino.
+            if (state.BrakeAt < 0 && elapsed >= AllowStop &&
+                !TogetherManager.players.Any(p => p.steamUser.m_SteamID == state.Spinner) &&
+                RelayWheelView.TryGetTick(state, out int tick))
                 StopAt(state, tick, elapsed);
-            else if (state.BrakeAt >= 0 && elapsed >= state.BrakeAt + CloseDelay + 2f)
+            else if (finished)
             {
                 state.Spinning = false;
                 state.Failed = state.Result == null;
-                if (!state.Failed)
+                // Disconnected spinners and older mid-spin saves still collect via claim.
+                if (!state.Failed && !state.RewardInStopReceipt)
                 {
                     if (!state.Unclaimed.TryGetValue(state.Spinner, out var prizes))
                         state.Unclaimed[state.Spinner] = prizes = new List<string>();
                     prizes.Add(state.Result);
                 }
             }
-            else if (elapsed - state.Elapsed < 0.5f) return false;
             state.MarkTime(elapsed);
             return true;
         }

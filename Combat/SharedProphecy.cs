@@ -25,6 +25,9 @@ namespace MultiplayerDeck
         private sealed class Choice
         {
             internal List<Skill> Offers;
+            internal List<Skill> Previews;
+            internal List<Skill> NativeButtons;
+            internal bool FromTeammate;
             internal bool Busy, Retry;
         }
 
@@ -63,10 +66,11 @@ namespace MultiplayerDeck
                     result.Add(card);
                 }
                 return result;
-            }, false, null);
+            }, false, null, fromTeammate: true);
         }
 
-        private static IEnumerator Select(Func<List<Skill>> offerCards, bool discard, SkillButton.SkillClickDel extra)
+        private static IEnumerator Select(Func<List<Skill>> offerCards, bool discard, SkillButton.SkillClickDel extra,
+            bool fromTeammate = false)
         {
             var battle = BattleSystem.instance;
             var team = battle.AllyTeam;
@@ -89,7 +93,7 @@ namespace MultiplayerDeck
                 yield return battle.StartCoroutine(team.DrawCheck());
                 if (offers == null || offers.Count == 0) offers = offerCards();
                 if (offers.Count == 0) yield break;
-                var choice = new Choice { Offers = offers };
+                var choice = new Choice { Offers = offers, FromTeammate = fromTeammate };
                 SkillButton.SkillClickDel clicked = button =>
                 {
                     DiscardFlag.SetValue(null, discard);
@@ -100,7 +104,7 @@ namespace MultiplayerDeck
                 // Register just the native picker created by this iterator, including counting-card previews.
                 while (true)
                 {
-                    creating = BattleSyncManager.Instance.SharedPilesActive ? choice : null;
+                    creating = choice;
                     bool more;
                     try { more = menu.MoveNext(); }
                     finally { creating = null; }
@@ -116,9 +120,13 @@ namespace MultiplayerDeck
         [HarmonyPatch(typeof(SelectSkillList), nameof(SelectSkillList.NewSelectSkillList))]
         private static class OpenPicker
         {
-            private static void Postfix(SelectSkillList __result)
+            private static void Postfix(SelectSkillList __result, List<Skill> Skills)
             {
-                if (creating != null) Windows.Add(__result, creating);
+                if (creating == null) return;
+                // 原版所有选牌窗口共用 ButtonList，另一个窗口可以替换或清空它。
+                creating.Previews = Skills.ToList();
+                creating.NativeButtons = Skills;
+                Windows.Add(__result, creating);
             }
         }
 
@@ -127,15 +135,21 @@ namespace MultiplayerDeck
         {
             private static bool Prefix(SkillButton __instance)
             {
-                if (granted != null || __instance.ClickDelegate == null || !BattleSyncManager.Instance.SharedPilesActive) return true;
+                if (granted != null || __instance.ClickDelegate == null) return true;
                 var window = __instance.GetComponentInParent<SelectSkillList>();
                 if (window == null || !Windows.TryGetValue(window, out var choice)) return true;
                 if (choice.Busy) return false;
-                if (BattleSystem.instance.AllyTeam.CantDraw) return true;
-                if (__instance.Myskill.AllExtendeds.Any(e => !e.ButtonSelectTerms())) return false;
-                int index = SelectSkillList.ButtonList.IndexOf(__instance.Myskill);
+                if (!choice.FromTeammate && __instance.Myskill.AllExtendeds.Any(e => !e.ButtonSelectTerms())) return false;
+                int index = choice.Previews.IndexOf(__instance.Myskill);
                 if (index < 0 || index >= choice.Offers.Count) return false;
                 var card = choice.Offers[index];
+                if (!BattleSyncManager.Instance.SharedPilesActive || BattleSystem.instance.AllyTeam.CantDraw)
+                {
+                    if (!choice.FromTeammate) return true;
+                    choice.Busy = true;
+                    ConfirmDraw();
+                    return false;
+                }
                 choice.Busy = true;
                 BattleSystem.instance.StartCoroutine(BattleSyncManager.Instance.ClaimProphecy(card, found =>
                 {
@@ -146,7 +160,14 @@ namespace MultiplayerDeck
                         return;
                     }
                     granted = card;
-                    try { if (__instance != null) __instance.Click(); }
+                    try
+                    {
+                        if (__instance != null && window != null)
+                        {
+                            if (choice.FromTeammate) ConfirmDraw();
+                            else __instance.Click();
+                        }
+                    }
                     finally
                     {
                         // A different mod can close the window while the host confirms the draw.
@@ -155,6 +176,23 @@ namespace MultiplayerDeck
                     }
                 }));
                 return false;
+
+                void ConfirmDraw()
+                {
+                    // 天眼选的是要抽的牌，即使它当前不能打出也应允许选择。
+                    // 保留原版关闭窗口、预见抽牌和图鉴回调，包括倒计时牌的预览映射。
+                    var previous = SelectSkillList.ButtonList;
+                    SelectSkillList.ButtonList = choice.Previews;
+                    try { __instance.ClickDelegate(__instance); }
+                    finally
+                    {
+                        if (SelectSkillList.ButtonList == choice.Previews)
+                        {
+                            SelectSkillList.ButtonList = previous;
+                            if (previous == choice.NativeButtons) previous.Clear();
+                        }
+                    }
+                }
             }
         }
 

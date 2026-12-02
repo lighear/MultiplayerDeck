@@ -251,7 +251,7 @@ namespace MultiplayerDeck
         {
             if (Event.current.type != EventType.Repaint) return;
             // The visible diamond is slightly right of the sprite rectangle's center.
-            crystal.x += 2;
+            crystal.x += 1;
             var label = new GUIContent(cost.ToString());
             var previousColor = GUI.contentColor;
             GUI.contentColor = Color.black;
