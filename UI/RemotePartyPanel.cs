@@ -22,6 +22,7 @@ namespace MultiplayerDeck
         private int poll, received;
         private float receivedAt;
         private Vector2 battleScroll;
+        private readonly System.Collections.Generic.Dictionary<string, Sprite> handArt = new System.Collections.Generic.Dictionary<string, Sprite>();
 
         private static bool CanInspectMap => BattleSystem.instance == null && FieldSystem.instance != null &&
             TogetherManager.ActiveLobby != null;
@@ -52,6 +53,7 @@ namespace MultiplayerDeck
             partyStatus = null;
             inspectedBattle = null;
             battleParty = null;
+            handArt.Clear();
         }
 
         internal static void ReceivePartyStatus(RemotePlayer player, PartyStatusMessage message)
@@ -89,11 +91,22 @@ namespace MultiplayerDeck
             ui.received = message.Sequence;
             ui.receivedAt = Time.unscaledTime;
             ui.battleParty = message.Status;
+            foreach (var card in message.Status.Cards ?? Array.Empty<BattlePartyStatus.HandCard>())
+            {
+                if (string.IsNullOrEmpty(card.Key) || ui.handArt.ContainsKey(card.Key)) continue;
+                string key = card.Key, request = ui.statusRequest;
+                ui.handArt[key] = null;
+                var data = new GameDataEditor.GDESkillData(key);
+                string path = string.IsNullOrEmpty(data.Image_1_Path) ? data.Image_0_Path : data.Image_1_Path;
+                if (!string.IsNullOrEmpty(path))
+                    AddressableLoadManager.LoadManagedAsset<Sprite>(path, AddressableLoadManager.ManageType.Battle).Completed +=
+                        op => { if (ui != null && ui.inspected != null && ui.statusRequest == request) ui.handArt[key] = op.Result; };
+            }
         }
 
         private void DrawBattleParty()
         {
-            float width = Mathf.Min(440f, Screen.width), height = Mathf.Min(360f, Screen.height);
+            float width = Mathf.Min(572f, Screen.width), height = Mathf.Min(510f, Screen.height);
             var bounds = new Rect((Screen.width - width) / 2f, (Screen.height - height) / 2f, width, height);
             if (Event.current.type == EventType.Repaint) shield?.Place(new Rect(), bounds);
             GUILayout.Window(129453, bounds, DrawBattlePartyWindow, GUIContent.none, windowStyle);
@@ -114,10 +127,40 @@ namespace MultiplayerDeck
                 battleScroll = GUILayout.BeginScrollView(battleScroll);
                 foreach (var member in battleParty.Members)
                 {
-                    Divider();
-                    GUILayout.Label(member.Name + (member.Dead ? "（已倒下）" : ""), subTitleStyle);
-                    GUILayout.Label($"生命 {member.Hp}/{member.MaxHp}     恢复极限 {member.Recovery}     护盾 {member.Barrier}", playerNameStyle);
-                    foreach (var buff in member.Buffs) GUILayout.Label(buff, mutedStyle);
+                    var rect = GUILayoutUtility.GetRect(1, 42, GUILayout.ExpandWidth(true));
+                    GUI.Label(new Rect(rect.x, rect.y + 2, 118, 30), member.Name + (member.Dead ? " · 倒下" : ""), playerNameStyle);
+                    var hp = new Rect(rect.x + 124, rect.y + 6, Mathf.Max(30, rect.width - 226), 20);
+                    Fill(hp, surface, 3);
+                    float ratio = member.MaxHp > 0 ? 1f / member.MaxHp : 0;
+                    Fill(new Rect(hp.x, hp.y, hp.width * Mathf.Clamp01(member.Recovery * ratio), hp.height), new Color(.43f,.35f,.23f), 2);
+                    Fill(new Rect(hp.x, hp.y, hp.width * Mathf.Clamp01(member.Hp * ratio), hp.height), new Color(.21f,.46f,.35f), 2);
+                    GUI.Label(hp, $"  {member.Hp} / {member.MaxHp}", playerNameStyle);
+                    GUI.Label(new Rect(hp.x, hp.yMax, hp.width, 18), "恢复极限 " + member.Recovery, mutedStyle);
+                    GUI.Label(new Rect(hp.xMax + 8, hp.y, 88, 24), "护盾 " + member.Barrier, mutedStyle);
+                }
+                Divider();
+                GUILayout.Label("当前手牌", subTitleStyle);
+                var cards = battleParty.Cards ?? Array.Empty<BattlePartyStatus.HandCard>();
+                for (int i = 0; i < cards.Length; i += 3)
+                {
+                    var line = GUILayoutUtility.GetRect(1, 95, GUILayout.ExpandWidth(true));
+                    float width = line.width / 3;
+                    for (int j = 0; j < 3 && i + j < cards.Length; j++)
+                    {
+                        var card = cards[i + j];
+                        var box = new Rect(line.x + j * width, line.y + 2, width - 4, 89);
+                        Fill(box, surface, 3);
+                        if (card.Key != null && handArt.TryGetValue(card.Key, out var sprite) && sprite != null && Event.current.type == EventType.Repaint)
+                        {
+                            var tex = sprite.texture;
+                            var uv = sprite.rect;
+                            float crop = Mathf.Min(uv.height, uv.width * 43 / box.width);
+                            GUI.DrawTextureWithTexCoords(new Rect(box.x, box.y, box.width, 43), tex,
+                                new Rect(uv.x / tex.width, (uv.center.y - crop / 2) / tex.height, uv.width / tex.width, crop / tex.height));
+                        }
+                        GUI.Label(new Rect(box.x + 5, box.y + 44, box.width - 9, 22), card.Name, playerNameStyle);
+                        GUI.Label(new Rect(box.x + 5, box.y + 65, box.width - 9, 21), $"{card.Cost} 费   {card.Owner}", mutedStyle);
+                    }
                 }
                 GUILayout.EndScrollView();
             }

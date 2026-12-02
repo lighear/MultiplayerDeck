@@ -57,32 +57,27 @@ namespace MultiplayerDeck.Network.Messages
     {
         public int Mana, Hand, Barrier;
         public Investigator[] Members;
+        public HandCard[] Cards;
+        internal class HandCard { public string Key, Name, Owner; public int Cost; }
 
         internal class Investigator
         {
             public string Name;
             public int Hp, MaxHp, Recovery, Barrier;
             public bool Dead;
-            public string[] Buffs;
+
         }
 
         internal static BattlePartyStatus Capture(BattleTeam team) => new BattlePartyStatus {
             Mana = team.AP, Hand = team.Skills.Count, Barrier = team.partybarrier.BarrierHP,
             Members = team.Chars.Where(c => c != null && c.Info != null).Select(c => new Investigator {
                 Name = c.Info.Name, Hp = c.HP, MaxHp = c.GetStat.maxhp, Recovery = c.Recovery,
-                Barrier = c.BarrierHP, Dead = c.IsDead,
-                Buffs = c.Buffs.Where(b => b?.BuffData != null && !b.IsHide && !b.DestroyBuff && b.StackNum > 0)
-                    .Select(DescribeBuff).ToArray()
+                Barrier = c.BarrierHP, Dead = c.IsDead
+            }).ToArray(),
+            Cards = team.Skills.Where(s => s?.MySkill != null).Select(s => new HandCard {
+                Key = string.IsNullOrEmpty(s.MySkill.KeyID) ? s.MySkill.Key : s.MySkill.KeyID,
+                Name = s.MySkill.Name, Owner = s.Master?.IsLucyNoC == true || s.MySkill.User == "Lucy" ? "露西" : s.Master?.Info?.Name, Cost = s.AP_OverloadViewOnly
             }).ToArray()
         };
-
-        private static string DescribeBuff(Buff buff)
-        {
-            var times = buff.StackInfo.Select(s => s.RemainTime).ToArray();
-            string duration = buff.TimeUseless || times.All(t => t <= 0) ? "" : "（" +
-                string.Join("、", times.GroupBy(t => t).Select(g =>
-                    (g.Key > 0 ? g.Key + "回合" : "无期限") + (g.Count() > 1 ? " ×" + g.Count() : ""))) + "）";
-            return buff.BuffData.Name + " ×" + buff.StackNum + duration;
-        }
     }
 }

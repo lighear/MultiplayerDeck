@@ -26,6 +26,9 @@ namespace MultiplayerDeck
         internal bool HasContribution(ulong id) => contributions.ContainsKey(id);
         internal bool Active => battle != null && battle == BattleSystem.instance && lobby != null && lobby == TogetherManager.ActiveLobby;
         internal bool Waiting => Active && !deckReceived;
+        private int reportedEntered;
+        internal int Entered => lobby.IsOwner() ? 1 + contributions.Count : reportedEntered;
+        internal int Expected => lobby.GetMemberCount();
         private string Queue => battle.MainQueueData?.Key ?? "";
 
         public void Initialize()
@@ -37,6 +40,7 @@ namespace MultiplayerDeck
             Combined = lobby.IsOwner() && MultiplayerDeck_Plugin.Setting("DeckCombine");
             personal = null;
             contributions.Clear();
+            reportedEntered = 1;
             ready.Clear();
             Prepared = false;
             combined = null;
@@ -70,7 +74,7 @@ namespace MultiplayerDeck
             var peers = TogetherManager.players.Where(p => !p.IsUser(lobby.ownerID)).ToList();
             if (!Prepared && peers.Any(p => !contributions.ContainsKey(p.steamUser.m_SteamID)))
             {
-                MessageDispatcher.Send(new RequestForBattleStartDeckMessage { Battle = host, Queue = Queue, Combined = Combined });
+                MessageDispatcher.Send(new RequestForBattleStartDeckMessage { Battle = host, Queue = Queue, Combined = Combined, Entered = Entered });
                 return;
             }
             if (!Prepared)
@@ -91,11 +95,12 @@ namespace MultiplayerDeck
                 if (deckReceived || !ready.Contains(peer.steamUser.m_SteamID)) Reply(contributions[peer.steamUser.m_SteamID].Client);
         }
 
-        internal void Request(RemotePlayer sender, string battleId, string queue, bool merge)
+        internal void Request(RemotePlayer sender, string battleId, string queue, bool merge, int entered)
         {
             if (!Waiting || lobby.IsOwner() || sender == null || !sender.IsUser(lobby.ownerID) || queue != Queue ||
                 !Guid.TryParseExact(battleId, "N", out _)) return;
             if (Prepared && host != battleId) return;
+            reportedEntered = Math.Max(reportedEntered, Math.Min(Expected, Math.Max(2, entered)));
             Combined = merge;
             host = battleId;
             Contribute();
@@ -135,6 +140,7 @@ namespace MultiplayerDeck
                 if (deckReceived || message.Client != client || !sender.IsUser(lobby.ownerID)) return;
                 if (message.Phase == OpeningDeckPhase.Prepare)
                 {
+                    reportedEntered = Expected;
                     if (!Prepared)
                     {
                         message.Mist.Apply(true);

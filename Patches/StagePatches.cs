@@ -268,7 +268,7 @@ namespace MultiplayerDeck
             [HarmonyPostfix]
             public static void Postfix(Vector2 Pos)
             {
-                if (!IsMultiplayer)
+                if (!IsMultiplayer || PurificationMessage.Clearing)
                 {
                     return;
                 }

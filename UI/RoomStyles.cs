@@ -50,8 +50,9 @@ namespace MultiplayerDeck
             }
             else if (BattleSyncManager.Instance.battleStartDeckManager.Waiting)
             {
-                title = "等待队友入场";
-                detail = "全员准备完成后发牌";
+                var opening = BattleSyncManager.Instance.battleStartDeckManager;
+                title = $"等待队友入场  {opening.Entered}/{opening.Expected}";
+                detail = "队友结束事件并入场后，全员开始发牌";
             }
             else if (SharedProphecy.WaitingForParty)
             {

@@ -463,6 +463,7 @@
     <Compile Include="Network\Messages\LobbyClosedMessage.cs" />
     <Compile Include="Network\Messages\MessageDispatcher.cs" />
     <Compile Include="Network\Messages\MonsterClearMessage.cs" />
+    <Compile Include="Network\Messages\PurificationMessage.cs" />
     <Compile Include="Network\Messages\NetworkBuffEffectMessage.cs" />
     <Compile Include="Network\Messages\NetworkMessage.cs" />
     <Compile Include="Network\Messages\NetworkSkillEffectMessage.cs" />

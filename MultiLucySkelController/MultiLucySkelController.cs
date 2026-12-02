@@ -1,4 +1,4 @@
-﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿using MultiplayerDeck.Network;
+﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿using MultiplayerDeck.Network;
 using MultiplayerDeck.Network.Messages;
 using System;
 using System.Collections.Generic;
@@ -13,7 +13,7 @@ namespace MultiplayerDeck
     internal sealed class TeammateMapMarker : MonoBehaviour
     {
         internal ulong Player;
-        private TMPro.TextMeshProUGUI label;
+        private TMPro.TextMeshProUGUI label, expanded;
         private float visibleUntil = -1;
         internal void Observe(bool sameMap) => visibleUntil = sameMap ? Time.unscaledTime + 2f : -1;
 
@@ -25,12 +25,21 @@ namespace MultiplayerDeck
             if (!show)
             {
                 if (label != null) label.enabled = false;
+                if (expanded != null) expanded.enabled = false;
                 return;
             }
+            Place(ref label, map.MiniLocation.transform.parent, map.WorldToMinimap(transform.position));
+            var large = map.TeleportMap;
+            if (large != null && large.isActiveAndEnabled && large._PlayerTile != null)
+                Place(ref expanded, large.Align.transform, large.WorldToMinimap(transform.position));
+        }
+
+        private void Place(ref TMPro.TextMeshProUGUI label, Transform parent, Vector2 position)
+        {
             if (label == null)
             {
                 label = new GameObject("Teammate map marker", typeof(RectTransform)).AddComponent<TMPro.TextMeshProUGUI>();
-                label.transform.SetParent(map.MiniLocation.transform.parent, false);
+                label.transform.SetParent(parent, false);
                 label.rectTransform.pivot = new Vector2(0, .5f);
                 label.rectTransform.sizeDelta = new Vector2(120, 18);
                 label.fontSize = 12;
@@ -40,9 +49,9 @@ namespace MultiplayerDeck
                 label.text = "● " + TogetherManager.players.FirstOrDefault(p => p.steamUser.m_SteamID == Player)?.userName;
             }
             label.enabled = true;
-            label.transform.localPosition = map.WorldToMinimap(transform.position) - new Vector2(4, 0);
+            label.transform.localPosition = position - new Vector2(4, 0);
         }
-        private void OnDestroy() { if (label != null) Destroy(label.gameObject); }
+        private void OnDestroy() { if (label != null) Destroy(label.gameObject); if (expanded != null) Destroy(expanded.gameObject); }
     }
 
 
