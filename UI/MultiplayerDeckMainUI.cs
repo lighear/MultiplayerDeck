@@ -194,6 +194,13 @@ namespace MultiplayerDeck
                 shield?.Place(new Rect(), new Rect());
                 return;
             }
+            if (Event.current.type == EventType.Layout && selectedAvatar != null)
+            {
+                var player = selectedAvatar;
+                selectedAvatar = null;
+                if (!windowShow && inspected == null && Network.Messages.BattlePartyStatusMessage.CurrentBattle != null &&
+                    TogetherManager.players.Contains(player)) OpenParty(player);
+            }
             if ((!windowShow || inspected != null) && dragControl != 0) ReleaseRoomDrag();
             if (inspected != null)
             {
@@ -233,7 +240,8 @@ namespace MultiplayerDeck
                     }
                 }
                 DrawMapPartyTarget(entry);
-                if (Event.current.type == EventType.Repaint) shield?.Place(entry, new Rect());
+                var avatars = DrawBattleAvatars();
+                if (Event.current.type == EventType.Repaint) shield?.Place(entry, avatars);
                 return;
             }
 

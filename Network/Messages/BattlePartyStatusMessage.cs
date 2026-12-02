@@ -55,28 +55,31 @@ namespace MultiplayerDeck.Network.Messages
 
     internal class BattlePartyStatus
     {
-        public int Mana, Hand, Barrier;
+        public int Mana, Hand;
+        public string LucySkin;
         public Investigator[] Members;
         public HandCard[] Cards;
         internal class HandCard { public string Key, Name, Owner; public int Cost; }
 
         internal class Investigator
         {
-            public string Name;
-            public int Hp, MaxHp, Recovery, Barrier;
+            public string Key, Name, Skin;
+            public int Hp, MaxHp, Recovery;
             public bool Dead;
 
         }
 
         internal static BattlePartyStatus Capture(BattleTeam team) => new BattlePartyStatus {
-            Mana = team.AP, Hand = team.Skills.Count, Barrier = team.partybarrier.BarrierHP,
+            Mana = team.AP, Hand = team.Skills.Count, LucySkin = CharacterSkinData.GetLucySkinData()?.Key,
             Members = team.Chars.Where(c => c != null && c.Info != null).Select(c => new Investigator {
-                Name = c.Info.Name, Hp = c.HP, MaxHp = c.GetStat.maxhp, Recovery = c.Recovery,
-                Barrier = c.BarrierHP, Dead = c.IsDead
+                Key = c.Info.KeyData, Name = c.Info.Name,
+                Skin = CharacterSkinData.SkinCheck(c.Info.KeyData) ? CharacterSkinData.GetSkinData(c.Info.KeyData)?.Key : null,
+                Hp = c.HP, MaxHp = c.GetStat.maxhp, Recovery = c.Recovery,
+                Dead = c.IsDead
             }).ToArray(),
             Cards = team.Skills.Where(s => s?.MySkill != null).Select(s => new HandCard {
                 Key = string.IsNullOrEmpty(s.MySkill.KeyID) ? s.MySkill.Key : s.MySkill.KeyID,
-                Name = s.MySkill.Name, Owner = s.Master?.IsLucyNoC == true || s.MySkill.User == "Lucy" ? "露西" : s.Master?.Info?.Name, Cost = s.AP_OverloadViewOnly
+                Name = s.MySkill.Name, Owner = s.Master?.IsLucyNoC == true || s.Master?.Info?.KeyData == null && s.MySkill.User == "Lucy" ? "Lucy" : s.Master?.Info?.KeyData, Cost = s.AP_OverloadViewOnly
             }).ToArray()
         };
     }

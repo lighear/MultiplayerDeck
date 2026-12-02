@@ -1,5 +1,7 @@
 using System;
 using System.Linq;
+using System.Collections.Generic;
+using GameDataEditor;
 using MultiplayerDeck.Network;
 using MultiplayerDeck.Network.Messages;
 using UnityEngine;
@@ -10,7 +12,7 @@ namespace MultiplayerDeck
     public partial class MultiplayerDeckMainUI
     {
         private static MultiplayerDeckMainUI inspector;
-        private RemotePlayer inspected;
+        private RemotePlayer inspected, selectedAvatar;
         private ILobby inspectedRoom;
         private string statusRequest;
         private float refreshPartyAt;
@@ -23,6 +25,60 @@ namespace MultiplayerDeck
         private float receivedAt;
         private Vector2 battleScroll;
         private readonly System.Collections.Generic.Dictionary<string, Sprite> handArt = new System.Collections.Generic.Dictionary<string, Sprite>();
+
+        private sealed class CardPortrait
+        {
+            public Sprite Sprite;
+            public Vector2 Size, Pivot;
+        }
+        private readonly Dictionary<string, CardPortrait> portraits = new Dictionary<string, CardPortrait>();
+
+        private void LoadPortrait(string key, string skinKey)
+        {
+            if (string.IsNullOrEmpty(key) || portraits.ContainsKey(key)) return;
+            var portrait = new CardPortrait();
+            portraits.Add(key, portrait);
+            var skin = string.IsNullOrEmpty(skinKey) ? null : new GDECharacter_SkinData(skinKey);
+            var data = key == "Lucy" ? null : new GDECharacterData(key);
+            string path = skin?.Face_SmallButton_Path;
+            if (string.IsNullOrEmpty(path)) path = data?.Face_SmallButton_Path;
+            if (key == "Lucy" && string.IsNullOrEmpty(path)) path = "Image/Character/SkillButton/Small/58 Lucy_Default";
+            var life = AddressableLoadManager.ManageType.Battle;
+            if (!string.IsNullOrEmpty(path))
+            {
+                AddressableLoadManager.LoadManagedAsset<Sprite>(path, life).Completed += op => portrait.Sprite = op.Result;
+                return;
+            }
+            path = skin?.FaceSmallChar_Path;
+            if (string.IsNullOrEmpty(path)) path = data?.FaceSmallChar_Path;
+            float scale = .7f;
+            if (string.IsNullOrEmpty(path))
+            {
+                path = string.IsNullOrEmpty(skin?.FaceOriginChar_Path) ? data?.FaceOriginChar_Path : skin.FaceOriginChar_Path;
+                scale = .3f;
+            }
+            if (string.IsNullOrEmpty(path)) return;
+            AddressableLoadManager.LoadManagedAsset<GameObject>(path, life).Completed += op =>
+            {
+                var image = op.Result == null ? null : op.Result.GetComponent<UnityEngine.UI.Image>();
+                if (image == null) return;
+                portrait.Sprite = image.sprite;
+                portrait.Size = image.rectTransform.rect.size * scale;
+                portrait.Pivot = image.rectTransform.pivot;
+            };
+        }
+
+        private void DrawOwner(Rect face, string key)
+        {
+            if (Event.current.type != EventType.Repaint || key == null || !portraits.TryGetValue(key, out var portrait) ||
+                portrait.Sprite == null) return;
+            if (portrait.Size.y <= 0) { DrawSprite(face, portrait.Sprite); return; }
+            GUI.BeginGroup(face);
+            var size = portrait.Size * (face.height / 42f);
+            DrawSprite(new Rect(face.width / 2 - size.x * portrait.Pivot.x,
+                face.height / 2 - size.y * (1 - portrait.Pivot.y), size.x, size.y), portrait.Sprite);
+            GUI.EndGroup();
+        }
 
         private static bool CanInspectMap => BattleSystem.instance == null && FieldSystem.instance != null &&
             TogetherManager.ActiveLobby != null;
@@ -54,6 +110,7 @@ namespace MultiplayerDeck
             inspectedBattle = null;
             battleParty = null;
             handArt.Clear();
+            portraits.Clear();
         }
 
         internal static void ReceivePartyStatus(RemotePlayer player, PartyStatusMessage message)
@@ -91,6 +148,9 @@ namespace MultiplayerDeck
             ui.received = message.Sequence;
             ui.receivedAt = Time.unscaledTime;
             ui.battleParty = message.Status;
+            foreach (var member in message.Status.Members)
+                ui.LoadPortrait(member.Key, member.Skin);
+            ui.LoadPortrait("Lucy", message.Status.LucySkin);
             foreach (var card in message.Status.Cards ?? Array.Empty<BattlePartyStatus.HandCard>())
             {
                 if (string.IsNullOrEmpty(card.Key) || ui.handArt.ContainsKey(card.Key)) continue;
@@ -106,7 +166,8 @@ namespace MultiplayerDeck
 
         private void DrawBattleParty()
         {
-            float width = Mathf.Min(572f, Screen.width), height = Mathf.Min(510f, Screen.height);
+            float width = Mathf.Min(424f, Screen.width);
+            float height = Mathf.Min(Screen.height - 8, battleParty == null ? 133 : 141 + 33 * battleParty.Members.Length + 42 * Mathf.Min(7, battleParty.Hand));
             var bounds = new Rect((Screen.width - width) / 2f, (Screen.height - height) / 2f, width, height);
             if (Event.current.type == EventType.Repaint) shield?.Place(new Rect(), bounds);
             GUILayout.Window(129453, bounds, DrawBattlePartyWindow, GUIContent.none, windowStyle);
@@ -114,59 +175,105 @@ namespace MultiplayerDeck
 
         private void DrawBattlePartyWindow(int id)
         {
-            GUILayout.BeginHorizontal();
-            GUILayout.Label(inspected.userName + " 的队伍", headerStyle);
-            GUILayout.FlexibleSpace();
-            bool close = GUILayout.Button("返回  F", smallButton, GUILayout.Width(72f));
-            GUILayout.EndHorizontal();
+            var heading = GUILayoutUtility.GetRect(1, 54, GUILayout.ExpandWidth(true));
+            var avatar = new Rect(heading.x, heading.y + 1, 41, 41);
+            Fill(avatar, new Color32(77, 66, 56, 255), 5);
+            if (inspected.pixmap != null) GUI.DrawTexture(avatar, inspected.pixmap, ScaleMode.ScaleToFit);
+            else GUI.Label(avatar, string.IsNullOrEmpty(inspected.userName) ? "?" : System.Globalization.StringInfo.GetNextTextElement(inspected.userName), avatarStyle);
+            GUI.Label(new Rect(heading.x + 51, heading.y - 3, heading.width - 120, 28), inspected.userName, headerStyle);
+            if (battleParty != null)
+                GUI.Label(new Rect(heading.x + 52, heading.y + 25, heading.width - 123, 19), "法力 " + battleParty.Mana, mutedStyle);
+            bool close = GUI.Button(new Rect(heading.xMax - 66, heading.y + 5, 64, 27), "返回  F", smallButton);
+            Fill(new Rect(heading.x, heading.yMax - 5, heading.width, 1), new Color32(145, 122, 85, 255), 0);
             if (battleParty == null || Time.unscaledTime - receivedAt > 5f)
                 GUILayout.Label("等待队友的战斗状态…", mutedStyle);
             else
             {
-                GUILayout.Label($"法力 {battleParty.Mana}     手牌 {battleParty.Hand}     队伍护盾 {battleParty.Barrier}", subTitleStyle);
                 battleScroll = GUILayout.BeginScrollView(battleScroll);
+                var ally = BattleSystem.instance.AllyTeam.Chars.OfType<BattleAlly>().FirstOrDefault(a => a != null);
                 foreach (var member in battleParty.Members)
                 {
-                    var rect = GUILayoutUtility.GetRect(1, 42, GUILayout.ExpandWidth(true));
-                    GUI.Label(new Rect(rect.x, rect.y + 2, 118, 30), member.Name + (member.Dead ? " · 倒下" : ""), playerNameStyle);
-                    var hp = new Rect(rect.x + 124, rect.y + 6, Mathf.Max(30, rect.width - 226), 20);
-                    Fill(hp, surface, 3);
-                    float ratio = member.MaxHp > 0 ? 1f / member.MaxHp : 0;
-                    Fill(new Rect(hp.x, hp.y, hp.width * Mathf.Clamp01(member.Recovery * ratio), hp.height), new Color(.43f,.35f,.23f), 2);
-                    Fill(new Rect(hp.x, hp.y, hp.width * Mathf.Clamp01(member.Hp * ratio), hp.height), new Color(.21f,.46f,.35f), 2);
+                    var rect = GUILayoutUtility.GetRect(1, 33, GUILayout.ExpandWidth(true));
+                    DrawOwner(new Rect(rect.x, rect.y + 2, 38, 27), member.Key);
+                    GUI.Label(new Rect(rect.x + 44, rect.y, 96, 28), member.Name + (member.Dead ? " · 倒下" : ""), playerNameStyle);
+                    var hp = new Rect(rect.x + 144, rect.y + 6, Mathf.Max(1, rect.width - 146), 17);
+                    Fill(hp, Color.black, 2);
+                    float max = Mathf.Max(1, Mathf.Max(member.MaxHp, member.Hp));
+                    DrawHealthSegment(hp, member.Recovery / max, ally?.HPMin?.sprite, new Color32(79, 165, 73, 255));
+                    DrawHealthSegment(hp, member.Hp / max, ally?.UI.HP_Image?.sprite, new Color32(176, 37, 39, 255));
                     GUI.Label(hp, $"  {member.Hp} / {member.MaxHp}", playerNameStyle);
-                    GUI.Label(new Rect(hp.x, hp.yMax, hp.width, 18), "恢复极限 " + member.Recovery, mutedStyle);
-                    GUI.Label(new Rect(hp.xMax + 8, hp.y, 88, 24), "护盾 " + member.Barrier, mutedStyle);
                 }
                 Divider();
-                GUILayout.Label("当前手牌", subTitleStyle);
-                var cards = battleParty.Cards ?? Array.Empty<BattlePartyStatus.HandCard>();
-                for (int i = 0; i < cards.Length; i += 3)
+                GUILayout.Label("手牌   " + battleParty.Hand, subTitleStyle);
+                var template = BattleSystem.instance.ActWindow.Window.SkillButton.GetComponentInChildren<SkillButton>(true);
+                foreach (var card in battleParty.Cards ?? Array.Empty<BattlePartyStatus.HandCard>())
                 {
-                    var line = GUILayoutUtility.GetRect(1, 95, GUILayout.ExpandWidth(true));
-                    float width = line.width / 3;
-                    for (int j = 0; j < 3 && i + j < cards.Length; j++)
-                    {
-                        var card = cards[i + j];
-                        var box = new Rect(line.x + j * width, line.y + 2, width - 4, 89);
-                        Fill(box, surface, 3);
-                        if (card.Key != null && handArt.TryGetValue(card.Key, out var sprite) && sprite != null && Event.current.type == EventType.Repaint)
-                        {
-                            var tex = sprite.texture;
-                            var uv = sprite.rect;
-                            float crop = Mathf.Min(uv.height, uv.width * 43 / box.width);
-                            GUI.DrawTextureWithTexCoords(new Rect(box.x, box.y, box.width, 43), tex,
-                                new Rect(uv.x / tex.width, (uv.center.y - crop / 2) / tex.height, uv.width / tex.width, crop / tex.height));
-                        }
-                        GUI.Label(new Rect(box.x + 5, box.y + 44, box.width - 9, 22), card.Name, playerNameStyle);
-                        GUI.Label(new Rect(box.x + 5, box.y + 65, box.width - 9, 21), $"{card.Cost} 费   {card.Owner}", mutedStyle);
-                    }
+                    var slot = GUILayoutUtility.GetRect(1, 42, GUILayout.ExpandWidth(true));
+                    var row = new Rect(slot.x, slot.y + 2, slot.width, 39);
+                    DrawSprite(row, template.Window.sprite);
+                    if (card.Key != null && handArt.TryGetValue(card.Key, out var art))
+                        DrawSprite(new Rect(row.xMax - row.width * .52f, row.y + 3, row.width * .48f, row.height - 6), art, true);
+                    DrawOwner(new Rect(row.x + 2, row.y + 3, 46, 33), card.Owner);
+                    DrawSprite(new Rect(row.x + 45, row.y + 3, 9, 33), template.FaceLine.sprite);
+                    GUI.Label(new Rect(row.x + 58, row.y, row.width - 104, row.height), card.Name, playerNameStyle);
+                    var crystal = new Rect(row.xMax - 41, row.y, 39, 39);
+                    DrawSprite(crystal, template.OriginMP);
+                    GUI.Label(crystal, card.Cost.ToString(), manaStyle);
                 }
                 GUILayout.EndScrollView();
             }
             if (close) CloseParty();
         }
 
+        private static void DrawHealthSegment(Rect bar, float fraction, Sprite sprite, Color color)
+        {
+            if (Event.current.type != EventType.Repaint || fraction <= 0) return;
+            var clip = new Rect(bar.x, bar.y, bar.width * Mathf.Clamp01(fraction), bar.height);
+            if (sprite == null) { Fill(clip, color, 1); return; }
+            GUI.BeginGroup(clip);
+            DrawSprite(new Rect(0, 0, bar.width, bar.height), sprite);
+            GUI.EndGroup();
+        }
+
+        private static void DrawSprite(Rect rect, Sprite sprite, bool crop = false)
+        {
+            if (sprite == null || Event.current.type != EventType.Repaint) return;
+            var uv = UnityEngine.Sprites.DataUtility.GetOuterUV(sprite);
+            var tex = sprite.texture;
+            float width = uv.z - uv.x, height = uv.w - uv.y;
+            float shown = crop ? Mathf.Min(height, width * tex.width * rect.height / (rect.width * tex.height)) : height;
+            GUI.DrawTextureWithTexCoords(rect, tex, new Rect(uv.x, uv.y + (height - shown) / 2, width, shown));
+        }
+
+        private Rect DrawBattleAvatars()
+        {
+            if (BattlePartyStatusMessage.CurrentBattle == null) return Rect.zero;
+            var lucy = BattleSystem.instance.LucyFace;
+            var rect = lucy == null ? null : lucy.transform as RectTransform;
+            var canvas = rect == null ? null : rect.GetComponentInParent<Canvas>();
+            float size = Mathf.Clamp(Screen.height * .057f, 32, 58);
+            float top = canvas == null ? Screen.height * .78f : BoundsOnScreen(rect, canvas).yMin;
+            float y = Mathf.Clamp(top - size - 6, Screen.height * .55f, Screen.height * .78f - size);
+            float x = 8;
+            foreach (var peer in TogetherManager.players)
+            {
+                if (peer == null || peer.IsUser(TogetherManager.currentUser.steamUser)) continue;
+                var hit = new Rect(x, y, size, size);
+                Fill(hit, edge, 4);
+                var face = new Rect(x + 2, y + 2, size - 4, size - 4);
+                if (peer.pixmap != null) GUI.DrawTexture(face, peer.pixmap, ScaleMode.ScaleToFit);
+                else
+                {
+                    Fill(face, surface, 3);
+                    GUI.Label(face, string.IsNullOrEmpty(peer.userName) ? "?" : System.Globalization.StringInfo.GetNextTextElement(peer.userName), avatarStyle);
+                }
+                if (hit.Contains(Event.current.mousePosition))
+                    GUI.Box(new Rect(x, y - 25, Mathf.Min(190, Screen.width - x), 24), "查看 " + peer.userName + " 的队伍");
+                if (GUI.Button(hit, GUIContent.none, GUIStyle.none)) selectedAvatar = peer;
+                x += size + 4;
+            }
+            return x > 8 ? new Rect(8, y, x - 12, size) : Rect.zero;
+        }
         private void DrawMapPartyTarget(Rect voteArea)
         {
             var mouse = Event.current.mousePosition;
