@@ -86,6 +86,13 @@ namespace MultiplayerDeck
             return incoming.Guards?.FirstOrDefault(g => g.X == (int)tile.Pos.x && g.Y == (int)tile.Pos.y);
         }
 
+        internal static string SiteKey(HexMap map, MapTile tile)
+        {
+            if (Incoming == null || map != loadedMap) return null;
+            return GuardAt(map, tile)?.ObjectKey ?? incoming.Shops?.FirstOrDefault(
+                s => s.X == (int)tile.Pos.x && s.Y == (int)tile.Pos.y)?.ObjectKey;
+        }
+
         internal static bool RestoreEncounters(HexMap map)
         {
             if (Incoming == null || loadedMap != map) return false;

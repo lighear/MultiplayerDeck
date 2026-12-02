@@ -17,6 +17,11 @@ namespace MultiplayerDeck
         private PartyMemberStatus[] partyStatus;
         private RemoteCharacterSheet partySheet;
         private string revision;
+        private string inspectedBattle;
+        private BattlePartyStatus battleParty;
+        private int poll, received;
+        private float receivedAt;
+        private Vector2 battleScroll;
 
         private static bool CanInspectMap => BattleSystem.instance == null && FieldSystem.instance != null &&
             TogetherManager.ActiveLobby != null;
@@ -30,7 +35,10 @@ namespace MultiplayerDeck
             partyStatus = null;
             revision = null;
             refreshPartyAt = 0;
-            partySheet = RemoteCharacterSheet.Open(player.userName);
+            inspectedBattle = BattlePartyStatusMessage.CurrentBattle;
+            if (inspectedBattle == null) partySheet = RemoteCharacterSheet.Open(player.userName);
+            poll = received = 0;
+            battleScroll = Vector2.zero;
             UpdatePartyInspection();
         }
 
@@ -42,6 +50,8 @@ namespace MultiplayerDeck
             inspected = null;
             inspectedRoom = null;
             partyStatus = null;
+            inspectedBattle = null;
+            battleParty = null;
         }
 
         internal static void ReceivePartyStatus(RemotePlayer player, PartyStatusMessage message)
@@ -59,11 +69,59 @@ namespace MultiplayerDeck
         private void UpdatePartyInspection()
         {
             if (inspected == null) return;
-            if (partySheet == null || partySheet.Destoryed || !CanInspectMap || inspectedRoom != TogetherManager.ActiveLobby || !TogetherManager.players.Any(p => p.IsUser(inspected.steamUser)))
+            bool valid = inspectedBattle != null ? inspectedBattle == BattlePartyStatusMessage.CurrentBattle :
+                partySheet != null && !partySheet.Destoryed && CanInspectMap;
+            if (!valid || inspectedRoom != TogetherManager.ActiveLobby || !TogetherManager.players.Any(p => p.IsUser(inspected.steamUser)))
             { CloseParty(); return; }
             if (Time.unscaledTime < refreshPartyAt) return;
             refreshPartyAt = Time.unscaledTime + 1.5f;
-            MessageDispatcher.Send(new PartyStatusMessage { Recipient = inspected.steamUser.m_SteamID, Request = statusRequest });
+            if (inspectedBattle != null)
+                MessageDispatcher.Send(new BattlePartyStatusMessage { Recipient = inspected.steamUser.m_SteamID,
+                    Battle = inspectedBattle, Request = statusRequest, Sequence = ++poll });
+            else MessageDispatcher.Send(new PartyStatusMessage { Recipient = inspected.steamUser.m_SteamID, Request = statusRequest });
+        }
+
+        internal static void ReceiveBattleParty(RemotePlayer sender, BattlePartyStatusMessage message)
+        {
+            var ui = inspector;
+            if (ui == null || ui.inspectedRoom != TogetherManager.ActiveLobby || ui.inspected?.IsUser(sender.steamUser) != true ||
+                ui.inspectedBattle != message.Battle || ui.statusRequest != message.Request || message.Sequence <= ui.received) return;
+            ui.received = message.Sequence;
+            ui.receivedAt = Time.unscaledTime;
+            ui.battleParty = message.Status;
+        }
+
+        private void DrawBattleParty()
+        {
+            float width = Mathf.Min(440f, Screen.width), height = Mathf.Min(360f, Screen.height);
+            var bounds = new Rect((Screen.width - width) / 2f, (Screen.height - height) / 2f, width, height);
+            if (Event.current.type == EventType.Repaint) shield?.Place(new Rect(), bounds);
+            GUILayout.Window(129453, bounds, DrawBattlePartyWindow, GUIContent.none, windowStyle);
+        }
+
+        private void DrawBattlePartyWindow(int id)
+        {
+            GUILayout.BeginHorizontal();
+            GUILayout.Label(inspected.userName + " 的队伍", headerStyle);
+            GUILayout.FlexibleSpace();
+            bool close = GUILayout.Button("返回  F", smallButton, GUILayout.Width(72f));
+            GUILayout.EndHorizontal();
+            if (battleParty == null || Time.unscaledTime - receivedAt > 5f)
+                GUILayout.Label("等待队友的战斗状态…", mutedStyle);
+            else
+            {
+                GUILayout.Label($"法力 {battleParty.Mana}     手牌 {battleParty.Hand}     队伍护盾 {battleParty.Barrier}", subTitleStyle);
+                battleScroll = GUILayout.BeginScrollView(battleScroll);
+                foreach (var member in battleParty.Members)
+                {
+                    Divider();
+                    GUILayout.Label(member.Name + (member.Dead ? "（已倒下）" : ""), subTitleStyle);
+                    GUILayout.Label($"生命 {member.Hp}/{member.MaxHp}     恢复极限 {member.Recovery}     护盾 {member.Barrier}", playerNameStyle);
+                    foreach (var buff in member.Buffs) GUILayout.Label(buff, mutedStyle);
+                }
+                GUILayout.EndScrollView();
+            }
+            if (close) CloseParty();
         }
 
         private void DrawMapPartyTarget(Rect voteArea)

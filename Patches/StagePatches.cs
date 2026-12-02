@@ -183,7 +183,7 @@ namespace MultiplayerDeck
             [HarmonyPostfix]
             public static void RestoreGuardedSite(ref GDEFieldObjectData TempObject, HexMap hexmap, int i)
             {
-                var key = StageMapTransfer.GuardAt(hexmap, hexmap.EventTileList[i])?.ObjectKey;
+                var key = StageMapTransfer.SiteKey(hexmap, hexmap.EventTileList[i]);
                 if (!string.IsNullOrEmpty(key) && TempObject?.Key != key)
                     TempObject = new GDEFieldObjectData(key);
             }

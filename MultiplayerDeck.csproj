@@ -468,6 +468,7 @@
     <Compile Include="Network\Messages\NetworkSkillEffectMessage.cs" />
     <Compile Include="Network\Messages\NextStageCompleteMessage.cs" />
     <Compile Include="Network\Messages\PartyStatusMessage.cs" />
+    <Compile Include="Network\Messages\BattlePartyStatusMessage.cs" />
     <Compile Include="Network\Messages\PlayerPositionMessage.cs" />
     <Compile Include="Network\Messages\ReadyMessage.cs" />
     <Compile Include="Network\Messages\RequestForBattleStartDeckMessage.cs" />

@@ -1,4 +1,5 @@
 using MultiplayerDeck.Network;
+using MultiplayerDeck.Network.Messages;
 using System.Linq;
 using UnityEngine;
 
@@ -102,7 +103,7 @@ namespace MultiplayerDeck
 
             float right = row.xMax - 9f;
             bool self = player.IsUser(TogetherManager.currentUser.steamUser);
-            if (CanInspectMap && !self)
+            if (!self && (CanInspectMap || BattlePartyStatusMessage.CurrentBattle != null))
             {
                 right -= 77f;
                 if (GUI.Button(new Rect(right, row.y + 9f, 77f, 27f), "查看队伍", smallButton)) OpenParty(player);

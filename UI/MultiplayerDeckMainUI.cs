@@ -228,7 +228,8 @@ namespace MultiplayerDeck
             if ((!windowShow || inspected != null) && dragControl != 0) ReleaseRoomDrag();
             if (inspected != null)
             {
-                if (Event.current.type == EventType.Repaint) shield?.Place(new Rect(), new Rect());
+                if (inspectedBattle != null) DrawBattleParty();
+                else if (Event.current.type == EventType.Repaint) shield?.Place(new Rect(), new Rect());
                 return;
             }
             DrawStatusNotice();

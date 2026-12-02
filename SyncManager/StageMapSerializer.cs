@@ -1,4 +1,4 @@
-﻿using GameDataEditor;
+using GameDataEditor;
 using MultiplayerDeck.Network;
 using System;
 using System.Collections.Generic;
@@ -23,12 +23,18 @@ namespace MultiplayerDeck
             public int StageNum;
             public Data_Map MapData;
             public EventGuard[] Guards;
+            public MapSite[] Shops;
         }
 
-        public class EventGuard
+        public class MapSite
         {
             public int X, Y;
-            public string Queue, ObjectKey;
+            public string ObjectKey;
+        }
+
+        public class EventGuard : MapSite
+        {
+            public string Queue;
         }
 
         public static NetStageMapPacket CreateMapPacket()
@@ -36,12 +42,22 @@ namespace MultiplayerDeck
 
             var mapData = new Data_Map();
             mapData.Save();     // 依赖StageSystem.instance.Map
+            var shops = new List<MapSite>();
+            foreach (var site in StageSystem.instance.Map.EventTileList)
+            {
+                int x = (int)site.Pos.x, y = (int)site.Pos.y;
+                var tile = mapData.MapTileInfo[x][y];
+                if (!(tile.BaseEvent is FieldStoreSave) && !(tile.BaseEvent is SpecialStoreSave)) continue;
+                shops.Add(new MapSite { X = x, Y = y, ObjectKey = site.TileEventObject.ObjectData?.Key });
+                tile.BaseEvent = null;
+            }
 
             return new NetStageMapPacket
             {
                 StageKey = mapData.StageDataKey,
                 StageNum = PlayData.TSavedata.StageNum,
                 MapData = mapData,
+                Shops = shops.ToArray(),
                 Guards = StageSystem.instance.Map.EventTileList
                     .Where(t => t.TileEventObject != null && t.TileEventObject.Monster)
                     .Select(t => new EventGuard { X = (int)t.Pos.x, Y = (int)t.Pos.y,
@@ -117,7 +133,11 @@ namespace MultiplayerDeck
             PlayData.TSavedata.Data_StageMapData = packet.MapData;
             PlayData.TSavedata.NowStageMapKey = packet.StageKey;
 
-            return packet.MapData.GeneratorMap_Load(stageData);
+            var map = packet.MapData.GeneratorMap_Load(stageData);
+            // StageSystem otherwise overwrites the freshly initialized shelf with the tile's saved event.
+            foreach (var shop in packet.Shops ?? Array.Empty<MapSite>())
+                map.MapObject[shop.X, shop.Y].SaveMapTileData = null;
+            return map;
         }
     }
 }
