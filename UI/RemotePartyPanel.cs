@@ -171,16 +171,23 @@ namespace MultiplayerDeck
 
         private void DrawBattleParty()
         {
-            float width = Mathf.Min(384f, Screen.width);
-            float height = Mathf.Min(Screen.height - 8, battleParty == null ? 124 :
+            float scale = HudScale;
+            float width = Mathf.Min(384f, Screen.width / scale);
+            float height = Mathf.Min(Screen.height / scale - 8, battleParty == null ? 124 :
                 132 + PartyRowHeight * (battleParty.Members.Length + Mathf.Min(8, battleParty.Hand)));
-            var bounds = new Rect((Screen.width - width) / 2f, (Screen.height - height) / 2f, width, height);
-            bounds = GUILayout.Window(129453, bounds, DrawBattlePartyWindow, GUIContent.none, partyWindowStyle);
+            var bounds = new Rect((Screen.width / scale - width) / 2f, (Screen.height / scale - height) / 2f, width, height);
+            using (new HudScaleScope(scale))
+            {
+                GUILayout.BeginArea(bounds, partyWindowStyle);
+                DrawBattlePartyContent();
+                GUILayout.EndArea();
+            }
             if (Event.current.type == EventType.Repaint)
-                shield?.Place(new Rect(0, 0, Screen.width, Screen.height), bounds, dismissOnClick: true);
+                shield?.Place(new Rect(0, 0, Screen.width, Screen.height),
+                    new Rect(bounds.position * scale, bounds.size * scale), dismissOnClick: true);
         }
 
-        private void DrawBattlePartyWindow(int id)
+        private void DrawBattlePartyContent()
         {
             var heading = GUILayoutUtility.GetRect(1, 40, GUILayout.ExpandWidth(true));
             var avatar = new Rect(heading.x, heading.y, 32, 32);

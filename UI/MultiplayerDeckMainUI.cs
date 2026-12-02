@@ -136,9 +136,10 @@ namespace MultiplayerDeck
         }
 
         // Search the screen edges for space beside the game's active menu controls.
-        private Rect FindEntry(float width, float height, Rect minimap)
+        private Rect FindEntry(float width, float height, Rect minimap, float scale)
         {
-            const float margin = 10f;
+            float margin = 10f * scale;
+            float inset = 48f * scale;
             var occupied = new System.Collections.Generic.List<Rect>();
             foreach (var control in UnityEngine.UI.Selectable.allSelectables)
             {
@@ -154,12 +155,12 @@ namespace MultiplayerDeck
                 occupied.Add(Rect.MinMaxRect(minimap.xMin - margin, minimap.yMin - margin,
                     minimap.xMax + margin, minimap.yMax + margin));
                 var below = new Rect(Mathf.Clamp(minimap.xMax - width, margin, Screen.width - width - margin),
-                    Mathf.Max(48f, minimap.yMax + margin), width, height);
-                if (below.xMin >= 0 && below.xMax <= Screen.width && below.yMax <= Screen.height - 48f &&
+                    Mathf.Max(inset, minimap.yMax + margin), width, height);
+                if (below.xMin >= 0 && below.xMax <= Screen.width && below.yMax <= Screen.height - inset &&
                     !occupied.Any(r => r.Overlaps(below))) return below;
             }
             // The version label and bottom links on the title screen are not Selectables.
-            for (float y = 48f; y + height <= Screen.height - 48f; y += height + margin)
+            for (float y = inset; y + height <= Screen.height - inset; y += height + margin)
             {
                 foreach (float x in new[] { Screen.width - width - margin, margin })
                 {
@@ -218,15 +219,16 @@ namespace MultiplayerDeck
                 Rect entry = new Rect();
                 if (!inGame || votes.Length != 0)
                 {
-                    float width = votes.Length == 0 ? 152f : 214f;
-                    float height = 34f * Mathf.Max(1, votes.Length);
+                    float scale = votes.Length == 0 ? 1f : HudScale;
+                    float width = votes.Length == 0 ? 152f : 214f * scale;
+                    float height = 34f * scale * Mathf.Max(1, votes.Length);
                     var minimap = votes.Length == 0 ? Rect.zero : MinimapBounds();
                     if (Time.unscaledTime >= nextLayout || requestedLayout != new Vector2(width, height) ||
                         roomEntry.Overlaps(minimap))
                     {
                         requestedLayout = new Vector2(width, height);
                         nextLayout = Time.unscaledTime + 0.25f;
-                        roomEntry = FindEntry(width, height, minimap);
+                        roomEntry = FindEntry(width, height, minimap, scale);
                     }
                     entry = roomEntry;
                     if (entry.width > 0 && votes.Length == 0)
@@ -235,8 +237,9 @@ namespace MultiplayerDeck
                     }
                     else if (entry.width > 0)
                     {
-                        for (int i = 0; i < votes.Length; i++)
-                            DrawVoteAction(votes[i], new Rect(entry.x, entry.y + i * 34f, entry.width, 34f));
+                        using (new HudScaleScope(scale))
+                            for (int i = 0; i < votes.Length; i++)
+                                DrawVoteAction(votes[i], new Rect(entry.x / scale, entry.y / scale + i * 34f, entry.width / scale, 34f));
                     }
                 }
                 DrawMapPartyTarget(entry);

@@ -18,6 +18,21 @@ namespace MultiplayerDeck
         private static readonly Color mint = new Color(.58f, .91f, .86f);
         private static readonly Color ink = new Color(.08f, .13f, .18f);
 
+        private static float HudScale => Mathf.Max(1f, Mathf.Min(Screen.width / 1280f, Screen.height / 720f));
+
+        private readonly struct HudScaleScope : System.IDisposable
+        {
+            private readonly Matrix4x4 previous;
+
+            public HudScaleScope(float scale)
+            {
+                previous = GUI.matrix;
+                GUIUtility.ScaleAroundPivot(Vector2.one * scale, Vector2.zero);
+            }
+
+            public void Dispose() => GUI.matrix = previous;
+        }
+
         private static GUIStyle Caption(int size, Color color, bool bold = false)
         {
             return new GUIStyle(GUI.skin.label) {
