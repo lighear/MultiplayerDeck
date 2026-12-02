@@ -27,29 +27,69 @@ namespace MultiplayerDeck
                 }
                 var prefab = result.Result;
                 if (prefab.GetComponentInChildren<ParticleSystem>(true) == null) return;
+                actors.RemoveAll(actor => actor == null || actor.IsDead);
+                if (actors.Count == 0) return;
+                var controller = prefab.GetComponent<SkillParticle>();
+                bool allHit = controller != null && (controller.AllHitForce || controller.AllHit && actors.Count > 1);
                 foreach (var actor in actors)
-                    if (actor != null && !actor.IsDead) PlayAt(battle, prefab, actor.GetTopPos());
+                {
+                    PlayAt(battle, prefab, actor, controller, allHit);
+                    if (allHit) break;
+                }
             };
         }
 
-        private static void PlayAt(BattleSystem battle, GameObject prefab, Vector3 position)
+        private static void PlayAt(BattleSystem battle, GameObject prefab, BattleEnemy target, SkillParticle controller, bool allHit)
         {
             // SkillParticle.Awake registers live attacks. Strip scripts before the clone can enter the scene.
             var root = new GameObject("Remote skill particles");
             root.SetActive(false);
             root.transform.SetParent(battle.transform, false);
+            Vector3 position = target.GetTopPos();
+            var head = target.MyUIObject?.custom?.Head;
+            if (controller != null)
+            {
+                if (allHit)
+                {
+                    var enemies = battle.EnemyTeam.AliveChars;
+                    if (enemies.Count > 0)
+                        position = new Vector3(battle.MonsterPos.transform.position.x,
+                            enemies.Average(e => e.GetPos().y), enemies.Min(e => e.GetPos().z));
+                }
+                if (controller.SpacialCG_NoChangePosition) position = prefab.transform.position;
+                else if (controller.GroundOut) position.y = 0.1f;
+                else if (!allHit && controller.HeadOut && head != null) position = head.position;
+            }
             root.transform.position = position;
-            var controller = prefab.GetComponent<SkillParticle>();
             float lifetime = controller != null && controller.Deadtime > 0f ? controller.Deadtime : 3f;
             Object.Destroy(root, Mathf.Clamp(lifetime, 0.5f, 10f));
             var effect = Object.Instantiate(prefab, root.transform, false);
             effect.transform.localPosition = Vector3.zero;
+            var clone = effect.GetComponent<SkillParticle>();
+            if (clone != null && clone.GroundOut && clone.HitPosObject != null)
+            {
+                var hit = clone.HitPosObject.transform;
+                if (clone.HeadOut && head != null) hit.position = new Vector3(0, head.position.y, 0);
+                else hit.localPosition = new Vector3(0, target.GetTopPos().y, 0);
+            }
             foreach (var script in effect.GetComponentsInChildren<MonoBehaviour>(true))
-                if (script != null) Object.DestroyImmediate(script);
+                if (script != null && !(script is _2dxFX_BlurHQ)) Object.DestroyImmediate(script);
 
-            if (effect.GetComponentsInChildren<MonoBehaviour>(true).Any(script => script != null)) return;
+            if (effect.GetComponentsInChildren<MonoBehaviour>(true).Any(s => s != null && !(s is _2dxFX_BlurHQ))) return;
             foreach (var behaviour in effect.GetComponentsInChildren<Behaviour>(true))
-                if (behaviour != null) behaviour.enabled = false;
+            {
+                if (behaviour == null || behaviour is _2dxFX_BlurHQ) continue;
+                if (behaviour is Animator animator && animator.runtimeAnimatorController != null &&
+                    animator.GetBehaviours<StateMachineBehaviour>().Length == 0)
+                {
+                    animator.fireEvents = false;
+                    animator.applyRootMotion = false;
+                }
+                else if (behaviour is Animation animation && animation.Cast<AnimationState>().All(s => s.clip.events.Length == 0))
+                    continue;
+                else if (behaviour is Camera) Object.DestroyImmediate(behaviour);
+                else behaviour.enabled = false;
+            }
             foreach (var collider in effect.GetComponentsInChildren<Collider>(true)) collider.enabled = false;
             foreach (var collider in effect.GetComponentsInChildren<Collider2D>(true)) collider.enabled = false;
             foreach (var body in effect.GetComponentsInChildren<Rigidbody>(true)) body.isKinematic = true;
