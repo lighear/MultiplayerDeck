@@ -538,6 +538,7 @@
     <Compile Include="UI\RemoteCharacterSheet.cs" />
     <Compile Include="UI\RemotePartyPanel.cs" />
     <Compile Include="UI\RemoteSheetHover.cs" />
+    <Compile Include="UI\TeammateCastRow.cs" />
     <Compile Include="UI\RoomMembers.cs" />
     <Compile Include="UI\RoomStyles.cs" />
     <Compile Include="UI\VotePanel.cs" />

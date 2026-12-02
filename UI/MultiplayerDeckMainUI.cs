@@ -172,37 +172,6 @@ namespace MultiplayerDeck
 
         private const float ConnectionButtonSpacing = 6f;
 
-        private static readonly System.Collections.Generic.List<(string Text, float Until)> recentSkills =
-            new System.Collections.Generic.List<(string, float)>();
-        private static BattleSystem recentBattle;
-
-        internal static void ShowTeammateSkill(BattleSystem battle, string player, string skill)
-        {
-            if (recentBattle != battle) recentSkills.Clear();
-            recentBattle = battle;
-            if (recentSkills.Count == 3) recentSkills.RemoveAt(0);
-            recentSkills.Add(($"{player} · {skill}", Time.unscaledTime + 4f));
-        }
-
-        private void DrawTeammateSkills()
-        {
-            if (recentBattle == null || recentBattle != BattleSystem.instance || Event.current.type != EventType.Repaint) return;
-            recentSkills.RemoveAll(s => s.Until <= Time.unscaledTime);
-            var scroll = recentBattle.ActWindow?.CountSkillSR;
-            if (recentSkills.Count == 0 || scroll == null) return;
-            var anchor = BoundsOnScreen((RectTransform)scroll.transform, scroll.GetComponentInParent<Canvas>());
-            float width = Mathf.Min(250, Screen.width / 3f);
-            float x = Mathf.Clamp(anchor.center.x < Screen.width / 2f ? anchor.xMax : anchor.xMin - width, 4, Screen.width - width - 4);
-            float y = Mathf.Clamp(anchor.yMin, 4, Screen.height - 84);
-            foreach (var row in recentSkills)
-            {
-                var rect = new Rect(x, y, width, 25);
-                Fill(rect, surface, 4);
-                GUI.Label(new Rect(x + 6, y, width - 12, 25), row.Text, playerNameStyle);
-                y += 27;
-            }
-        }
-
         private void OnGUI()
         {
             EnsureGuiResources();
@@ -233,7 +202,7 @@ namespace MultiplayerDeck
                 return;
             }
             DrawStatusNotice();
-            DrawTeammateSkills();
+
             bool inGame = FieldSystem.instance != null || BattleSystem.instance != null;
             if (!windowShow)
             {
