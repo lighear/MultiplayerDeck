@@ -33,28 +33,24 @@ namespace MultiplayerDeck
         }
         private readonly Dictionary<string, CardPortrait> portraits = new Dictionary<string, CardPortrait>();
 
-        private void LoadPortrait(string key, string skinKey)
+        private void LoadPortrait(string key)
         {
             if (string.IsNullOrEmpty(key) || portraits.ContainsKey(key)) return;
             var portrait = new CardPortrait();
             portraits.Add(key, portrait);
-            var skin = string.IsNullOrEmpty(skinKey) ? null : new GDECharacter_SkinData(skinKey);
             var data = key == "Lucy" ? null : new GDECharacterData(key);
-            string path = skin?.Face_SmallButton_Path;
-            if (string.IsNullOrEmpty(path)) path = data?.Face_SmallButton_Path;
-            if (key == "Lucy" && string.IsNullOrEmpty(path)) path = "Image/Character/SkillButton/Small/58 Lucy_Default";
+            string path = key == "Lucy" ? "Image/Character/SkillButton/Small/58 Lucy_Default" : data.Face_SmallButton_Path;
             var life = AddressableLoadManager.ManageType.Battle;
             if (!string.IsNullOrEmpty(path))
             {
                 AddressableLoadManager.LoadManagedAsset<Sprite>(path, life).Completed += op => portrait.Sprite = op.Result;
                 return;
             }
-            path = skin?.FaceSmallChar_Path;
-            if (string.IsNullOrEmpty(path)) path = data?.FaceSmallChar_Path;
+            path = data?.FaceSmallChar_Path;
             float scale = .7f;
             if (string.IsNullOrEmpty(path))
             {
-                path = string.IsNullOrEmpty(skin?.FaceOriginChar_Path) ? data?.FaceOriginChar_Path : skin.FaceOriginChar_Path;
+                path = data?.FaceOriginChar_Path;
                 scale = .3f;
             }
             if (string.IsNullOrEmpty(path)) return;
@@ -149,8 +145,8 @@ namespace MultiplayerDeck
             ui.receivedAt = Time.unscaledTime;
             ui.battleParty = message.Status;
             foreach (var member in message.Status.Members)
-                ui.LoadPortrait(member.Key, member.Skin);
-            ui.LoadPortrait("Lucy", message.Status.LucySkin);
+                ui.LoadPortrait(member.Key);
+            ui.LoadPortrait("Lucy");
             foreach (var card in message.Status.Cards ?? Array.Empty<BattlePartyStatus.HandCard>())
             {
                 if (string.IsNullOrEmpty(card.Key) || ui.handArt.ContainsKey(card.Key)) continue;
@@ -164,59 +160,85 @@ namespace MultiplayerDeck
             }
         }
 
+        private void DismissBattleParty()
+        {
+            if (inspectedBattle == null) return;
+            CloseParty();
+            windowShow = false;
+        }
+
+        private const float PartyRowHeight = 30f;
+
         private void DrawBattleParty()
         {
-            float width = Mathf.Min(424f, Screen.width);
-            float height = Mathf.Min(Screen.height - 8, battleParty == null ? 133 : 141 + 33 * battleParty.Members.Length + 42 * Mathf.Min(7, battleParty.Hand));
+            float width = Mathf.Min(384f, Screen.width);
+            float height = Mathf.Min(Screen.height - 8, battleParty == null ? 124 :
+                132 + PartyRowHeight * (battleParty.Members.Length + Mathf.Min(8, battleParty.Hand)));
             var bounds = new Rect((Screen.width - width) / 2f, (Screen.height - height) / 2f, width, height);
-            if (Event.current.type == EventType.Repaint) shield?.Place(new Rect(), bounds);
-            GUILayout.Window(129453, bounds, DrawBattlePartyWindow, GUIContent.none, windowStyle);
+            bounds = GUILayout.Window(129453, bounds, DrawBattlePartyWindow, GUIContent.none, partyWindowStyle);
+            if (Event.current.type == EventType.Repaint)
+                shield?.Place(new Rect(0, 0, Screen.width, Screen.height), bounds, dismissOnClick: true);
         }
 
         private void DrawBattlePartyWindow(int id)
         {
-            var heading = GUILayoutUtility.GetRect(1, 54, GUILayout.ExpandWidth(true));
-            var avatar = new Rect(heading.x, heading.y + 1, 41, 41);
-            Fill(avatar, new Color32(77, 66, 56, 255), 5);
+            var heading = GUILayoutUtility.GetRect(1, 40, GUILayout.ExpandWidth(true));
+            var avatar = new Rect(heading.x, heading.y, 32, 32);
+            Fill(avatar, new Color32(102, 92, 76, 255), 3);
             if (inspected.pixmap != null) GUI.DrawTexture(avatar, inspected.pixmap, ScaleMode.ScaleToFit);
             else GUI.Label(avatar, string.IsNullOrEmpty(inspected.userName) ? "?" : System.Globalization.StringInfo.GetNextTextElement(inspected.userName), avatarStyle);
-            GUI.Label(new Rect(heading.x + 51, heading.y - 3, heading.width - 120, 28), inspected.userName, headerStyle);
-            if (battleParty != null)
-                GUI.Label(new Rect(heading.x + 52, heading.y + 25, heading.width - 123, 19), "法力 " + battleParty.Mana, mutedStyle);
-            bool close = GUI.Button(new Rect(heading.xMax - 66, heading.y + 5, 64, 27), "返回  F", smallButton);
-            Fill(new Rect(heading.x, heading.yMax - 5, heading.width, 1), new Color32(145, 122, 85, 255), 0);
+            GUI.Label(new Rect(heading.x + 40, heading.y, heading.width - 120, 32), inspected.userName, headerStyle);
+            bool close = GUI.Button(new Rect(heading.xMax - 64, heading.y + 2, 64, 27), "返回  F", smallButton);
+            Fill(new Rect(heading.x, heading.yMax - 4, heading.width, 1), new Color32(133, 115, 84, 255), 0);
             if (battleParty == null || Time.unscaledTime - receivedAt > 5f)
                 GUILayout.Label("等待队友的战斗状态…", mutedStyle);
             else
             {
+                var template = BattleSystem.instance.ActWindow.Window.SkillButton.GetComponentInChildren<SkillButton>(true);
+                var mana = GUILayoutUtility.GetRect(1, 32, GUILayout.ExpandWidth(true));
+                GUI.Label(new Rect(mana.x, mana.y, 44, 28), "法力", subTitleStyle);
+                GUI.Label(new Rect(mana.x + 42, mana.y - 1, 40, 28), battleParty.Mana.ToString(), headerStyle);
+                int pips = Mathf.Clamp(Mathf.Max(battleParty.Mana, battleParty.MaxMana), 0, 10);
+                var previousColor = GUI.color;
+                for (int i = 0; i < pips; i++)
+                {
+                    GUI.color = i < battleParty.Mana ? previousColor : new Color(.36f, .34f, .44f, .75f);
+                    DrawSprite(new Rect(mana.x + 82 + 18 * i, mana.y + 4, 20, 20), template.OriginMP);
+                }
+                GUI.color = previousColor;
                 battleScroll = GUILayout.BeginScrollView(battleScroll);
                 var ally = BattleSystem.instance.AllyTeam.Chars.OfType<BattleAlly>().FirstOrDefault(a => a != null);
                 foreach (var member in battleParty.Members)
                 {
-                    var rect = GUILayoutUtility.GetRect(1, 33, GUILayout.ExpandWidth(true));
-                    DrawOwner(new Rect(rect.x, rect.y + 2, 38, 27), member.Key);
-                    GUI.Label(new Rect(rect.x + 44, rect.y, 96, 28), member.Name + (member.Dead ? " · 倒下" : ""), playerNameStyle);
-                    var hp = new Rect(rect.x + 144, rect.y + 6, Mathf.Max(1, rect.width - 146), 17);
-                    Fill(hp, Color.black, 2);
+                    var rect = GUILayoutUtility.GetRect(1, PartyRowHeight, GUILayout.ExpandWidth(true));
+                    DrawOwner(new Rect(rect.x, rect.y + 3, 33, 24), member.Key);
+                    GUI.Label(new Rect(rect.x + 40, rect.y, 94, PartyRowHeight), member.Name + (member.Dead ? " · 倒下" : ""), playerNameStyle);
+                    var hp = new Rect(rect.x + 132, rect.y + 6, Mathf.Max(1, rect.width - 132), 18);
+                    Fill(hp, Color.black, 1);
                     float max = Mathf.Max(1, Mathf.Max(member.MaxHp, member.Hp));
                     DrawHealthSegment(hp, member.Recovery / max, ally?.HPMin?.sprite, new Color32(79, 165, 73, 255));
                     DrawHealthSegment(hp, member.Hp / max, ally?.UI.HP_Image?.sprite, new Color32(176, 37, 39, 255));
                     GUI.Label(hp, $"  {member.Hp} / {member.MaxHp}", playerNameStyle);
                 }
-                Divider();
-                GUILayout.Label("手牌   " + battleParty.Hand, subTitleStyle);
-                var template = BattleSystem.instance.ActWindow.Window.SkillButton.GetComponentInChildren<SkillButton>(true);
+                var section = GUILayoutUtility.GetRect(1, 30, GUILayout.ExpandWidth(true));
+                GUI.Label(new Rect(section.x, section.y, 88, section.height), "手牌  " + battleParty.Hand, subTitleStyle);
+                Fill(new Rect(section.x + 74, section.center.y, section.width - 74, 1), edge, 0);
                 foreach (var card in battleParty.Cards ?? Array.Empty<BattlePartyStatus.HandCard>())
                 {
-                    var slot = GUILayoutUtility.GetRect(1, 42, GUILayout.ExpandWidth(true));
-                    var row = new Rect(slot.x, slot.y + 2, slot.width, 39);
+                    var slot = GUILayoutUtility.GetRect(1, PartyRowHeight, GUILayout.ExpandWidth(true));
+                    var row = new Rect(slot.x, slot.y + 1, slot.width, PartyRowHeight - 2);
                     DrawSprite(row, template.Window.sprite);
-                    if (card.Key != null && handArt.TryGetValue(card.Key, out var art))
-                        DrawSprite(new Rect(row.xMax - row.width * .52f, row.y + 3, row.width * .48f, row.height - 6), art, true);
-                    DrawOwner(new Rect(row.x + 2, row.y + 3, 46, 33), card.Owner);
-                    DrawSprite(new Rect(row.x + 45, row.y + 3, 9, 33), template.FaceLine.sprite);
-                    GUI.Label(new Rect(row.x + 58, row.y, row.width - 104, row.height), card.Name, playerNameStyle);
-                    var crystal = new Rect(row.xMax - 41, row.y, 39, 39);
+                    var artRect = new Rect(row.x + row.width * .31f, row.y + 2, row.width * .63f, row.height - 4);
+                    if (card.Key != null && handArt.TryGetValue(card.Key, out var art) && art != null)
+                    {
+                        Fill(new Rect(row.x + 1, artRect.y, artRect.x - row.x, artRect.height), skillStripColor, 0);
+                        DrawSprite(artRect, art, true);
+                        GUI.DrawTexture(new Rect(artRect.x, artRect.y, artRect.width * .64f, artRect.height), handArtFade);
+                    }
+                    DrawOwner(new Rect(row.x + 1, row.y + 2, 34, 24), card.Owner);
+                    DrawSprite(new Rect(row.x + 33, row.y + 2, 7, 24), template.FaceLine.sprite);
+                    GUI.Label(new Rect(row.x + 44, row.y, row.width - 82, row.height), card.Name, playerNameStyle);
+                    var crystal = new Rect(row.xMax - 32, slot.y, 30, 30);
                     DrawSprite(crystal, template.OriginMP);
                     GUI.Label(crystal, card.Cost.ToString(), manaStyle);
                 }

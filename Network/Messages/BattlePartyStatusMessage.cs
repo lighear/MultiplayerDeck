@@ -55,25 +55,23 @@ namespace MultiplayerDeck.Network.Messages
 
     internal class BattlePartyStatus
     {
-        public int Mana, Hand;
-        public string LucySkin;
+        public int Mana, MaxMana, Hand;
         public Investigator[] Members;
         public HandCard[] Cards;
         internal class HandCard { public string Key, Name, Owner; public int Cost; }
 
         internal class Investigator
         {
-            public string Key, Name, Skin;
+            public string Key, Name;
             public int Hp, MaxHp, Recovery;
             public bool Dead;
 
         }
 
         internal static BattlePartyStatus Capture(BattleTeam team) => new BattlePartyStatus {
-            Mana = team.AP, Hand = team.Skills.Count, LucySkin = CharacterSkinData.GetLucySkinData()?.Key,
+            Mana = team.AP, MaxMana = team.MAXAP, Hand = team.Skills.Count,
             Members = team.Chars.Where(c => c != null && c.Info != null).Select(c => new Investigator {
                 Key = c.Info.KeyData, Name = c.Info.Name,
-                Skin = CharacterSkinData.SkinCheck(c.Info.KeyData) ? CharacterSkinData.GetSkinData(c.Info.KeyData)?.Key : null,
                 Hp = c.HP, MaxHp = c.GetStat.maxhp, Recovery = c.Recovery,
                 Dead = c.IsDead
             }).ToArray(),

@@ -27,7 +27,7 @@ namespace MultiplayerDeck
 
         private void Start()
         {
-            shield = new OverlayInputShield(transform);
+            shield = new OverlayInputShield(transform, DismissBattleParty);
             var args = Environment.GetCommandLineArgs();
             int index = Array.IndexOf(args, "-deck-playtest");
             if (index < 0 || index + 1 >= args.Length) return;

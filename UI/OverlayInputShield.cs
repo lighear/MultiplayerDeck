@@ -10,8 +10,9 @@ namespace MultiplayerDeck
         private readonly RectTransform entry;
         private readonly Image backdrop;
         private readonly RectTransform panel;
+        private readonly Button dismiss;
 
-        internal OverlayInputShield(Transform owner)
+        internal OverlayInputShield(Transform owner, UnityEngine.Events.UnityAction closeParty)
         {
             var root = new GameObject("Multiplayer UI input", typeof(RectTransform), typeof(Canvas), typeof(GraphicRaycaster));
             root.transform.SetParent(owner, false);
@@ -20,6 +21,11 @@ namespace MultiplayerDeck
             canvas.sortingOrder = short.MaxValue;
             entry = MakeTarget(root.transform, "Room button");
             backdrop = entry.GetComponent<Image>();
+            dismiss = entry.gameObject.AddComponent<Button>();
+            dismiss.transition = Selectable.Transition.None;
+            dismiss.navigation = new Navigation { mode = Navigation.Mode.None };
+            dismiss.onClick.AddListener(closeParty);
+            dismiss.enabled = false;
             panel = MakeTarget(root.transform, "Open panel");
         }
 
@@ -33,8 +39,9 @@ namespace MultiplayerDeck
             return rect;
         }
 
-        internal void Place(Rect button, Rect content, bool dimBackground = false)
+        internal void Place(Rect button, Rect content, bool dimBackground = false, bool dismissOnClick = false)
         {
+            dismiss.enabled = dismissOnClick;
             backdrop.color = dimBackground ? new Color(.02f, .04f, .08f, .54f) : Color.clear;
             SetRect(entry, button);
             SetRect(panel, content);

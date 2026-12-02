@@ -5,6 +5,9 @@ namespace MultiplayerDeck
 {
     public partial class MultiplayerDeckMainUI
     {
+        private GUIStyle partyWindowStyle;
+        private Texture2D handArtFade;
+        private static readonly Color32 skillStripColor = new Color32(29, 28, 46, 255);
         private GUIStyle manaStyle, headerStyle, subTitleStyle, mutedStyle, playerNameStyle, avatarStyle, noticeTitle, noticeDetail;
         private GUIStyle windowStyle, boxStyle, primaryButton, entryStyle, smallButton, inputStyle, selectedTab, soloButton;
         private readonly List<Texture2D> roomTextures = new List<Texture2D>();
@@ -83,13 +86,23 @@ namespace MultiplayerDeck
         {
             if (windowStyle != null) return;
             windowStyle = SurfaceStyle(ink, edge, 14);
+            partyWindowStyle = SurfaceStyle(new Color32(22, 22, 33, 249), new Color32(118, 105, 90, 255), 12);
+            handArtFade = new Texture2D(96, 1, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            for (int x = 0; x < handArtFade.width; x++)
+            {
+                Color color = skillStripColor;
+                color.a = 1f - Mathf.SmoothStep(0f, 1f, x / (handArtFade.width - 1f));
+                handArtFade.SetPixel(x, 0, color);
+            }
+            handArtFade.Apply(false, true);
+            roomTextures.Add(handArtFade);
             boxStyle = SurfaceStyle(surface, edge, 9);
             headerStyle = Caption(21, Color.white, true);
             subTitleStyle = Caption(17, Color.white, true);
             playerNameStyle = Caption(15, Color.white, true);
             mutedStyle = Caption(13, quiet);
             mutedStyle.wordWrap = true;
-            manaStyle = Caption(16, Color.white, true);
+            manaStyle = Caption(20, Color.white, true);
             manaStyle.alignment = TextAnchor.MiddleCenter;
             avatarStyle = Caption(17, mint, true);
             avatarStyle.alignment = TextAnchor.MiddleCenter;
