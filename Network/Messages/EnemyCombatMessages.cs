@@ -83,6 +83,43 @@ namespace MultiplayerDeck.Network.Messages
         public bool Critical;
     }
 
+    public sealed class TeammateHit : NetworkMessage
+    {
+        private string battleId, enemy;
+        private int damage;
+        private bool critical, pain;
+        private UnityEngine.Vector3 position;
+
+        internal static void Send(BattleChar target, UnityEngine.Vector3 position, int damage, bool critical, bool pain)
+        {
+            var opening = BattleSyncManager.Instance.battleStartDeckManager;
+            if (!opening.Active || !opening.deckReceived || !EnemyRoster.For(BattleSystem.instance).TryIdentify(target, out var id)) return;
+            MessageDispatcher.Send(new TeammateHit { battleId = opening.BattleId, enemy = id, position = position,
+                damage = damage, critical = critical, pain = pain });
+        }
+
+        public override void Serialize(BinaryWriter w)
+        {
+            w.Write(battleId); w.Write(enemy); w.Write(damage); w.Write(critical); w.Write(pain);
+            w.Write(position.x); w.Write(position.y); w.Write(position.z);
+        }
+        public override void Deserialize(BinaryReader r)
+        {
+            battleId = r.ReadString(); enemy = r.ReadString(); damage = r.ReadInt32(); critical = r.ReadBoolean(); pain = r.ReadBoolean();
+            position = new UnityEngine.Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
+        }
+        public override void Handle(RemotePlayer sender)
+        {
+            var battle = BattleSystem.instance;
+            var opening = BattleSyncManager.Instance.battleStartDeckManager;
+            if (battle == null || !opening.Active || opening.BattleId != battleId) return;
+            EnemyRoster.For(battle).Actors.TryGetValue(enemy, out var target);
+            var view = Misc.UIInst(battle.EffectViewOb);
+            view.transform.position = target != null && !target.IsDead ? target.GetTopPos() : position;
+            view.GetComponent<EffectView>().InputDamage(damage, critical, false, pain);
+        }
+    }
+
     public class EnemyCombatSnapshot : NetworkMessage
     {
         public string Client, Battle;

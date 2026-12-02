@@ -127,7 +127,7 @@ namespace MultiplayerDeck
                 if (others.Count < 2) return true;
                 var lobby = TogetherManager.ActiveLobby;
                 var skill = __instance.Myskill;
-                ExchangeRecipientPicker.Open(others, player =>
+                ExchangeRecipientPicker.Open(others, skill, player =>
                 {
                     if (__instance == null || __instance.Myskill != skill || __instance.IsNowCasting || HandLocked ||
                         TogetherManager.ActiveLobby != lobby || !skill.MyTeam.Skills.Contains(skill) ||

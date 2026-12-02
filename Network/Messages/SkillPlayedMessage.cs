@@ -44,6 +44,7 @@ namespace MultiplayerDeck.Network.Messages
             var battle = BattleSystem.instance;
             if (battle == null || (battleKey != null && battleKey != (battle.MainQueueData?.Key ?? ""))) return;
             BattleSyncManager.Instance.ApplyRemoteSkillName(SkillName);
+            MultiplayerDeckMainUI.ShowTeammateSkill(battle, sender?.userName, SkillName);
             if (!string.IsNullOrEmpty(skillKey)) RemoteSkillVisual.Play(battle, skillKey, targets);
         }
     }

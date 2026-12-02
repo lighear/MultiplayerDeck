@@ -10,6 +10,40 @@ using UnityEngine.UI;
 using HarmonyLib;
 namespace MultiplayerDeck
 {
+    internal sealed class TeammateMapMarker : MonoBehaviour
+    {
+        internal ulong Player;
+        private TMPro.TextMeshProUGUI label;
+        private float visibleUntil = -1;
+        internal void Observe(bool sameMap) => visibleUntil = sameMap ? Time.unscaledTime + 2f : -1;
+
+        private void LateUpdate()
+        {
+            var map = FieldSystem.instance?.MiniMap;
+            bool show = Time.unscaledTime < visibleUntil && map != null && map.MiniLocation != null &&
+                BattleSystem.instance == null;
+            if (!show)
+            {
+                if (label != null) label.enabled = false;
+                return;
+            }
+            if (label == null)
+            {
+                label = new GameObject("Teammate map marker", typeof(RectTransform)).AddComponent<TMPro.TextMeshProUGUI>();
+                label.transform.SetParent(map.MiniLocation.transform.parent, false);
+                label.rectTransform.pivot = new Vector2(0, .5f);
+                label.rectTransform.sizeDelta = new Vector2(120, 18);
+                label.fontSize = 12;
+                label.richText = label.raycastTarget = label.enableWordWrapping = false;
+                label.color = new Color(.55f, 1f, .92f);
+                label.alignment = TMPro.TextAlignmentOptions.MidlineLeft;
+                label.text = "● " + TogetherManager.players.FirstOrDefault(p => p.steamUser.m_SteamID == Player)?.userName;
+            }
+            label.enabled = true;
+            label.transform.localPosition = map.WorldToMinimap(transform.position) - new Vector2(4, 0);
+        }
+        private void OnDestroy() { if (label != null) Destroy(label.gameObject); }
+    }
 
 
     /// <summary>
@@ -315,7 +349,6 @@ namespace MultiplayerDeck
 
                 if (LocalFieldPlayer == null)
                 {
-                    Debug.Log("[MultiLucySkelController] Waiting for FieldSystem to be ready...");
                     yield return null;
                     continue;
                 }
@@ -371,6 +404,7 @@ namespace MultiplayerDeck
             remoteController.enabled = true;
 
             RegisterPlayerController(steamId, remoteController);
+            remoteObj.AddComponent<TeammateMapMarker>().Player = steamId;
 
             CreatePlayerNameTag(remoteObj, steamId);
 
@@ -517,6 +551,9 @@ namespace MultiplayerDeck
         /// 外部网络接收回调入口。由 NetworkHelper 调用。
         /// </summary>
         public static void OnReceiveRemoteState(ulong steamId, Vector2 pos, float jumpY, float timestamp, bool isMoving, bool facingRight, string skinName = null)
+            => OnReceiveRemoteState(steamId, pos, jumpY, timestamp, isMoving, facingRight, skinName, false);
+
+        internal static void OnReceiveRemoteState(ulong steamId, Vector2 pos, float jumpY, float timestamp, bool isMoving, bool facingRight, string skinName, bool sameMap)
         {
             EnsureRemotePlayerController(steamId);
 
@@ -527,6 +564,8 @@ namespace MultiplayerDeck
             var list = _syncBuffers[steamId];
 
             if (list.Count > 0 && timestamp <= list[list.Count - 1].Timestamp) return;
+            if (_playerControllers.TryGetValue(steamId, out var visual) && visual != null)
+                visual.GetComponent<TeammateMapMarker>()?.Observe(sameMap);
 
             list.Add(new SyncPacket { Timestamp = timestamp, WorldPosition = pos, JumpLocalY = jumpY, IsMoving = isMoving, FacingRight = facingRight });
             if (list.Count > MaxBufferSize) list.RemoveRange(0, list.Count - MaxBufferSize);

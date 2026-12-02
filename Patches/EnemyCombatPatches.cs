@@ -31,7 +31,9 @@ namespace MultiplayerDeck
 
             private static void Postfix(BattleChar __instance, string key, BattleChar UseState, Buff __result)
             {
-                if (__result == null || !(__instance is BattleEnemy) || !EnemyBuffReplica.Supports(key) || UseState == null) return;
+                // The game's initial enemy dummy can be a managed BattleEnemy without a Unity object.
+                bool dummyEnemy = UseState is BattleEnemy && UseState.Dummy;
+                if (__result == null || !(__instance is BattleEnemy) || !EnemyBuffReplica.Supports(key) || (!dummyEnemy && UseState == null)) return;
                 var session = EnemyCombatSession.Current;
                 if (session == null || session.ApplyingBuff || __result.StackNum == 0) return;
                 string sourceEnemy = null;
@@ -40,7 +42,9 @@ namespace MultiplayerDeck
                     if (!MultiplayerDeck_Plugin.IsLobbyOwner || !VanillaEnemyBuffs.EnemyCasts.Contains(key)) return;
                     var roster = EnemyRoster.For(BattleSystem.instance);
                     roster.Observe(BattleSystem.instance);
-                    if (!roster.TryIdentify(UseState, out sourceEnemy)) return;
+                    if (dummyEnemy)
+                        sourceEnemy = EnemyBuffReplica.DummyEnemySource;
+                    else if (!roster.TryIdentify(UseState, out sourceEnemy)) return;
                 }
                 else if (!UseState.Info.Ally) return;
                 var buff = __result;

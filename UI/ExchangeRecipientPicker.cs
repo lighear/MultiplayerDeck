@@ -14,6 +14,8 @@ namespace MultiplayerDeck
     internal static class ExchangeRecipientPicker
     {
         private static SelectSkillList active;
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Skill, RemotePlayer> previews =
+            new System.Runtime.CompilerServices.ConditionalWeakTable<Skill, RemotePlayer>();
 
         internal static IEnumerable<RemotePlayer> Teammates() => TogetherManager.players.Where(p =>
             TogetherManager.currentUser != null && !p.IsUser(TogetherManager.currentUser.steamUser));
@@ -24,7 +26,7 @@ namespace MultiplayerDeck
             return others.Length == 1 ? others[0].steamUser.m_SteamID : 0;
         }
 
-        internal static void Open(List<RemotePlayer> players, Action<RemotePlayer> select)
+        internal static void Open(List<RemotePlayer> players, Skill exchanged, Action<RemotePlayer> select)
         {
             if (active != null) return;
             var team = BattleSystem.instance.AllyTeam;
@@ -33,8 +35,11 @@ namespace MultiplayerDeck
             {
                 var card = Skill.TempSkill(GDEItemKeys.Skill_S_Lucy_0, team.LucyChar, team);
                 card.MySkill.Name = string.IsNullOrEmpty(player.userName) ? "未命名玩家" : player.userName;
-                card.MySkill.Description = "";
+                card.MySkill.Description = $"将{exchanged.MySkill.Name}交给{card.MySkill.Name}。";
+                card.MySkill.Target = new GDEs_targettypeData(GDEItemKeys.s_targettype_Misc);
+                card.Disposable = card.NotCount = card.isExcept = false;
                 card.AllExtendeds.Clear();
+                previews.Add(card, player);
                 cards.Add(card);
             }
 
@@ -54,7 +59,7 @@ namespace MultiplayerDeck
                 button.SkillTypeImage.gameObject.SetActive(false);
                 button.TargetText.gameObject.SetActive(false);
                 button.TargetImage.gameObject.SetActive(false);
-                SetPortrait(button, player);
+                SetPortrait(button.SkillImage, button.Name, player);
                 // The ordinary picker also unlocks clicked skills in the collection.
                 // These previews represent room members and only deliver the exchanged card.
                 button.ClickDelegate = clicked =>
@@ -65,10 +70,10 @@ namespace MultiplayerDeck
                     select(player);
                 };
             }
-            window.StartCoroutine(WatchRoster(window, players, select));
+            window.StartCoroutine(WatchRoster(window, players, exchanged, select));
         }
 
-        private static IEnumerator WatchRoster(SelectSkillList window, List<RemotePlayer> players, Action<RemotePlayer> select)
+        private static IEnumerator WatchRoster(SelectSkillList window, List<RemotePlayer> players, Skill exchanged, Action<RemotePlayer> select)
         {
             var lobby = TogetherManager.ActiveLobby;
             while (active == window)
@@ -82,14 +87,29 @@ namespace MultiplayerDeck
                 window.ForceDelete();
                 if (TogetherManager.ActiveLobby != lobby) yield break;
                 if (others.Count == 1) select(others[0]);
-                else if (others.Count > 1) Open(others, select);
+                else if (others.Count > 1) Open(others, exchanged, select);
                 yield break;
             }
         }
 
-        private static void SetPortrait(SkillButton button, RemotePlayer player)
+        [HarmonyLib.HarmonyPatch(typeof(SkillToolTip), nameof(SkillToolTip.Input))]
+        private static class RecipientTooltip
         {
-            var art = button.SkillImage;
+            private static void Postfix(SkillToolTip __instance, Skill Skill)
+            {
+                if (!previews.TryGetValue(Skill, out var player)) return;
+                __instance.Name.richText = __instance.Desc.richText = false;
+                __instance.Name.text = Skill.MySkill.Name;
+                __instance.Desc.text = Skill.MySkill.Description;
+                __instance.TargetType.text = "无指向";
+                __instance.TargetTypeBack.gameObject.SetActive(true);
+                __instance.PlusTooltip.gameObject.SetActive(false);
+                SetPortrait(__instance.SkillImage, __instance.Name, player);
+            }
+        }
+
+        private static void SetPortrait(Image art, TMP_Text name, RemotePlayer player)
+        {
             art.enabled = false;
             var backdrop = new GameObject("CardBackground", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
             backdrop.rectTransform.SetParent(art.transform, false);
@@ -112,12 +132,12 @@ namespace MultiplayerDeck
             else
             {
                 var label = portrait.AddComponent<TextMeshProUGUI>();
-                label.font = button.Name.font;
+                label.font = name.font;
                 label.fontSize = 44;
                 label.richText = false;
                 label.alignment = TextAlignmentOptions.Center;
                 label.raycastTarget = false;
-                label.text = StringInfo.GetNextTextElement(button.Myskill.MySkill.Name);
+                label.text = StringInfo.GetNextTextElement(name.text);
             }
         }
     }

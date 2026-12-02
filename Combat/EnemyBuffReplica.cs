@@ -8,6 +8,7 @@ namespace MultiplayerDeck
 {
     internal sealed class EnemyBuffReplica
     {
+        internal const string DummyEnemySource = "DummyCharEnemy";
         private readonly Dictionary<Buff,float> defense = new Dictionary<Buff,float>();
         private readonly System.Runtime.CompilerServices.ConditionalWeakTable<StackBuff, EnemyChange> layers =
             new System.Runtime.CompilerServices.ConditionalWeakTable<StackBuff, EnemyChange>();
@@ -108,8 +109,9 @@ namespace MultiplayerDeck
             {
                 BattleChar source;
                 if (change.SourceEnemy == null) source = Source(change.Source);
+                else if (change.SourceEnemy == DummyEnemySource) source = BattleSystem.instance.DummyCharEnemy;
                 else if (!roster.Actors.TryGetValue(change.SourceEnemy, out source)) source = target;
-                if (source == null) return null;
+                if (ReferenceEquals(source, null) || (change.SourceEnemy != DummyEnemySource && source == null)) return null;
                 if (buff == null) buff = Attach(target, change.Key, source, change.Amount);
                 else
                 {

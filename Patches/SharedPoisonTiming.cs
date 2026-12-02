@@ -75,9 +75,17 @@ namespace MultiplayerDeck
             yield return CodeInstruction.Call(typeof(SharedPoisonTiming), nameof(SharedPoisonTiming.TakePainTarget));
             yield return new CodeInstruction(OpCodes.Stloc, show);
             var setHp = AccessTools.PropertySetter(typeof(BattleChar), nameof(BattleChar.HP));
+            var display = AccessTools.Method(typeof(EffectView), nameof(EffectView.InputDamage));
             foreach (var instruction in instructions)
             {
-                if (instruction.Calls(setHp))
+                if (instruction.Calls(display))
+                {
+                    yield return new CodeInstruction(OpCodes.Ldarg_0).MoveLabelsFrom(instruction);
+                    yield return new CodeInstruction(OpCodes.Ldarg_1);
+                    yield return new CodeInstruction(OpCodes.Ldloc, show);
+                    yield return CodeInstruction.Call(typeof(SharedPainNumber), nameof(DisplayHit));
+                }
+                else if (instruction.Calls(setHp))
                 {
                     yield return new CodeInstruction(OpCodes.Ldarg_2).MoveLabelsFrom(instruction);
                     yield return new CodeInstruction(OpCodes.Ldarg_3);
@@ -86,6 +94,14 @@ namespace MultiplayerDeck
                 }
                 else yield return instruction;
             }
+        }
+
+        private static void DisplayHit(EffectView view, int damage, bool critical, bool ally, bool pain,
+            BattleChar target, BattleChar user, bool sharedTick)
+        {
+            view.InputDamage(damage, critical, ally, pain);
+            if (!sharedTick && !ally && MultiplayerDeck_Plugin.IsMultiplayer && user?.Info.Ally == true)
+                Network.Messages.TeammateHit.Send(target, view.transform.position, damage, critical, pain);
         }
 
         private static void ApplyHealth(BattleChar target, int hp, int damage, bool critical, bool show)
