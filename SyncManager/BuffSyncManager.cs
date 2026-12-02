@@ -60,8 +60,14 @@ namespace MultiplayerDeck
 
             public static Buff AddBuffDirectly(BattleChar target, string key, BattleChar user, bool noEffect = false, int stackNum = 0, bool noStack = false, int lifeTime = 0, bool noLifeTime = false)
             {
-                return OriginalBuffAdd(target, key, user, noEffect, stackNum, noStack, lifeTime, noLifeTime);
+                var previous = replay;
+                replay = (target, key);
+                try { return OriginalBuffAdd(target, key, user, noEffect, stackNum, noStack, lifeTime, noLifeTime); }
+                finally { replay = previous; }
             }
+
+            // Registered custom buffs go through native BuffAdd on receipt, including its listeners.
+            internal static (BattleChar Target, string Key) replay;
 
             [HarmonyPostfix]
             public static void Postfix(BattleChar __instance, string key, BattleChar UseState, ref Buff __result)
@@ -133,6 +139,13 @@ namespace MultiplayerDeck
             }
 
 
+        }
+
+        [HarmonyPatch(typeof(B_Ilya_4_T), nameof(B_Ilya_4_T.Buffadded))]
+        private static class FrostOnRegisteredBuff
+        {
+            private static bool Prefix(BattleChar BuffTaker, Buff addedbuff) =>
+                BuffSyncPatch.replay.Target != BuffTaker || BuffSyncPatch.replay.Key != addedbuff.BuffData.Key;
         }
 
     }

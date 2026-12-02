@@ -98,9 +98,9 @@ namespace MultiplayerDeck
             buff.BuffStatUpdate();
         }
 
-        internal void ApplyCommand(BattleChar target, EnemyChange change, EnemyRoster roster)
+        internal Buff ApplyCommand(BattleChar target, EnemyChange change, EnemyRoster roster)
         {
-            if (!Supports(change.Key)) return;
+            if (!Supports(change.Key)) return null;
             if (change.Key == GDEItemKeys.Buff_B_ShadowPriest_4_T && change.Removed != null)
                 ForgetSacrifice(target, change.Removed);
             var buff = target.BuffReturn(change.Key, false);
@@ -109,7 +109,7 @@ namespace MultiplayerDeck
                 BattleChar source;
                 if (change.SourceEnemy == null) source = Source(change.Source);
                 else if (!roster.Actors.TryGetValue(change.SourceEnemy, out source)) source = target;
-                if (source == null) return;
+                if (source == null) return null;
                 if (buff == null) buff = Attach(target, change.Key, source, change.Amount);
                 else
                 {
@@ -138,16 +138,18 @@ namespace MultiplayerDeck
                 }
                 if (change.Key == "B_Queen_6_T") buff.Init();
                 target.Info.GetStatUpdate();
+                return buff;
             }
             else if (buff != null && change.Removed != null)
             {
                 var removed = new HashSet<string>(change.Removed);
                 int count = buff.StackInfo.RemoveAll(layer => layers.TryGetValue(layer, out var added) && removed.Contains(added.Layer));
-                if (count == 0) return;
+                if (count == 0) return null;
                 if (buff.StackNum == 0) buff.SetDestroyBuffTrue(false);
                 else buff.BuffStatUpdate();
                 target.Info.GetStatUpdate();
             }
+            return null;
         }
     }
 }

@@ -262,7 +262,13 @@ namespace MultiplayerDeck
         private void ApplyBuff(BattleChar actor, EnemyChange change)
         {
             ApplyingBuff = true;
-            try { Buffs.ApplyCommand(actor, change, roster); }
+            try
+            {
+                var added = Buffs.ApplyCommand(actor, change, roster);
+                if (added?.BuffData.Debuff == true)
+                    foreach (var curtain in battle.IReturn<B_TW_Blue_2_T>())
+                        curtain?.Buffadded(added.Usestate_L, actor, added);
+            }
             finally { ApplyingBuff = false; }
         }
 

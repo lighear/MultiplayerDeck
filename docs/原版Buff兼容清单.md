@@ -568,10 +568,10 @@
 | 增加1点费用 | `B_Tumbledochi_T` | 仅本机 | 依赖原版脚本成员 PlusMP::PlusMP_Skills |
 | （未命名） | `B_TutorialSandbag_P` | 仅本机 | 原版隐藏状态；只在本机保留其脚本生命周期 |
 | （未命名） | `B_TutorialSandbag2_P` | 仅本机 | 原版隐藏状态；只在本机保留其脚本生命周期 |
-| 月光帷幕 | `B_TW_Blue_2_T` | 仅本机 | 保留原版事件 Buffadded、FixedUpdate |
+| 月光帷幕 | `B_TW_Blue_2_T` | 仅本机 | 每次本机敌人获得减益，本机已有的帷幕按原版增加护盾。共享减益在接收端也触发，确认自己施加的减益不会重复触发。 |
 | 治疗力增加 | `B_TW_Blue_9_S` | 玩家施加共享 | 数据或纯属性效果；各端独立计时 |
 | 月海 | `B_TW_Blue_R2_S` | 仅本机 | 保留原版事件 BuffRemove |
-| 日炎 | `B_TW_Red_3_T` | 玩家施加共享 | 施加减益的一端触发日炎，远端施加者攻击取自对应层 |
+| 日炎 | `B_TW_Red_3_T` | 玩家施加共享 | 友军获得增益时，由获得增益的一端按原版结算伤害；月光帷幕使用原版特殊倍率。 |
 | 太阳耀斑 | `B_TW_Red_R2_S` | 玩家施加共享 | 数据或纯属性效果；各端独立计时 |
 | 黑魔法师的骷髅 | `B_WarlockSkull` | 玩家施加共享 | 数据或纯属性效果；各端独立计时 |
 | 水管 | `B_WaterHose_SwimDLC` | 仅本机 | 保留原版事件 Buffadded、DamageTakeChange_sumoperation、get_Per |
