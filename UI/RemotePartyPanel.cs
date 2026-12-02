@@ -240,11 +240,28 @@ namespace MultiplayerDeck
                     GUI.Label(new Rect(row.x + 44, row.y, row.width - 82, row.height), card.Name, playerNameStyle);
                     var crystal = new Rect(row.xMax - 32, slot.y, 30, 30);
                     DrawSprite(crystal, template.OriginMP);
-                    GUI.Label(crystal, card.Cost.ToString(), manaStyle);
+                    DrawManaCost(crystal, card.Cost);
                 }
                 GUILayout.EndScrollView();
             }
             if (close) CloseParty();
+        }
+
+        private void DrawManaCost(Rect crystal, int cost)
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            // The visible diamond is slightly right of the sprite rectangle's center.
+            crystal.x += 2;
+            var label = new GUIContent(cost.ToString());
+            var previousColor = GUI.contentColor;
+            GUI.contentColor = Color.black;
+            for (int y = -1; y <= 1; y++)
+                for (int x = -1; x <= 1; x++)
+                    if (x != 0 || y != 0)
+                        manaStyle.Draw(new Rect(crystal.x + x, crystal.y + y, crystal.width, crystal.height),
+                            label, false, false, false, false);
+            GUI.contentColor = previousColor;
+            manaStyle.Draw(crystal, label, false, false, false, false);
         }
 
         private static void DrawHealthSegment(Rect bar, float fraction, Sprite sprite, Color color)
