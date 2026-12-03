@@ -173,8 +173,9 @@ namespace MultiplayerDeck
                 {
                     VoteManager.Instance.StartVote(VoteManager.VoteTheme.EnterCrimson);
                 }
-                if (PlayData.TSavedata.UseNecklaceOn &&
-                    StageSystem.instance?.Map?.MainCamp?.MasterMapPortal?.activeInHierarchy == true)
+                // Camp.Start activates the portal on the following frame after a load.
+                if (PlayData.TSavedata.UseNecklaceOn && PlayData.GetIsCampKey(PlayData.TSavedata.NowStageMapKey) &&
+                    StageSystem.instance?.Map?.MainCamp?.MasterMapPortal != null)
                 {
                     VoteManager.Instance.StartVote(VoteManager.VoteTheme.EnterAzar);
                 }
