@@ -38,8 +38,12 @@ namespace MultiplayerDeck
             {
                 Divider();
                 if (RoomDeparture.ResumeVoteVisible) DrawResumeAction();
-                else if (RoomDeparture.Status == null) DrawReadyAction();
-                else GUILayout.Label(RoomDeparture.Status + " · " + RoomDeparture.StatusDetail, mutedStyle);
+                if (RoomDeparture.RestartVoteVisible) DrawRestartAction();
+                else if (!RoomDeparture.ResumeVoteVisible)
+                {
+                    if (RoomDeparture.Status == null) DrawReadyAction();
+                    else GUILayout.Label(RoomDeparture.Status + " · " + RoomDeparture.StatusDetail, mutedStyle);
+                }
             }
             if (FieldBattleLaunch.WaitingForChoice) GUILayout.Label(Loc.Text("MD_RoomMembers_BattleJoin"), mutedStyle);
             DrawVotePanel();
@@ -56,7 +60,7 @@ namespace MultiplayerDeck
 
         private void DrawReadyAction()
         {
-            int count = TogetherManager.players.Count(p => RoomDeparture.Progress(p) >= MemberProgress.Ready);
+            int count = TogetherManager.players.Count(p => RoomDeparture.Progress(p) == MemberProgress.Ready || RoomDeparture.Progress(p) == MemberProgress.Selected);
             GUILayout.BeginHorizontal();
             GUILayout.BeginVertical();
             GUILayout.Label(Loc.Format("MD_RoomMembers_ReadyCount", count, TogetherManager.players.Count), subTitleStyle);
@@ -85,6 +89,19 @@ namespace MultiplayerDeck
             string action = RoomDeparture.NeedsResumeConfirmation ? Loc.Text("MD_RoomMembers_ConfirmLoad") : mayWithdraw ? Loc.Text("MD_RoomMembers_WithdrawLoad") : Loc.Text("MD_RoomMembers_VoteLoad");
             if (GUILayout.Button(action, mayWithdraw ? entryStyle : primaryButton))
                 RoomDeparture.ToggleResume();
+            GUI.enabled = enabled;
+        }
+
+        private void DrawRestartAction()
+        {
+            int votes = TogetherManager.players.Count(p => RoomDeparture.Progress(p) == MemberProgress.Ready);
+            GUILayout.Label(Loc.Format("MD_RoomMembers_RestartCount", votes, TogetherManager.players.Count), subTitleStyle);
+            GUILayout.Label(RoomDeparture.BlockReason ?? Loc.Text("MD_RoomMembers_RestartHint"), mutedStyle);
+            bool enabled = GUI.enabled;
+            GUI.enabled = enabled && RoomDeparture.CanToggle;
+            bool voted = RoomDeparture.AmReady;
+            if (GUILayout.Button(Loc.Text(voted ? "MD_RoomMembers_WithdrawRestart" : "MD_RoomMembers_VoteRestart"), voted ? entryStyle : primaryButton))
+                RoomDeparture.ToggleReady();
             GUI.enabled = enabled;
         }
 

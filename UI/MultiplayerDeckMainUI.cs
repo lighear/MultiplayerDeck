@@ -13,6 +13,7 @@ namespace MultiplayerDeck
         private bool steamInitialized;
         private bool windowShow;
         private bool returningToReconnect;
+        private ILobby gameplayRoom;
         private OverlayInputShield shield;
         private bool useLanMode = false;
         private string lanIp = "127.0.0.1";
@@ -49,6 +50,22 @@ namespace MultiplayerDeck
         {
             InitializeSteamWhenReady();
 
+            if (!RoomDeparture.AtTitle)
+            {
+                if (TogetherManager.ActiveLobby != null && (FieldSystem.instance != null || BattleSystem.instance != null))
+                    gameplayRoom = TogetherManager.ActiveLobby;
+            }
+            else if (gameplayRoom != null)
+            {
+                if (gameplayRoom == TogetherManager.ActiveLobby || TogetherManager.ActiveLobby == null)
+                {
+                    if (TogetherManager.ActiveLobby != null) NetworkHelper.LeaveLobby();
+                    RoomPresence.Dismiss();
+                    if (inspected != null) CloseParty();
+                    windowShow = false;
+                }
+                gameplayRoom = null;
+            }
             NetworkHelper.Update();
             RoomPresence.Tick();
             if (returningToReconnect)
@@ -292,6 +309,7 @@ namespace MultiplayerDeck
 
         private void ResolveConnectionLoss(bool reconnect)
         {
+            gameplayRoom = null;
             if (TogetherManager.ActiveLobby != null) NetworkHelper.LeaveLobby();
             RoomPresence.Dismiss();
             if (inspected != null) CloseParty();

@@ -27,6 +27,7 @@ namespace MultiplayerDeck
         private static CharSelectMainUIV2 recruitmentWindow;
         private static Character[] partyBeforeSelection;
         private static TempSaveData votedSave;
+        private static int votedSlot;
         private static readonly System.Reflection.FieldInfo menuStarting = HarmonyLib.AccessTools.Field(typeof(MainSceneScript), "Startflag");
         private static float syncAt, inspectAt;
 
@@ -44,9 +45,6 @@ namespace MultiplayerDeck
             get
             {
                 if (SaveManager.NowData == null || (!AtTitle && FieldSystem.instance == null)) return Loc.Text("MD_RoomDeparture_WaitForSave");
-                var save = SaveManager.savemanager.TempSave;
-                if (AtTitle && save?.Party?.Count > 0 && !save.DeletedFile && !save.QuickRestart)
-                    return Loc.Text("MD_RoomDeparture_ResumeAvailable");
                 var story = SaveManager.NowData.storydata;
                 if (story.MainStoryProgress == 8 && !story.IsStory5Init)
                     return Loc.Text("MD_RoomDeparture_FinishStory");
@@ -148,6 +146,8 @@ namespace MultiplayerDeck
         internal static void ToggleReady()
         {
             if (!CanToggle) return;
+            votedSave = !AmReady && HasSave ? SaveManager.savemanager.TempSave : null;
+            votedSlot = SaveManager.NowSaveSlot.SaveSlotNum;
             SetLocal(AmReady ? MemberProgress.Idle : MemberProgress.Ready);
         }
 
@@ -155,11 +155,15 @@ namespace MultiplayerDeck
         internal static bool HasSave => AtTitle && SaveManager.NowData != null &&
             SaveManager.savemanager.TempSave is TempSaveData save && save.Party?.Count > 0 && !save.DeletedFile && !save.QuickRestart;
         private static TempSaveData ResumeSource => OnAdventureMap ? PlayData.TSavedata : HasSave ? SaveManager.savemanager.TempSave : null;
+        private static bool SameSlot => SaveManager.NowSaveSlot.SaveSlotNum == votedSlot;
+        private static bool CanStartVotedSlot => AtTitle ? SameSlot && votedSave == ResumeSource : votedSave == null;
+        internal static bool RestartVoteVisible => AtTitle && (HasSave || ResumeVoteVisible) &&
+            (phase == DeparturePhase.Room || phase == DeparturePhase.Selecting && local == MemberProgress.Idle);
         // A slot change or withdrawal can cross the host's final vote packet.
         // Let that participant confirm the current slot instead of loading it without consent.
         internal static bool NeedsResumeConfirmation => phase == DeparturePhase.Resuming && !loading && AtTitle &&
             TogetherManager.currentUser != null && members.TryGetValue(TogetherManager.currentUser.steamUser.m_SteamID, out var decision) &&
-            decision == MemberProgress.ResumeReady && (!ResumeVoted || votedSave != ResumeSource);
+            decision == MemberProgress.ResumeReady && (!ResumeVoted || !SameSlot || votedSave != ResumeSource);
         internal static bool ResumeVoteVisible => NeedsResumeConfirmation || phase == DeparturePhase.Room &&
             (ResumeSource != null || members.ContainsValue(MemberProgress.ResumeReady));
         internal static bool CanVoteResume => room != null && round != null && (phase == DeparturePhase.Room || NeedsResumeConfirmation) && ResumeSource != null;
@@ -173,6 +177,7 @@ namespace MultiplayerDeck
         internal static void ToggleResume()
         {
             if (!CanVoteResume) return;
+            votedSlot = SaveManager.NowSaveSlot.SaveSlotNum;
             if (NeedsResumeConfirmation)
             {
                 votedSave = ResumeSource;
@@ -231,17 +236,17 @@ namespace MultiplayerDeck
             phase = state.Phase;
             members.Clear();
             foreach (var member in state.Members) members[member.Key] = member.Value;
-            // At the ready barrier the host commits all ready members together.
-            if (phase == DeparturePhase.Selecting && local == MemberProgress.Idle &&
-                members.TryGetValue(TogetherManager.currentUser.steamUser.m_SteamID, out var value) && value == MemberProgress.Ready)
-                local = MemberProgress.Ready;
+            // The host may have committed the earlier vote while the local player switched to Continue.
+            if (phase == DeparturePhase.Selecting && ResumeVoted) { votedSave = null; SetLocal(MemberProgress.Idle); }
         }
 
         internal static void Tick(ref bool roomOpen)
         {
             CheckRoom();
             if (room == null || TogetherManager.currentUser == null) return;
-            if (phase == DeparturePhase.Room && ResumeVoted && (RoomPresence.Visible || votedSave != ResumeSource))
+            if ((phase == DeparturePhase.Room && ResumeVoted && (RoomPresence.Visible || !SameSlot || votedSave != ResumeSource)) ||
+                (!loading && local == MemberProgress.Ready && (phase == DeparturePhase.Room || phase == DeparturePhase.Selecting) &&
+                (!CanStartVotedSlot || (phase == DeparturePhase.Room && RoomPresence.Visible))))
             {
                 votedSave = null;
                 SetLocal(MemberProgress.Idle);
@@ -262,7 +267,7 @@ namespace MultiplayerDeck
                         syncAt = Time.unscaledTime + 1f;
                         MessageDispatcher.Send(new DepartureSnapshot { Round = round, Phase = phase, Members = members });
                     }
-                    if (!loading && ResumeVoted && HasSave && votedSave == SaveManager.savemanager.TempSave)
+                    if (!loading && ResumeVoted && HasSave && SameSlot && votedSave == SaveManager.savemanager.TempSave)
                     {
                         var menu = Object.FindObjectOfType<MainSceneScript>();
                         if (menu != null && menu.Cam != null && !(bool)menuStarting.GetValue(menu))
@@ -308,10 +313,22 @@ namespace MultiplayerDeck
             {
                 var menu = Object.FindObjectOfType<MainSceneScript>();
                 if ((menu == null || menu.Cam == null) && FieldSystem.instance == null) return;
+                if (AtTitle && (menu == null || menu.Cam == null || (bool)menuStarting.GetValue(menu) || !CanStartVotedSlot)) return;
                 loading = true;
                 roomOpen = false;
                 Debug.Log("[RoomDeparture] Opening recruitment from " + SceneManager.GetActiveScene().name);
-                if (menu != null) menu.StartFunc();
+                if (menu != null)
+                {
+                    if (votedSave != null)
+                    {
+                        // Same current-adventure reset as KeepPlaying_DeleteData.Apply.
+                        menu.IsKeepPlaying = false;
+                        SaveManager.savemanager.TempSave = new TempSaveData();
+                        SaveManager.DeleteOneSave();
+                        votedSave = null;
+                    }
+                    menu.StartFunc();
+                }
                 return;
             }
             if (FieldSystem.instance == null || UIManager.inst == null || InRun) return;

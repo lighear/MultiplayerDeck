@@ -132,6 +132,10 @@ MD_RoomMembers_SelectSlot,Text,,,,,请在主菜单选择有本次冒险存档的
 MD_RoomMembers_ConfirmLoad,Text,,,,,确认并读取当前存档,
 MD_RoomMembers_WithdrawLoad,Text,,,,,撤回读档投票,
 MD_RoomMembers_VoteLoad,Text,,,,,投票继续游戏,
+MD_RoomMembers_RestartCount,Text,,새 게임   {0} / {1},New game   {0} / {1},ニューゲーム   {0} / {1},重新开始新游戏   {0} / {1},重新開始新遊戲   {0} / {1}
+MD_RoomMembers_RestartHint,Text,,모두 동의하면 각자 현재 슬롯의 모험을 새로 시작하고 조사단을 선택합니다.,A unanimous vote replaces each player's current adventure and opens investigator selection.,全員が同意すると各自の現在のスロットの冒険をやり直し、調査団を選びます。,全员同意后，将替换各自当前槽位的冒险并重新选人。,全員同意後，將取代各自目前欄位的冒險並重新選人。
+MD_RoomMembers_VoteRestart,Text,,새 게임에 투표,Vote to start a new game,ニューゲームに投票,投票重新开始新游戏,投票重新開始新遊戲
+MD_RoomMembers_WithdrawRestart,Text,,새 게임 투표 취소,Withdraw new game vote,ニューゲームの投票を取り消す,撤回新游戏投票,撤回新遊戲投票
 MD_RoomMembers_Inspect,Text,,,,,查看队伍,
 MD_RoomMembers_Votes,Text,,,,,已同意 ×{0},
 MD_RoomMembers_Yes,Text,,,,,已同意,
