@@ -7,6 +7,38 @@ using I2.Loc;
 
 namespace MultiplayerDeck
 {
+    [System.Flags]
+    internal enum BarrelRelics : byte { None = 0, Toxic = 1, Flame = 2 }
+
+    [HarmonyPatch(typeof(Buff), nameof(Buff.BuffStatUpdate))]
+    internal static class SharedBarrels
+    {
+        private static readonly PItem.ToxicBarrel toxic = new PItem.ToxicBarrel();
+        private static readonly PItem.FlameOilBarrel flame = new PItem.FlameOilBarrel();
+
+        internal static BarrelRelics Equipped()
+        {
+            var barrels = BarrelRelics.None;
+            foreach (var relic in PlayData.Passive)
+            {
+                if (relic?.ItemScript is PItem.ToxicBarrel) barrels |= BarrelRelics.Toxic;
+                if (relic?.ItemScript is PItem.FlameOilBarrel) barrels |= BarrelRelics.Flame;
+            }
+            return barrels;
+        }
+
+        private static void Prefix(Buff __instance)
+        {
+            var opening = BattleSyncManager.Instance.battleStartDeckManager;
+            if (opening.Barrels == BarrelRelics.None || !opening.Active || !opening.deckReceived ||
+                !EnemyCombatPatches.SharesTick(__instance)) return;
+            // Native callbacks check the tag and attach at most one extension of each kind.
+            // BuffStatUpdate then calculates it just like a locally equipped barrel.
+            if ((opening.Barrels & BarrelRelics.Toxic) != 0) toxic.BuffUpdate(__instance);
+            if ((opening.Barrels & BarrelRelics.Flame) != 0) flame.BuffUpdate(__instance);
+        }
+    }
+
     [HarmonyPatch(typeof(BattleChar), "BattleUpdate")]
     internal static class SharedPoisonTiming
     {

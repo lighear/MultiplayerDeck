@@ -12,6 +12,7 @@ namespace MultiplayerDeck.Network.Messages
         public BloodMistMessage Mist;
         public List<SkillNetworkDTO> DeckDto;
         internal string PopcornMap;
+        internal BarrelRelics Barrels;
 
         public override void Serialize(BinaryWriter writer)
         {
@@ -24,7 +25,8 @@ namespace MultiplayerDeck.Network.Messages
                 SkillSerializer.SkillDTOListSerialize(writer, DeckDto);
                 if (DeckDto != null)
                     foreach (var card in DeckDto) writer.Write(card.InInitialDeck);
-                if (!string.IsNullOrEmpty(PopcornMap)) writer.Write(PopcornMap);
+                writer.Write(PopcornMap ?? "");
+                writer.Write((byte)Barrels);
             }
         }
 
@@ -42,6 +44,7 @@ namespace MultiplayerDeck.Network.Messages
                 // Older peers only supplied the opening list. Treat those cards as ordinary deck cards.
                 foreach (var card in DeckDto) card.InInitialDeck = remaining == 0 || reader.ReadBoolean();
                 if (reader.BaseStream.Position < reader.BaseStream.Length) PopcornMap = reader.ReadString();
+                if (reader.BaseStream.Position < reader.BaseStream.Length) Barrels = (BarrelRelics)reader.ReadByte();
             }
         }
 
