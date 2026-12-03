@@ -109,9 +109,9 @@ namespace MultiplayerDeck
                 view.BasicBtn.gameObject, view.ForgetBtn.gameObject })
                 target.SetActive(false);
             foreach (var goal in view.GoalList) goal.SetActive(false);
-            view.GoalTitle.text = owner + " 的队伍";
+            view.GoalTitle.text = Loc.Format("MD_RemoteCharacterSheet_Team", owner);
             view.GoalText.gameObject.SetActive(true);
-            view.GoalText.text = "正在读取队友状态…";
+            view.GoalText.text = Loc.Text("MD_RemoteCharacterSheet_Loading");
             view.BasicTitle.text = "<sprite name=Fix> " + ScriptLocalization.UI_Charinfo.FixedSkill;
             view.ResistTitle.text = ScriptLocalization.UI_CharInfo.Resistances;
             foreach (var button in new[] { view.IncreaseManaBtn, view.AddDrawSkillBtn, view.LevelUpBtn })
@@ -153,7 +153,7 @@ namespace MultiplayerDeck
             backRect.sizeDelta = new Vector2(245, 38);
             back.GetComponent<Image>().color = new Color(.10f, .12f, .18f, .96f);
             back.GetComponent<Button>().onClick.AddListener(Dismiss);
-            var note = Label(backRect, owner + " 的队伍  ×");
+            var note = Label(backRect, Loc.Format("MD_RemoteCharacterSheet_Team", owner) + "  ×");
             note.richText = false;
             note.fontSize = 21;
             Select(0);
@@ -303,7 +303,7 @@ namespace MultiplayerDeck
                 foreach (Transform slot in view.ManaAlign) slot.gameObject.SetActive(false);
             }
             if (lucy != null || members.Length > 0)
-                view.GoalText.text = members.Length == 0 ? "队友尚未选择调查员" : string.Join("  ·  ", members.Select(m => m.Name));
+                view.GoalText.text = members.Length == 0 ? Loc.Text("MD_RemoteCharacterSheet_NoMembers") : string.Join("  ·  ", members.Select(m => m.Name));
             view.LucySkillTitle.text = ScriptLocalization.System_Item.LucySkill + " (" + (lucy?.Skills?.Length ?? 0) + ")";
             var skin = new GDECharacter_SkinData(lucy?.Skin ?? GDEItemKeys.Character_Skin_Lucy);
             Cards(view.LucySkillAlign, lucy?.Skills, null, string.IsNullOrEmpty(skin.Face_SmallButton_Path) ?

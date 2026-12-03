@@ -6,7 +6,7 @@ namespace MultiplayerDeck
     public class S_ShadowPriest_Multi_0 : SkillExtended_Network
     {
         public override string DescExtended(string desc) => desc.Replace("&a", MySkill?.Master?.Info == null
-            ? "（攻击力的35%＋5）" : BattleChar.CalculationResult(BChar.GetStat.atk, 35, 5).ToString());
+            ? Loc.Text("MD_ShadowPriest_AttackFormula") : BattleChar.CalculationResult(BChar.GetStat.atk, 35, 5).ToString());
 
         protected override void LocalSkillEffect(List<BattleChar> targets)
         {

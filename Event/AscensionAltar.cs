@@ -18,7 +18,7 @@ namespace MultiplayerDeck
         private ulong[] seats = new ulong[0];
         private int revision = -1;
         public override bool IsFinished(EventState state) => ((AltarState)state).Rewards.Count > 0;
-        protected override string Description => "所有玩家各放入一件装备，全员确认后重铸。若所有装备品质相同，则重铸为更高一阶品质的装备。";
+        protected override string Description => Loc.Text("MD_AscensionAltar_Description");
 
         public override void EventOpen()
         {
@@ -43,8 +43,8 @@ namespace MultiplayerDeck
                 revision = state.Revision;
             }
             bool confirmed = state.Offers.ContainsKey(Self);
-            Option(0, confirmed ? "撤回确认" : "确认装备", confirmed || state.Equipment.ContainsKey(Self), state.Rewards.Count == 0);
-            Explain(state.Rewards.Count > 0 ? "重铸完成。" : Description + "\n已确认 " + seats.Count(state.Offers.ContainsKey) + " / " + seats.Length);
+            Option(0, confirmed ? Loc.Text("MD_AscensionAltar_Withdraw") : Loc.Text("MD_AscensionAltar_Confirm"), confirmed || state.Equipment.ContainsKey(Self), state.Rewards.Count == 0);
+            Explain(state.Rewards.Count > 0 ? Loc.Text("MD_AscensionAltar_Complete") : Description + "\n" + Loc.Format("MD_AscensionAltar_Confirmed", seats.Count(state.Offers.ContainsKey), seats.Length));
         }
 
         protected override void Choose(int button) => Submit(((AltarState)State).Offers.ContainsKey(Self) ? "withdraw" : "confirm");

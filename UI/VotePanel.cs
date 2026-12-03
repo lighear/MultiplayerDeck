@@ -27,7 +27,7 @@ namespace MultiplayerDeck
             GUILayout.EndHorizontal();
 
             var waiting = TogetherManager.players.Where(p => !VoteManager.Instance.HasPlayerVotedYes(p, session.voteTheme)).Select(p => p.userName);
-            GUILayout.Label("等待 " + string.Join("、", waiting), mutedStyle);
+            GUILayout.Label(string.Format(Loc.Text("MD_VotePanel_Waiting"), string.Join("、", waiting)), mutedStyle);
             GUILayout.BeginHorizontal();
             DrawVoteAction(session, null);
             GUILayout.EndHorizontal();
@@ -39,7 +39,7 @@ namespace MultiplayerDeck
             var manager = VoteManager.Instance;
             var theme = session.voteTheme;
             bool voted = manager.HasLocalPlayerVotedYes(theme);
-            string label = (voted ? "撤回" : "同意") + GetVoteTitle(theme);
+            string label = string.Format(voted ? Loc.Text("MD_VotePanel_Withdraw") : Loc.Text("MD_VotePanel_Agree"), GetVoteTitle(theme));
             bool enabled = GUI.enabled;
             GUI.enabled = enabled && (voted || manager.UnlockYesVoteButton(theme));
             bool clicked;
@@ -58,13 +58,13 @@ namespace MultiplayerDeck
             switch (voteTheme)
             {
                 case VoteManager.VoteTheme.TurnEnd:
-                    return "结束回合";
+                    return Loc.Text("MD_VotePanel_EndTurn");
                 case VoteManager.VoteTheme.NextStage:
-                    return "进入下一层";
+                    return Loc.Text("MD_VotePanel_NextStage");
                 case VoteManager.VoteTheme.EnterCrimson:
-                    return "进入荒野";
+                    return Loc.Text("MD_VotePanel_EnterCrimson");
                 case VoteManager.VoteTheme.EnterAzar:
-                    return "挑战阿扎尔";
+                    return Loc.Text("MD_VotePanel_EnterAzar");
                 default:
                     return voteTheme.ToString();
             }

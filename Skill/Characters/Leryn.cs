@@ -7,7 +7,7 @@ namespace MultiplayerDeck
     public class S_Leryn_Multi_0 : SkillExtended_Network
     {
         public override string DescExtended(string desc) => desc.Replace("&a", MySkill?.Master?.Info == null
-            ? "（蕾琳治疗力的80%）" : ((int)Misc.PerToNum(BChar.GetStat.reg, 80)).ToString());
+            ? Loc.Text("MD_Leryn_HealingFormula") : ((int)Misc.PerToNum(BChar.GetStat.reg, 80)).ToString());
 
         protected override void LocalSkillEffect(List<BattleChar> targets)
         {

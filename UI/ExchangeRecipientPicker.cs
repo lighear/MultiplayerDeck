@@ -18,7 +18,7 @@ namespace MultiplayerDeck
             new System.Runtime.CompilerServices.ConditionalWeakTable<Skill, RemotePlayer>();
 
         internal static IEnumerable<RemotePlayer> Teammates() => TogetherManager.players.Where(p =>
-            TogetherManager.currentUser != null && !p.IsUser(TogetherManager.currentUser.steamUser));
+            p != null && TogetherManager.currentUser != null && !p.IsUser(TogetherManager.currentUser.steamUser));
 
         internal static ulong OnlyTeammate()
         {
@@ -34,8 +34,8 @@ namespace MultiplayerDeck
             foreach (var player in players)
             {
                 var card = Skill.TempSkill(GDEItemKeys.Skill_S_Lucy_0, team.LucyChar, team);
-                card.MySkill.Name = string.IsNullOrEmpty(player.userName) ? "未命名玩家" : player.userName;
-                card.MySkill.Description = $"将{exchanged.MySkill.Name}交给{card.MySkill.Name}。";
+                card.MySkill.Name = string.IsNullOrEmpty(player.userName) ? Loc.Text("MD_ExchangeRecipientPicker_Unnamed") : player.userName;
+                card.MySkill.Description = Loc.Format("MD_ExchangeRecipientPicker_Description", exchanged.MySkill.Name, card.MySkill.Name);
                 card.MySkill.Target = new GDEs_targettypeData(GDEItemKeys.s_targettype_Misc);
                 card.Disposable = card.NotCount = card.isExcept = false;
                 card.AllExtendeds.Clear();
@@ -43,7 +43,7 @@ namespace MultiplayerDeck
                 cards.Add(card);
             }
 
-            var window = SelectSkillList.NewSelectSkillList(true, "选择交给的队友。", cards, null,
+            var window = SelectSkillList.NewSelectSkillList(true, Loc.Text("MD_ExchangeRecipientPicker_Prompt"), cards, null,
                 ManaView: false, HideButtonView: false, ShowFace: false);
             active = window;
             window.BackUI.onClick.AddListener(() =>
@@ -101,8 +101,8 @@ namespace MultiplayerDeck
                 __instance.Name.richText = __instance.Desc.richText = false;
                 __instance.Name.text = Skill.MySkill.Name;
                 __instance.Desc.text = Skill.MySkill.Description;
-                __instance.TargetType.text = "无指向";
-                __instance.TargetTypeBack.gameObject.SetActive(true);
+                __instance.TargetType.text = string.Empty;
+                __instance.TargetTypeBack.gameObject.SetActive(false);
                 __instance.PlusTooltip.gameObject.SetActive(false);
                 SetPortrait(__instance.SkillImage, __instance.Name, player);
             }

@@ -72,13 +72,14 @@ namespace MultiplayerDeck
                     Debug.Log("[ResumeCheck] PASS continued solo on same map");
                 yield break;
             }
+            var peerName = TogetherManager.players.First(p => !p.IsUser(TogetherManager.currentUser.steamUser)).userName;
             limit = Time.realtimeSinceStartup + 60;
             while (!RoomPresence.Visible && Time.realtimeSinceStartup < limit) yield return null;
-            if (!RoomPresence.Description.Contains("没有响应")) { Debug.LogError("[ResumeCheck] Missing timeout prompt"); yield break; }
+            if (!RoomPresence.Description.Contains(Loc.Format("MD_RoomPresence_TimedOut", peerName))) { Debug.LogError("[ResumeCheck] Missing timeout prompt"); yield break; }
             Debug.Log("[ResumeCheck] PASS silent peer prompt");
             while (RoomPresence.Visible && Time.realtimeSinceStartup < limit) yield return null;
             while (!RoomPresence.Visible && Time.realtimeSinceStartup < limit) yield return null;
-            if (!RoomPresence.Description.Contains("已离开房间")) Debug.LogError("[ResumeCheck] Missing departure prompt");
+            if (!RoomPresence.Description.Contains(Loc.Format("MD_RoomPresence_Left", peerName))) Debug.LogError("[ResumeCheck] Missing departure prompt");
             else
             {
                 Debug.Log("[ResumeCheck] PASS departure prompt: " + RoomPresence.Description);

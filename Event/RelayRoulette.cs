@@ -47,11 +47,11 @@ namespace MultiplayerDeck
             var state = (RelayRouletteState)shared;
             return !state.Spinning && (state.Failed || state.Round >= Chances.Length);
         }
-        protected override string Description => "轮流转动转盘，中奖者获得一件道具，再换队友挑战下一级。每级的奖品均分中奖区域。落空或六级中奖后，本次接力结束。";
+        protected override string Description => Loc.Text("MD_RelayRoulette_Description");
         internal static int Level(int round) => Math.Min(round, Chances.Length);
         internal static int Chance(int round) => Chances[Level(round) - 1];
         internal static string PlayerName(ulong id) =>
-            TogetherManager.players.FirstOrDefault(p => p.steamUser.m_SteamID == id)?.userName ?? "队友";
+            TogetherManager.players.FirstOrDefault(p => p.steamUser.m_SteamID == id)?.userName ?? Loc.Text("MD_RelayRoulette_Teammate");
 
         public override void EventOpen() => Refresh();
         protected override void Refresh()
@@ -60,12 +60,12 @@ namespace MultiplayerDeck
             bool finished = IsFinished(state);
             int round = state.Spinning || finished ? state.Round : state.Round + 1;
             bool canSpin = !state.Spinning && !finished && (state.Round == 0 || state.Spinner != Self);
-            Option(0, state.Spinning ? "转盘转动中" : canSpin ? "挑战转盘" : "等待队友接力", canSpin, !finished);
-            if (state.Failed) Explain(PlayerName(state.Spinner) + "失败！本次接力结束。");
-            else if (finished) Explain(PlayerName(state.Spinner) + "赢得了最终奖励，接力完成！");
-            else Explain("第 " + Level(round) + " 级\n" +
-                (state.Spinning ? PlayerName(state.Spinner) + "正在转动转盘。" : state.Round == 0 ? Description :
-                 PlayerName(state.Spinner) + "成功！等待另一位玩家接力。"));
+            Option(0, state.Spinning ? Loc.Text("MD_RelayRoulette_Spinning") : canSpin ? Loc.Text("MD_RelayRoulette_Spin") : Loc.Text("MD_RelayRoulette_AwaitRelay"), canSpin, !finished);
+            if (state.Failed) Explain(Loc.Format("MD_RelayRoulette_Failed", PlayerName(state.Spinner)));
+            else if (finished) Explain(Loc.Format("MD_RelayRoulette_Won", PlayerName(state.Spinner)));
+            else Explain(Loc.Format("MD_RelayRoulette_Level", Level(round)) + "\n" +
+                (state.Spinning ? Loc.Format("MD_RelayRoulette_PlayerSpinning", PlayerName(state.Spinner)) : state.Round == 0 ? Description :
+                 Loc.Format("MD_RelayRoulette_Passed", PlayerName(state.Spinner))));
         }
 
         protected override void Choose(int button) => Submit("spin", slot: ((RelayRouletteState)State).Round);

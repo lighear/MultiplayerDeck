@@ -13,11 +13,11 @@ namespace MultiplayerDeck
 
     public sealed class MatterConverter : NetworkEventPanel
     {
-        private static readonly string[] Categories = { "药水", "钥匙", "遗物", "装备" };
-        private static readonly string[] Tiers = { "普通", "高级", "稀有", "英雄", "传说" };
+        private static readonly string[] Categories = { "MD_MatterConverter_Potion", "MD_MatterConverter_Key", "MD_MatterConverter_Relic", "MD_MatterConverter_Equipment" };
+        private static readonly string[] Tiers = { "MD_MatterConverter_Common", "MD_MatterConverter_Uncommon", "MD_MatterConverter_Rare", "MD_MatterConverter_Heroic", "MD_MatterConverter_Legendary" };
         private int category, tier;
         private ItemBase[] choices;
-        protected override string Description => "可将道具按照价值转化为转换器点数，转换器点数由所有玩家共享，可使用转换器点数兑换随机道具。";
+        protected override string Description => Loc.Text("MD_MatterConverter_Description");
 
         public override void EventOpen() => Refresh();
 
@@ -68,12 +68,12 @@ namespace MultiplayerDeck
             var input = MyInven.InventoryItems.FirstOrDefault();
             long gold = ((ConverterState)State).Gold;
             string cost = minPrice == maxPrice ? minPrice.ToString() : minPrice + "–" + maxPrice;
-            Option(0, input == null ? "转换" : "转换　+" + input.Price() + "点数", input != null && input.Price() >= 0);
-            Option(1, "兑换类别：" + Categories[category] + "，点击可切换", true);
-            Option(2, "装备品质：" + Tiers[tier] + "，点击可切换", true, category == 3);
-            Option(3, choices.Length == 0 ? "没有可兑换物品" : "兑换" + Categories[category] + "（消耗" + cost + "点数）",
+            Option(0, input == null ? Loc.Text("MD_MatterConverter_Convert") : Loc.Format("MD_MatterConverter_ConvertGain", input.Price()), input != null && input.Price() >= 0);
+            Option(1, Loc.Format("MD_MatterConverter_Category", Loc.Text(Categories[category])), true);
+            Option(2, Loc.Format("MD_MatterConverter_Quality", Loc.Text(Tiers[tier])), true, category == 3);
+            Option(3, choices.Length == 0 ? Loc.Text("MD_MatterConverter_Empty") : Loc.Format("MD_MatterConverter_Redeem", Loc.Text(Categories[category]), cost),
                 choices.Length > 0 && gold >= minPrice);
-            Explain(Description + "\n当前点数：" + gold);
+            Explain(Description + "\n" + Loc.Format("MD_MatterConverter_Balance", gold));
         }
 
         protected override void Choose(int button)

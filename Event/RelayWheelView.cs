@@ -40,7 +40,7 @@ namespace MultiplayerDeck
             spinner = NetworkEventSession.Self == state.Spinner;
             localSpinStart = Time.time - state.Playhead;
             heading = RelayRoulette.PlayerName(state.Spinner);
-            levelLabel = RelayRoulette.Level(round) + "级";
+            levelLabel = Loc.Format("MD_RelayWheelView_Level", RelayRoulette.Level(round));
             wheel = GetComponent<UI_MiniGame_Roulette>();
             wheel.enabled = false; // Suppress the prefab's local random animation, input and reward.
             title = GetComponentsInChildren<TextMeshProUGUI>(true).FirstOrDefault(label =>
@@ -176,7 +176,7 @@ namespace MultiplayerDeck
             face.Highlight(RelayRoulette.PrizeAt(state, displayedTick));
             wheel.StopBtn.interactable = spinner && shownTime >= RelayRoulette.AllowStop && !landed && !NetworkEventSession.Pending;
             if (landed && resultLabel == null)
-                resultLabel = state.Result == null ? "未中奖" : "获得 " + ItemBase.GetItem(state.Result).GetName;
+                resultLabel = state.Result == null ? Loc.Text("MD_RelayWheelView_NoPrize") : Loc.Format("MD_RelayWheelView_Received", ItemBase.GetItem(state.Result).GetName);
             wheel.RewardText.text = landed ? (state.Result == null ? "×" : "!") : levelLabel;
             if (title != null) title.text = landed ? resultLabel : heading;
         }

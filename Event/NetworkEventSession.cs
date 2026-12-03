@@ -231,7 +231,7 @@ namespace MultiplayerDeck
                     receipt.Accepted ? request.EquipCharacter : null);
                 local.Number = request.Number;
                 local.Pending = null;
-                Notice = receipt.Accepted ? "" : "交易未完成，请查看最新库存和余额。";
+                Notice = receipt.Accepted ? "" : Loc.Text("MD_NetworkEventSession_TransactionFailed");
                 SaveLocal();
             }
             if (entry?.Rules != null && entry.Rules.SettleLocal(State, local)) SaveLocal();

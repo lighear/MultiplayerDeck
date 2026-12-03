@@ -31,9 +31,9 @@ namespace MultiplayerDeck
         private void DrawNoLobby()
         {
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button("Steam 好友", useLanMode ? entryStyle : selectedTab) && useLanMode)
+            if (GUILayout.Button(Loc.Text("MD_ConnectionPanel_SteamFriends"), useLanMode ? entryStyle : selectedTab) && useLanMode)
             { useLanMode = false; connectionNotice = null; }
-            if (GUILayout.Button("局域网", useLanMode ? selectedTab : entryStyle) && !useLanMode)
+            if (GUILayout.Button(Loc.Text("MD_ConnectionPanel_Lan"), useLanMode ? selectedTab : entryStyle) && !useLanMode)
             { useLanMode = true; connectionNotice = null; }
             GUILayout.EndHorizontal();
             GUILayout.Space(8f);
@@ -49,48 +49,48 @@ namespace MultiplayerDeck
         {
             if (!steamInitialized)
             {
-                GUILayout.Label("Steam 尚未就绪。同一网络的玩家可以使用局域网。", mutedStyle);
-                if (GUILayout.Button("切换到局域网", entryStyle)) useLanMode = true;
+                GUILayout.Label(Loc.Text("MD_ConnectionPanel_SteamUnavailable"), mutedStyle);
+                if (GUILayout.Button(Loc.Text("MD_ConnectionPanel_SwitchLan"), entryStyle)) useLanMode = true;
                 return;
             }
 
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button("创建 Steam 房间", primaryButton)) NetworkHelper.CreateLobby();
-            if (GUILayout.Button("查找房间", entryStyle, GUILayout.Height(40)))
+            if (GUILayout.Button(Loc.Text("MD_ConnectionPanel_CreateSteam"), primaryButton)) NetworkHelper.CreateLobby();
+            if (GUILayout.Button(Loc.Text("MD_ConnectionPanel_FindRoom"), entryStyle, GUILayout.Height(40)))
             {
                 NetworkHelper.GetLobbies();
-                connectionNotice = "可加入的房间会显示在这里，也可以接受好友的 Steam 邀请。";
+                connectionNotice = Loc.Text("MD_ConnectionPanel_JoinHint");
             }
             GUILayout.EndHorizontal();
             foreach (var room in NetworkHelper.lobbies)
-                if (GUILayout.Button("加入  " + room.owner + " 的房间    " + room.GetMemberCount() + "/" + room.GetCapacity(), entryStyle))
+                if (GUILayout.Button(Loc.Format("MD_ConnectionPanel_JoinSteam", room.owner, room.GetMemberCount(), room.GetCapacity()), entryStyle))
                     room.Join();
         }
 
         private void DrawLan()
         {
             GUILayout.BeginHorizontal();
-            GUILayout.Label("你的昵称", mutedStyle, GUILayout.Width(68));
+            GUILayout.Label(Loc.Text("MD_ConnectionPanel_Nickname"), mutedStyle, GUILayout.Width(68));
             lanPlayerName = GUILayout.TextField(lanPlayerName, 32, inputStyle);
             GUILayout.EndHorizontal();
             if (Lan.Connecting)
             {
-                GUILayout.Label("正在连接 " + lanIp + " …", mutedStyle);
-                if (GUILayout.Button("取消连接", entryStyle)) Lan.Disconnect();
+                GUILayout.Label(Loc.Format("MD_ConnectionPanel_Connecting", lanIp), mutedStyle);
+                if (GUILayout.Button(Loc.Text("MD_ConnectionPanel_Cancel"), entryStyle)) Lan.Disconnect();
                 return;
             }
 
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button("创建房间", primaryButton)) ConnectLan(true);
+            if (GUILayout.Button(Loc.Text("MD_ConnectionPanel_CreateLan"), primaryButton)) ConnectLan(true);
             GUI.enabled = !Lan.Searching;
-            if (GUILayout.Button(Lan.Searching ? "搜索中…" : "搜索附近房间", entryStyle, GUILayout.Height(40)))
+            if (GUILayout.Button(Lan.Searching ? Loc.Text("MD_ConnectionPanel_Searching") : Loc.Text("MD_ConnectionPanel_SearchNearby"), entryStyle, GUILayout.Height(40)))
             {
                 if (TryPort(out int port)) RunConnection(() => Lan.DiscoverLobbies(port));
             }
             GUI.enabled = true;
             GUILayout.EndHorizontal();
             foreach (var room in Lan.DiscoveredLobbies)
-                if (GUILayout.Button("加入  " + room.Name + "    " + room.PlayerCount + "/4", entryStyle))
+                if (GUILayout.Button(Loc.Format("MD_ConnectionPanel_JoinLan", room.Name, room.PlayerCount), entryStyle))
                 {
                     lanIp = room.IpAddress;
                     lanPort = room.Port.ToString();
@@ -98,19 +98,19 @@ namespace MultiplayerDeck
                 }
 
             GUILayout.Space(4f);
-            if (GUILayout.Button(manualAddress ? "收起地址设置" : "使用地址加入 / 更改端口", smallButton))
+            if (GUILayout.Button(manualAddress ? Loc.Text("MD_ConnectionPanel_HideAddress") : Loc.Text("MD_ConnectionPanel_ShowAddress"), smallButton))
                 manualAddress = !manualAddress;
             if (manualAddress)
             {
                 GUILayout.BeginHorizontal();
-                GUILayout.Label("房主地址", mutedStyle, GUILayout.Width(68));
+                GUILayout.Label(Loc.Text("MD_ConnectionPanel_Address"), mutedStyle, GUILayout.Width(68));
                 lanIp = GUILayout.TextField(lanIp, 48, inputStyle);
                 GUILayout.EndHorizontal();
                 GUILayout.BeginHorizontal();
-                GUILayout.Label("端口", mutedStyle, GUILayout.Width(68));
+                GUILayout.Label(Loc.Text("MD_ConnectionPanel_Port"), mutedStyle, GUILayout.Width(68));
                 lanPort = GUILayout.TextField(lanPort, 5, inputStyle);
                 GUILayout.EndHorizontal();
-                if (GUILayout.Button("连接到房主", entryStyle)) ConnectLan(false);
+                if (GUILayout.Button(Loc.Text("MD_ConnectionPanel_Connect"), entryStyle)) ConnectLan(false);
             }
             if (!string.IsNullOrEmpty(Lan.Status)) GUILayout.Label(Lan.Status, mutedStyle);
         }
@@ -118,19 +118,19 @@ namespace MultiplayerDeck
         private bool TryPort(out int port)
         {
             if (int.TryParse(lanPort, out port) && port > 0 && port <= 65535) return true;
-            connectionNotice = "请输入 1 到 65535 之间的端口。";
+            connectionNotice = Loc.Text("MD_ConnectionPanel_InvalidPort");
             return false;
         }
 
         private void ConnectLan(bool host)
         {
-            if (string.IsNullOrWhiteSpace(lanPlayerName)) { connectionNotice = "先填写你的昵称。"; return; }
+            if (string.IsNullOrWhiteSpace(lanPlayerName)) { connectionNotice = Loc.Text("MD_ConnectionPanel_MissingName"); return; }
             if (!host)
             {
                 var parts = lanIp.Trim().Split(':');
                 if (parts.Length == 2) { lanIp = parts[0]; lanPort = parts[1]; }
                 if (!IPAddress.TryParse(lanIp, out var ip) || ip.AddressFamily != AddressFamily.InterNetwork)
-                { connectionNotice = "请输入房主的 IPv4 地址，可以直接粘贴地址和端口。"; return; }
+                { connectionNotice = Loc.Text("MD_ConnectionPanel_InvalidAddress"); return; }
             }
             if (!TryPort(out int port)) return;
             RunConnection(() =>
@@ -143,7 +143,7 @@ namespace MultiplayerDeck
         private void RunConnection(Action action)
         {
             try { connectionNotice = null; action(); }
-            catch (SocketException ex) { connectionNotice = "连接失败：" + ex.Message; }
+            catch (SocketException ex) { connectionNotice = Loc.Format("MD_ConnectionPanel_Failed", ex.Message); }
         }
     }
 }

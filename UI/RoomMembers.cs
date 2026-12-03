@@ -11,15 +11,15 @@ namespace MultiplayerDeck
         {
             ILobby lobby = TogetherManager.ActiveLobby;
             bool host = lobby.IsOwner();
-            string roomName = string.IsNullOrEmpty(lobby.name) ? lobby.owner + " 的房间" : lobby.name;
+            string roomName = string.IsNullOrEmpty(lobby.name) ? Loc.Format("MD_LanLobby_RoomName", lobby.owner) : lobby.name;
             GUILayout.BeginHorizontal();
             GUILayout.Label(roomName, subTitleStyle);
             GUILayout.FlexibleSpace();
-            GUILayout.Label(TogetherManager.IsLanMode ? "局域网" : "Steam", mutedStyle);
+            GUILayout.Label(TogetherManager.IsLanMode ? Loc.Text("MD_ConnectionPanel_Lan") : "Steam", mutedStyle);
             GUILayout.EndHorizontal();
 
             GUILayout.Space(8f);
-            GUILayout.Label($"房间成员   {TogetherManager.players.Count} / {lobby.GetCapacity()}", mutedStyle);
+            GUILayout.Label(Loc.Format("MD_RoomMembers_Members", TogetherManager.players.Count, lobby.GetCapacity()), mutedStyle);
             foreach (var player in TogetherManager.players) DrawPlayerRow(player);
 
             if (TogetherManager.IsLanMode && host)
@@ -28,10 +28,10 @@ namespace MultiplayerDeck
                 GUILayout.BeginHorizontal();
                 string address = InviteAddress + ":" + NetworkHelper.lan.Port;
                 GUILayout.TextField(address, inputStyle);
-                if (GUILayout.Button("复制邀请地址", entryStyle, GUILayout.Width(112))) GUIUtility.systemCopyBuffer = address;
+                if (GUILayout.Button(Loc.Text("MD_RoomMembers_CopyAddress"), entryStyle, GUILayout.Width(112))) GUIUtility.systemCopyBuffer = address;
                 GUILayout.EndHorizontal();
             }
-            else if (!TogetherManager.IsLanMode && GUILayout.Button("邀请 Steam 好友", entryStyle))
+            else if (!TogetherManager.IsLanMode && GUILayout.Button(Loc.Text("MD_RoomMembers_Invite"), entryStyle))
                 Steamworks.SteamFriends.ActivateGameOverlayInviteDialog(lobby.GetID());
 
             if (RoomDeparture.ShowInRoom && BattleSystem.instance == null)
@@ -41,16 +41,16 @@ namespace MultiplayerDeck
                 else if (RoomDeparture.Status == null) DrawReadyAction();
                 else GUILayout.Label(RoomDeparture.Status + " · " + RoomDeparture.StatusDetail, mutedStyle);
             }
-            if (FieldBattleLaunch.WaitingForChoice) GUILayout.Label("队友已发起战斗，完成当前选择后自动加入", mutedStyle);
+            if (FieldBattleLaunch.WaitingForChoice) GUILayout.Label(Loc.Text("MD_RoomMembers_BattleJoin"), mutedStyle);
             DrawVotePanel();
             Divider();
 
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button("离开房间", smallButton)) NetworkHelper.LeaveLobby();
-            if (host && GUILayout.Button("解散房间", smallButton)) NetworkHelper.DisbandLobby();
+            if (GUILayout.Button(Loc.Text("MD_RoomMembers_Leave"), smallButton)) NetworkHelper.LeaveLobby();
+            if (host && GUILayout.Button(Loc.Text("MD_RoomMembers_Disband"), smallButton)) NetworkHelper.DisbandLobby();
             GUILayout.FlexibleSpace();
             if (playtest && !practiceStarted && BattleSystem.instance == null && TogetherManager.players.Count >= 2 &&
-                GUILayout.Button("练习战 · 两边各点一次", smallButton)) BeginPractice();
+                GUILayout.Button(Loc.Text("MD_RoomMembers_Practice"), smallButton)) BeginPractice();
             GUILayout.EndHorizontal();
         }
 
@@ -59,15 +59,15 @@ namespace MultiplayerDeck
             int count = TogetherManager.players.Count(p => RoomDeparture.Progress(p) >= MemberProgress.Ready);
             GUILayout.BeginHorizontal();
             GUILayout.BeginVertical();
-            GUILayout.Label($"{count} / {TogetherManager.players.Count} 人已准备", subTitleStyle);
+            GUILayout.Label(Loc.Format("MD_RoomMembers_ReadyCount", count, TogetherManager.players.Count), subTitleStyle);
             GUILayout.Label(RoomDeparture.BlockReason ?? (TogetherManager.players.Count < 2 ?
-                "等待伙伴加入，可提前准备" : "全员准备后，自动进入选人"), mutedStyle);
+                Loc.Text("MD_RoomMembers_WaitForPlayers") : Loc.Text("MD_RoomMembers_ReadyHint")), mutedStyle);
             GUILayout.EndVertical();
             GUILayout.FlexibleSpace();
             bool previous = GUI.enabled;
             GUI.enabled = previous && RoomDeparture.CanToggle;
             bool ready = RoomDeparture.AmReady;
-            if (GUILayout.Button(ready ? "取消准备" : "点击准备", ready ? entryStyle : primaryButton,
+            if (GUILayout.Button(ready ? Loc.Text("MD_RoomMembers_Unready") : Loc.Text("MD_RoomMembers_Ready"), ready ? entryStyle : primaryButton,
                 GUILayout.Width(124), GUILayout.Height(40))) RoomDeparture.ToggleReady();
             GUI.enabled = previous;
             GUILayout.EndHorizontal();
@@ -76,13 +76,13 @@ namespace MultiplayerDeck
         private void DrawResumeAction()
         {
             int votes = TogetherManager.players.Count(p => RoomDeparture.Progress(p) == MemberProgress.ResumeReady);
-            GUILayout.Label($"继续上次冒险   {votes} / {TogetherManager.players.Count}", subTitleStyle);
-            GUILayout.Label(RoomDeparture.OnAdventureMap ? "你已读档。投票后留在当前地图，等队友载入" :
-                RoomDeparture.HasSave ? "全员同意后，自动读取当前槽位的冒险存档" : "请在主菜单选择有本次冒险存档的槽位", mutedStyle);
+            GUILayout.Label(Loc.Format("MD_RoomMembers_ResumeCount", votes, TogetherManager.players.Count), subTitleStyle);
+            GUILayout.Label(RoomDeparture.OnAdventureMap ? Loc.Text("MD_RoomMembers_WaitForLoad") :
+                RoomDeparture.HasSave ? Loc.Text("MD_RoomMembers_LoadHint") : Loc.Text("MD_RoomMembers_SelectSlot"), mutedStyle);
             bool enabled = GUI.enabled;
             GUI.enabled = enabled && RoomDeparture.CanVoteResume;
             bool mayWithdraw = RoomDeparture.ResumeVoted && !RoomDeparture.NeedsResumeConfirmation;
-            string action = RoomDeparture.NeedsResumeConfirmation ? "确认并读取当前存档" : mayWithdraw ? "撤回读档投票" : "投票继续游戏";
+            string action = RoomDeparture.NeedsResumeConfirmation ? Loc.Text("MD_RoomMembers_ConfirmLoad") : mayWithdraw ? Loc.Text("MD_RoomMembers_WithdrawLoad") : Loc.Text("MD_RoomMembers_VoteLoad");
             if (GUILayout.Button(action, mayWithdraw ? entryStyle : primaryButton))
                 RoomDeparture.ToggleResume();
             GUI.enabled = enabled;
@@ -93,7 +93,7 @@ namespace MultiplayerDeck
             Rect row = GUILayoutUtility.GetRect(1f, 46f, GUILayout.ExpandWidth(true));
             Fill(row, surface, 4f);
             var avatar = new Rect(row.x + 8f, row.y + 6f, 34f, 34f);
-            string name = string.IsNullOrEmpty(player.userName) ? "未命名玩家" : player.userName;
+            string name = string.IsNullOrEmpty(player.userName) ? Loc.Text("MD_ExchangeRecipientPicker_Unnamed") : player.userName;
             if (player.pixmap != null) GUI.DrawTexture(avatar, player.pixmap, ScaleMode.ScaleToFit);
             else
             {
@@ -106,7 +106,7 @@ namespace MultiplayerDeck
             if (!self && (CanInspectMap || BattlePartyStatusMessage.CurrentBattle != null))
             {
                 right -= 77f;
-                if (GUI.Button(new Rect(right, row.y + 9f, 77f, 27f), "查看队伍", smallButton)) OpenParty(player);
+                if (GUI.Button(new Rect(right, row.y + 9f, 77f, 27f), Loc.Text("MD_RoomMembers_Inspect"), smallButton)) OpenParty(player);
             }
             string status = null;
             bool active = false;
@@ -118,7 +118,7 @@ namespace MultiplayerDeck
             else if (VoteManager.Instance.HasPlayerVotedYes(player))
             {
                 int votes = VoteManager.Instance.GetActiveVotes().Count(v => VoteManager.Instance.HasPlayerVotedYes(player, v.voteTheme));
-                status = votes > 1 ? "已同意 ×" + votes : "已同意";
+                status = votes > 1 ? Loc.Format("MD_RoomMembers_Votes", votes) : Loc.Text("MD_RoomMembers_Yes");
                 active = true;
             }
             if (status != null)
@@ -129,8 +129,8 @@ namespace MultiplayerDeck
             }
             float left = avatar.xMax + 10f;
             GUI.Label(new Rect(left, row.y + 3f, Mathf.Max(0f, right - left), 23f), name, playerNameStyle);
-            string role = player.IsUser(TogetherManager.ActiveLobby.ownerID) ? "房主" : "成员";
-            GUI.Label(new Rect(left, row.y + 24f, 96f, 18f), self ? role + " · 你" : role, mutedStyle);
+            string role = player.IsUser(TogetherManager.ActiveLobby.ownerID) ? Loc.Text("MD_RoomMembers_Host") : Loc.Text("MD_RoomMembers_Member");
+            GUI.Label(new Rect(left, row.y + 24f, 96f, 18f), self ? Loc.Format("MD_RoomMembers_Self", role) : role, mutedStyle);
             GUILayout.Space(3f);
         }
     }

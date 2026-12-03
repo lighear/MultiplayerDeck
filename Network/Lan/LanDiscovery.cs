@@ -43,7 +43,7 @@ namespace MultiplayerDeck.Network
                         ParseLobbyAnnounce(data, sender);
                 }
                 if (Time.unscaledTime < discoveryDeadline) return;
-                if (DiscoveredLobbies.Count == 0) Status = "没有发现房间，可以输入房主地址直接加入。";
+                if (DiscoveredLobbies.Count == 0) Status = Loc.Text("MD_LanDiscovery_NoneFound");
             }
             catch (SocketException ex) { Status = ex.Message; }
             discovery.Close();

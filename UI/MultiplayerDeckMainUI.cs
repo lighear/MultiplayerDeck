@@ -38,7 +38,7 @@ namespace MultiplayerDeck
             string role = args[index + 1];
             Application.runInBackground = true;
             useLanMode = windowShow = true;
-            lanPlayerName = role == "Host" ? "试玩房主" : "试玩队友";
+            lanPlayerName = role == "Host" ? Loc.Text("MD_MultiplayerDeckMainUI_TestHost") : Loc.Text("MD_MultiplayerDeckMainUI_TestPeer");
             if (args.Contains("-deck-verify-courtyard")) { lanPort = "24667"; StartCoroutine(CheckCourtyard()); }
             if (args.Contains("-deck-verify-resume")) { lanPort = "24669"; StartCoroutine(CheckRoomResume()); }
             if (args.Contains("-deck-auto-room")) ConnectLan(role == "Host");
@@ -141,6 +141,8 @@ namespace MultiplayerDeck
             float margin = 10f * scale;
             float inset = 48f * scale;
             var occupied = new System.Collections.Generic.List<Rect>();
+            var avatars = BattleAvatarBounds(out _, out _);
+            if (avatars.width > 0) occupied.Add(avatars);
             foreach (var control in UnityEngine.UI.Selectable.allSelectables)
             {
                 if (control == null || !control.isActiveAndEnabled) continue;
@@ -233,7 +235,7 @@ namespace MultiplayerDeck
                     entry = roomEntry;
                     if (entry.width > 0 && votes.Length == 0)
                     {
-                        if (GUI.Button(entry, "联机房间  [F]", entryStyle)) windowShow = true;
+                        if (GUI.Button(entry, Loc.Text("MD_MultiplayerDeckMainUI_RoomShortcut"), entryStyle)) windowShow = true;
                     }
                     else if (entry.width > 0)
                     {
@@ -260,9 +262,9 @@ namespace MultiplayerDeck
         private void Window(int id)
         {
             GUILayout.BeginHorizontal();
-            GUILayout.Label("联机房间", headerStyle);
+            GUILayout.Label(Loc.Text("MD_MultiplayerDeckMainUI_Room"), headerStyle);
             GUILayout.FlexibleSpace();
-            if (GUILayout.Button("收起  F", smallButton, GUILayout.Width(66f))) windowShow = false;
+            if (GUILayout.Button(Loc.Text("MD_MultiplayerDeckMainUI_Collapse"), smallButton, GUILayout.Width(66f))) windowShow = false;
             GUILayout.EndHorizontal();
             Divider();
             float available = Mathf.Max(60f, Screen.height - 74f);
@@ -280,12 +282,12 @@ namespace MultiplayerDeck
 
         private void DrawConnectionLoss(int id)
         {
-            GUILayout.Label("队友连接发生变化", headerStyle);
+            GUILayout.Label(Loc.Text("MD_MultiplayerDeckMainUI_ConnectionChanged"), headerStyle);
             GUILayout.Label(RoomPresence.Description, mutedStyle);
             Divider();
-            if (GUILayout.Button("返回主菜单重新连接", primaryButton)) ResolveConnectionLoss(true);
+            if (GUILayout.Button(Loc.Text("MD_MultiplayerDeckMainUI_Reconnect"), primaryButton)) ResolveConnectionLoss(true);
             GUILayout.Space(ConnectionButtonSpacing);
-            if (GUILayout.Button("继续单人游戏", soloButton)) ResolveConnectionLoss(false);
+            if (GUILayout.Button(Loc.Text("MD_MultiplayerDeckMainUI_Solo"), soloButton)) ResolveConnectionLoss(false);
         }
 
         private void ResolveConnectionLoss(bool reconnect)
@@ -295,7 +297,7 @@ namespace MultiplayerDeck
             if (inspected != null) CloseParty();
             windowShow = reconnect;
             returningToReconnect = reconnect;
-            if (reconnect) connectionNotice = "重新创建或加入同一房间，再投票继续上次冒险。";
+            if (reconnect) connectionNotice = Loc.Text("MD_MultiplayerDeckMainUI_ReconnectHint");
         }
 
         private void HandleRoomDrag()

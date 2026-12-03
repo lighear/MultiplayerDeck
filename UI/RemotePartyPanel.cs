@@ -195,15 +195,15 @@ namespace MultiplayerDeck
             if (inspected.pixmap != null) GUI.DrawTexture(avatar, inspected.pixmap, ScaleMode.ScaleToFit);
             else GUI.Label(avatar, string.IsNullOrEmpty(inspected.userName) ? "?" : System.Globalization.StringInfo.GetNextTextElement(inspected.userName), avatarStyle);
             GUI.Label(new Rect(heading.x + 40, heading.y, heading.width - 120, 32), inspected.userName, headerStyle);
-            bool close = GUI.Button(new Rect(heading.xMax - 64, heading.y + 2, 64, 27), "返回  F", smallButton);
+            bool close = GUI.Button(new Rect(heading.xMax - 64, heading.y + 2, 64, 27), Loc.Text("MD_RemotePartyPanel_Back"), smallButton);
             Fill(new Rect(heading.x, heading.yMax - 4, heading.width, 1), new Color32(133, 115, 84, 255), 0);
             if (battleParty == null || Time.unscaledTime - receivedAt > 5f)
-                GUILayout.Label("等待队友的战斗状态…", mutedStyle);
+                GUILayout.Label(Loc.Text("MD_RemotePartyPanel_Waiting"), mutedStyle);
             else
             {
                 var template = BattleSystem.instance.ActWindow.Window.SkillButton.GetComponentInChildren<SkillButton>(true);
                 var mana = GUILayoutUtility.GetRect(1, 32, GUILayout.ExpandWidth(true));
-                GUI.Label(new Rect(mana.x, mana.y, 44, 28), "法力", subTitleStyle);
+                GUI.Label(new Rect(mana.x, mana.y, 44, 28), Loc.Text("MD_RemotePartyPanel_Mana"), subTitleStyle);
                 GUI.Label(new Rect(mana.x + 42, mana.y - 1, 40, 28), battleParty.Mana.ToString(), headerStyle);
                 int pips = Mathf.Clamp(Mathf.Max(battleParty.Mana, battleParty.MaxMana), 0, 10);
                 var previousColor = GUI.color;
@@ -219,7 +219,7 @@ namespace MultiplayerDeck
                 {
                     var rect = GUILayoutUtility.GetRect(1, PartyRowHeight, GUILayout.ExpandWidth(true));
                     DrawOwner(new Rect(rect.x, rect.y + 3, 33, 24), member.Key);
-                    GUI.Label(new Rect(rect.x + 40, rect.y, 94, PartyRowHeight), member.Name + (member.Dead ? " · 倒下" : ""), playerNameStyle);
+                    GUI.Label(new Rect(rect.x + 40, rect.y, 94, PartyRowHeight), member.Name + (member.Dead ? Loc.Text("MD_RemotePartyPanel_Down") : ""), playerNameStyle);
                     var hp = new Rect(rect.x + 132, rect.y + 6, Mathf.Max(1, rect.width - 132), 18);
                     Fill(hp, Color.black, 1);
                     float max = Mathf.Max(1, Mathf.Max(member.MaxHp, member.Hp));
@@ -228,7 +228,7 @@ namespace MultiplayerDeck
                     GUI.Label(hp, $"  {member.Hp} / {member.MaxHp}", playerNameStyle);
                 }
                 var section = GUILayoutUtility.GetRect(1, 30, GUILayout.ExpandWidth(true));
-                GUI.Label(new Rect(section.x, section.y, 88, section.height), "手牌  " + battleParty.Hand, subTitleStyle);
+                GUI.Label(new Rect(section.x, section.y, 88, section.height), Loc.Format("MD_RemotePartyPanel_Hand", battleParty.Hand), subTitleStyle);
                 Fill(new Rect(section.x + 74, section.center.y, section.width - 74, 1), edge, 0);
                 foreach (var card in battleParty.Cards ?? Array.Empty<BattlePartyStatus.HandCard>())
                 {
@@ -257,8 +257,6 @@ namespace MultiplayerDeck
         private void DrawManaCost(Rect crystal, int cost)
         {
             if (Event.current.type != EventType.Repaint) return;
-            // The visible diamond is slightly right of the sprite rectangle's center.
-            crystal.x += 1;
             var label = new GUIContent(cost.ToString());
             var previousColor = GUI.contentColor;
             GUI.contentColor = Color.black;
@@ -291,16 +289,27 @@ namespace MultiplayerDeck
             GUI.DrawTextureWithTexCoords(rect, tex, new Rect(uv.x, uv.y + (height - shown) / 2, width, shown));
         }
 
+        private Rect BattleAvatarBounds(out float size, out float gap)
+        {
+            size = 40f * HudScale;
+            gap = 4f * HudScale;
+            if (BattlePartyStatusMessage.CurrentBattle == null) return Rect.zero;
+            int count = ExchangeRecipientPicker.Teammates().Count();
+            if (count == 0) return Rect.zero;
+            var label = BattleSystem.instance.ActWindow?.CastlistAni;
+            var rect = label == null ? null : label.transform as RectTransform;
+            var canvas = rect == null ? null : rect.GetComponentInParent<Canvas>();
+            var anchor = canvas == null ? new Rect(Screen.width, Screen.height * .22f, 0, 0) : BoundsOnScreen(rect, canvas);
+            float width = count * size + (count - 1) * gap;
+            return new Rect(Mathf.Clamp(anchor.xMax - width, gap, Screen.width - gap - width),
+                Mathf.Clamp(anchor.yMin - gap - size, gap, Screen.height - size - gap), width, size);
+        }
+
         private Rect DrawBattleAvatars()
         {
-            if (BattlePartyStatusMessage.CurrentBattle == null) return Rect.zero;
-            var lucy = BattleSystem.instance.LucyFace;
-            var rect = lucy == null ? null : lucy.transform as RectTransform;
-            var canvas = rect == null ? null : rect.GetComponentInParent<Canvas>();
-            float size = Mathf.Clamp(Screen.height * .057f, 32, 58);
-            float top = canvas == null ? Screen.height * .78f : BoundsOnScreen(rect, canvas).yMin;
-            float y = Mathf.Clamp(top - size - 6, Screen.height * .55f, Screen.height * .78f - size);
-            float x = 8;
+            var bounds = BattleAvatarBounds(out float size, out float gap);
+            if (bounds.width == 0) return bounds;
+            float x = bounds.x, y = bounds.y;
             foreach (var peer in TogetherManager.players)
             {
                 if (peer == null || peer.IsUser(TogetherManager.currentUser.steamUser)) continue;
@@ -314,17 +323,17 @@ namespace MultiplayerDeck
                     GUI.Label(face, string.IsNullOrEmpty(peer.userName) ? "?" : System.Globalization.StringInfo.GetNextTextElement(peer.userName), avatarStyle);
                 }
                 if (hit.Contains(Event.current.mousePosition))
-                    GUI.Box(new Rect(x, y - 25, Mathf.Min(190, Screen.width - x), 24), "查看 " + peer.userName + " 的队伍");
+                    GUI.Box(new Rect(Mathf.Min(x, Screen.width - 190), y - 25, 190, 24), Loc.Format("MD_RemotePartyPanel_ViewTeam", peer.userName));
                 if (GUI.Button(hit, GUIContent.none, GUIStyle.none)) selectedAvatar = peer;
-                x += size + 4;
+                x += size + gap;
             }
-            return x > 8 ? new Rect(8, y, x - 12, size) : Rect.zero;
+            return bounds;
         }
         private void DrawMapPartyTarget(Rect voteArea)
         {
             var mouse = Event.current.mousePosition;
             if (!CanInspectMap || voteArea.Contains(mouse) || !TryFindMapPlayer(mouse, out var player, out var hit)) return;
-            GUI.Box(new Rect(hit.center.x - 76f, Mathf.Max(0, hit.y - 27f), 152f, 26f), "查看 " + player.userName + " 的队伍");
+            GUI.Box(new Rect(hit.center.x - 76f, Mathf.Max(0, hit.y - 27f), 152f, 26f), Loc.Format("MD_RemotePartyPanel_ViewTeam", player.userName));
             if (GUI.Button(hit, GUIContent.none, GUIStyle.none)) OpenParty(player);
         }
 

@@ -62,20 +62,20 @@ namespace MultiplayerDeck
             Color accent = mint;
             if (FieldBattleLaunch.WaitingForChoice)
             {
-                title = "队友已发起战斗";
-                detail = "完成当前选择后自动加入";
+                title = Loc.Text("MD_RoomStyles_BattleInvite");
+                detail = Loc.Text("MD_RoomStyles_AfterChoice");
                 accent = amber;
             }
             else if (BattleSyncManager.Instance.battleStartDeckManager.Waiting)
             {
                 var opening = BattleSyncManager.Instance.battleStartDeckManager;
-                title = $"等待队友入场  {opening.Entered}/{opening.Expected}";
-                detail = "队友结束事件并入场后，全员开始发牌";
+                title = Loc.Format("MD_RoomStyles_BattleReady", opening.Entered, opening.Expected);
+                detail = Loc.Text("MD_RoomStyles_AfterEvent");
             }
             else if (SharedProphecy.WaitingForParty)
             {
-                title = "预见 · 等待队友抽牌";
-                detail = "全员回合抽牌完成后选择技能";
+                title = Loc.Text("MD_RoomStyles_Prophecy");
+                detail = Loc.Text("MD_RoomStyles_WaitingDraw");
             }
             else if (title == null) return;
             else if (RoomDeparture.Choosing) accent = amber;

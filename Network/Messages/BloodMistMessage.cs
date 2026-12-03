@@ -149,7 +149,7 @@ namespace MultiplayerDeck.Network.Messages
             private static void Postfix(UI_BloodyMistUp __instance)
             {
                 if (MultiplayerDeck_Plugin.IsMultiplayer && !MultiplayerDeck_Plugin.IsLobbyOwner)
-                    __instance.BtnText.text = "血雾由房主升级";
+                    __instance.BtnText.text = Loc.Text("MD_BloodMistMessage_HostOnly");
             }
         }
 

@@ -37,10 +37,10 @@ namespace MultiplayerDeck
 
         static NetworkEventRegistry()
         {
-            Register<AscensionAltar, AltarState>("MultiplayerDeck.Altar", "升阶祭坛", GDEItemKeys.RandomEvent_RE_Devilsbeacon);
+            Register<AscensionAltar, AltarState>("MultiplayerDeck.Altar", "MD_NetworkEventMap_Altar", GDEItemKeys.RandomEvent_RE_Devilsbeacon);
             // Register<SharedVault, VaultState>("MultiplayerDeck.Vault", "道具保险柜", GDEItemKeys.RandomEvent_RE_TimeVault);
-            Register<MatterConverter, ConverterState>("MultiplayerDeck.Converter", "物质转换器", GDEItemKeys.RandomEvent_RE_BloodFestival);
-            Register<RelayRoulette, RelayRouletteState>("MultiplayerDeck.RelayRoulette", "接力转盘", GDEItemKeys.RandomEvent_RE_Casinoroulette);
+            Register<MatterConverter, ConverterState>("MultiplayerDeck.Converter", "MD_NetworkEventMap_Converter", GDEItemKeys.RandomEvent_RE_BloodFestival);
+            Register<RelayRoulette, RelayRouletteState>("MultiplayerDeck.RelayRoulette", "MD_NetworkEventMap_Roulette", GDEItemKeys.RandomEvent_RE_Casinoroulette);
         }
 
         public static void Register<TPanel, TState>(string id, string title, string vanillaArtwork)

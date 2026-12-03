@@ -73,7 +73,7 @@ namespace MultiplayerDeck
             }
 
             var member = TogetherManager.players.Find(p => p.steamUser.m_SteamID == SteamId);
-            _nameText.text = member?.userName ?? "玩家";
+            _nameText.text = member?.userName ?? Loc.Text("MD_PlayerNameTag_Player");
             _avatarRenderer.enabled = CanUseSteamAvatar;
             AdjustNameTextSize();
             LayoutAvatarAndName();

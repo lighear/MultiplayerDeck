@@ -253,7 +253,7 @@ namespace MultiplayerDeck.Network
             if (Connecting && Time.unscaledTime > joinDeadline)
             {
                 Disconnect();
-                Status = "连接超时，请核对房主地址、端口和防火墙。";
+                Status = Loc.Text("MD_LanManager_Timeout");
             }
             if (Connecting && Time.unscaledTime >= retryAt)
             {

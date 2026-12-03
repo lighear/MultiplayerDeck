@@ -43,13 +43,13 @@ namespace MultiplayerDeck
         {
             get
             {
-                if (SaveManager.NowData == null || (!AtTitle && FieldSystem.instance == null)) return "等待游戏载入存档";
+                if (SaveManager.NowData == null || (!AtTitle && FieldSystem.instance == null)) return Loc.Text("MD_RoomDeparture_WaitForSave");
                 var save = SaveManager.savemanager.TempSave;
                 if (AtTitle && save?.Party?.Count > 0 && !save.DeletedFile && !save.QuickRestart)
-                    return "此槽位有未结束的冒险，可在房间内投票继续";
+                    return Loc.Text("MD_RoomDeparture_ResumeAvailable");
                 var story = SaveManager.NowData.storydata;
                 if (story.MainStoryProgress == 8 && !story.IsStory5Init)
-                    return "请先完成方舟当前的剧情，再准备出发";
+                    return Loc.Text("MD_RoomDeparture_FinishStory");
                 return null;
             }
         }
@@ -63,28 +63,28 @@ namespace MultiplayerDeck
         internal static string MemberLabel(RemotePlayer player)
         {
             var progress = Progress(player);
-            if (progress == MemberProgress.ResumeReady) return "已同意读档";
-            if (progress == MemberProgress.Selected) return "选人完成";
-            if (progress == MemberProgress.Ready) return phase == DeparturePhase.Room ? "已准备" : "选人中";
-            return "未准备";
+            if (progress == MemberProgress.ResumeReady) return Loc.Text("MD_RoomDeparture_ResumeReady");
+            if (progress == MemberProgress.Selected) return Loc.Text("MD_RoomDeparture_Selected");
+            if (progress == MemberProgress.Ready) return phase == DeparturePhase.Room ? Loc.Text("MD_RoomDeparture_Ready") : Loc.Text("MD_RoomDeparture_Selecting");
+            return Loc.Text("MD_RoomDeparture_NotReady");
         }
 
         internal static string Status
         {
             get
             {
-                if (phase == DeparturePhase.Launched && !InRun) return "正在进入迷雾庭院…";
+                if (phase == DeparturePhase.Launched && !InRun) return Loc.Text("MD_RoomDeparture_EnteringCourtyard");
                 if (local == MemberProgress.Selected && !InRun)
-                    return "等待队友选人";
+                    return Loc.Text("MD_RoomDeparture_AwaitSelection");
                 if (phase == DeparturePhase.Selecting && local == MemberProgress.Ready)
-                    return "选择调查员";
+                    return Loc.Text("MD_RoomDeparture_ChooseParty");
                 return null;
             }
         }
 
-        internal static string StatusDetail => phase == DeparturePhase.Launched ? "全员已就绪" :
-            local == MemberProgress.Selected ? $"已确认队伍  {TogetherManager.players.Count(p => Progress(p) == MemberProgress.Selected)} / {TogetherManager.players.Count}" :
-            "选好队伍后，请确认初始技能";
+        internal static string StatusDetail => phase == DeparturePhase.Launched ? Loc.Text("MD_RoomDeparture_EveryoneReady") :
+            local == MemberProgress.Selected ? Loc.Format("MD_RoomDeparture_Confirmed", TogetherManager.players.Count(p => Progress(p) == MemberProgress.Selected), TogetherManager.players.Count) :
+            Loc.Text("MD_RoomDeparture_ChooseStartingSkill");
 
         private static bool Selecting => phase == DeparturePhase.Selecting && AmReady && room == TogetherManager.ActiveLobby;
         internal static bool Choosing => Selecting && local == MemberProgress.Ready;

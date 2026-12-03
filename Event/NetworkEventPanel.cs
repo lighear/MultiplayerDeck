@@ -47,7 +47,8 @@ namespace MultiplayerDeck
             AccessTools.Field(typeof(GDERandomEventData), "_ItemSlotView").SetValue(MainData, false);
             MainData.UseButton = new List<string>();
             MainData.UseButtonTooltip = new List<string>();
-            MyUI.Name.text = NetworkEventRegistry.Entries[NetworkEventSession.Tile.EventId].Title;
+            var title = NetworkEventRegistry.Entries[NetworkEventSession.Tile.EventId].Title;
+            MyUI.Name.text = title.StartsWith("MD_NetworkEventMap_", System.StringComparison.Ordinal) ? Loc.Text(title) : title;
             AccessTools.Field(typeof(RandomEventUI), "TooltipText").SetValue(MyUI, Description);
             var images = new[] { MainData.MainImage_Path, MainData.MainImage_2Stage_Path, MainData.MainImage_3Stage_Path };
             int stage = PlayData.TSavedata.StageNum;
@@ -68,7 +69,7 @@ namespace MultiplayerDeck
 
         protected void Explain(string text)
         {
-            if (Pending) text += "\n正在等待房主确认…";
+            if (Pending) text += "\n" + Loc.Text("MD_NetworkEventPanel_WaitingForHost");
             else if (!string.IsNullOrEmpty(NetworkEventSession.Notice)) text += "\n" + NetworkEventSession.Notice;
             MyUI.NowMainString = text;
         }

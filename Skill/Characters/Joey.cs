@@ -20,7 +20,7 @@ namespace MultiplayerDeck
     public class S_Joey_Multi_1 : SkillExtended_Network
     {
         public override string DescExtended(string desc) => desc.Replace("&a", MySkill?.Master?.Info == null
-            ? "（治疗力的15%＋1）" : BattleChar.CalculationResult(BChar.GetStat.reg, 15, 1).ToString());
+            ? Loc.Text("MD_Joey_HealingFormula") : BattleChar.CalculationResult(BChar.GetStat.reg, 15, 1).ToString());
 
         protected override void LocalSkillEffect(List<BattleChar> targets)
         {

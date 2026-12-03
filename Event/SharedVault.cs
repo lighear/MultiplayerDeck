@@ -26,7 +26,7 @@ namespace MultiplayerDeck
         private SharedEventGrid grid;
         private int revision = -1;
         private string[] cells;
-        protected override string Description => "保险柜中的道具可被所有玩家查看，可放入或取回道具。";
+        protected override string Description => Loc.Text("MD_SharedVault_Description");
 
         public override void EventOpen()
         {

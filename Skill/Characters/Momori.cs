@@ -6,7 +6,7 @@ namespace MultiplayerDeck
     public class S_Momori_Multi_0 : SkillExtended_Network
     {
         public override string DescExtended(string desc) => desc.Replace("&a", MySkill?.Master?.Info == null
-            ? "（自身最大生命值）" : BChar.GetStat.maxhp.ToString());
+            ? Loc.Text("MD_Momori_MaxHealthFormula") : BChar.GetStat.maxhp.ToString());
 
         protected override void LocalSkillEffect(List<BattleChar> targets)
         {

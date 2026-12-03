@@ -51,7 +51,7 @@ namespace MultiplayerDeck
         internal static void Left(ulong id, string name)
         {
             if (TogetherManager.currentUser?.steamUser.m_SteamID == id) return;
-            notices[id] = name + " 已离开房间";
+            notices[id] = Loc.Format("MD_RoomPresence_Left", name);
             peers.Remove(id);
         }
 
@@ -87,7 +87,7 @@ namespace MultiplayerDeck
                 if (!peer.Silent && now - peer.LastSeen >= 30f)
                 {
                     peer.Silent = true;
-                    notices[id] = peer.Name + " 已超过 30 秒没有响应";
+                    notices[id] = Loc.Format("MD_RoomPresence_TimedOut", peer.Name);
                 }
             }
             if (peers.Count != 0) MessageDispatcher.Send(new RoomHeartbeat());

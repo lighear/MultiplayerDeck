@@ -529,6 +529,7 @@
     <Compile Include="SyncManager\StageMapSerializer.cs" />
     <Compile Include="SyncManager\StageMapTransfer.cs" />
     <Compile Include="SyncManager\StageSyncManager.cs" />
+    <Compile Include="Localization\Loc.cs" />
     <Compile Include="UI\ConnectionPanel.cs" />
     <Compile Include="UI\CourtyardPlaytest.cs" />
     <Compile Include="UI\LocalPractice.cs" />
