@@ -1,6 +1,6 @@
 ﻿# Run with Windows PowerShell 5.1 or later from a local game installation.
 [CmdletBinding()]
-param([switch]$PrepareOnly, [switch]$JoinRoom, [switch]$Practice, [switch]$VerifyBuffs, [switch]$VerifyCurses, [switch]$VerifySession, [switch]$VerifyCourtyard, [switch]$WithSLAndBasicMethods)
+param([switch]$PrepareOnly, [switch]$JoinRoom, [switch]$Practice, [switch]$VerifyBuffs, [switch]$VerifyCurses, [switch]$VerifySession, [switch]$VerifyResume, [switch]$VerifyCourtyard, [switch]$WithSLAndBasicMethods)
 
 $ErrorActionPreference = 'Stop'
 if ($VerifyCurses) { $VerifyBuffs = $true }
@@ -10,6 +10,7 @@ $package = Join-Path $game 'Mod/MultiplayerDeck'
 $test = Join-Path $project 'bin/LocalPlaytest'
 if ($VerifyCourtyard) { $test = Join-Path $project 'bin/CourtyardCheck' }
 elseif ($VerifyBuffs) { $test = Join-Path $project 'bin/BuffCheck' }
+elseif ($VerifyResume) { $test = Join-Path $project 'bin/ResumeCheck' }
 $build = Join-Path $test 'build'
 $variant = Join-Path $game 'x64/Master'
 if (!(Test-Path "$variant/ChronoArk.exe")) { $variant = $game }
@@ -57,7 +58,7 @@ foreach ($role in 'Host','Peer') {
     $data = Join-Path $root 'ChronoArk_Data'
     $testDataRoot = Join-Path $root 'userdata'
     $null = New-Item -ItemType Directory -Force -Path "$testDataRoot/Save1BackUp", "$root/Mod"
-    $name = if ($VerifyCourtyard) { "Yard_$role" } elseif ($VerifyBuffs) { "Buff_$role" } else { "Deck_$role" }
+    $name = if ($VerifyCourtyard) { "Yard_$role" } elseif ($VerifyBuffs) { "Buff_$role" } elseif ($VerifyResume) { "Load_$role" } else { "Deck_$role" }
     # DebugMode writes its command presets through Unity's own persistentDataPath.
     $unityData = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) "../LocalLow/AlFine/$name/Mod"
     $null = New-Item -ItemType Directory -Force -Path $unityData
@@ -145,10 +146,11 @@ if (!$PrepareOnly) {
             '-screen-fullscreen','0','-screen-width','900','-screen-height','560',
             '-logFile','"userdata/output_log.txt"','-deck-playtest',$role
         )
-        if ($JoinRoom -or $Practice -or $VerifyBuffs -or $VerifySession -or $VerifyCourtyard) { $arguments += '-deck-auto-room' }
+        if ($JoinRoom -or $Practice -or $VerifyBuffs -or $VerifySession -or $VerifyResume -or $VerifyCourtyard) { $arguments += '-deck-auto-room' }
         if ($Practice -or $VerifyBuffs -or $VerifySession) { $arguments += '-deck-practice' }
         if ($VerifyCourtyard) { $arguments += '-deck-verify-courtyard' }
         if ($VerifySession) { $arguments += '-deck-verify-session' }
+        if ($VerifyResume) { $arguments += '-deck-verify-resume' }
         if ($VerifyBuffs) { $arguments += '-deck-verify' }
         if ($VerifyCurses) { $arguments += '-deck-verify-curses' }
         Start-Process -FilePath "$root/ChronoArk.exe" -WorkingDirectory $root -ArgumentList $arguments

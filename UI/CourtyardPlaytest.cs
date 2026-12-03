@@ -60,6 +60,20 @@ namespace MultiplayerDeck
                 Debug.Log("[ResumeCheck] PASS kept already-loaded map");
             }
             Debug.Log("[ResumeCheck] PASS loaded local party " + string.Join(",", party));
+            if (PlayData.TSavedata.NowStageMapKey == GDEItemKeys.Stage_Stage_Crimson ||
+                PlayData.TSavedata.NowStageMapKey == GDEItemKeys.Stage_Stage_Crimson_2)
+            {
+                if (VoteManager.Instance.HasActiveVote(VoteManager.VoteTheme.EnterCrimson))
+                { Debug.LogError("[ResumeCheck] Entrance vote still active inside the wilderness"); yield break; }
+                var other = TogetherManager.players.First(p => !p.IsUser(TogetherManager.currentUser.steamUser));
+                OpenParty(other);
+                while (partyStatus == null && Time.realtimeSinceStartup < limit) yield return null;
+                if (partyStatus == null || partyStatus.Length == 0)
+                { Debug.LogError("[ResumeCheck] Missing remote party after load"); yield break; }
+                Debug.Log("[ResumeCheck] PASS no entrance vote, remote party " + other.userName + " " +
+                    string.Join(",", partyStatus.Select(c => c.Key + "=" + c.Hp)));
+                CloseParty();
+            }
             if (!host)
             {
                 skipResumeCheckHeartbeat = true;

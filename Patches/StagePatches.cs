@@ -165,7 +165,9 @@ namespace MultiplayerDeck
                 {
                     VoteManager.Instance.StartVote(VoteManager.VoteTheme.NextStage);
                 }
-                if (PlayData.TSavedata.Crimson_Open)
+                // The unlocked flag survives entering the wilderness. Restore the
+                // entrance vote only on a map where its completion can use the gate.
+                if (PlayData.TSavedata.Crimson_Open && Object.FindObjectOfType<RedWall>() != null)
                 {
                     VoteManager.Instance.StartVote(VoteManager.VoteTheme.EnterCrimson);
                 }

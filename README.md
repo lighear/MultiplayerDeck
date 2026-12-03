@@ -149,6 +149,7 @@ public class Rally : SkillExtended_Network
 - **复查诅咒和献祭标记**：运行 `.\双人试玩.cmd -VerifyCurses`。两端对三只同名敌人指定不同的诅咒候选，检查战斗编号、额外行动、最大生命、解咒、死亡掉落和献祭次数。
 - **复查 Buff**：将参数换成 `-VerifyBuffs`，脚本会检查解除武装到期产牌、弱点识破的层数变化，临时免死后的敌方 HP、独立到期、友方隔离和蚕食死亡传染。检查后可以继续手动操作。
 - **复查战斗同步**：运行 `.\双人试玩.cmd -VerifySession`。队友比房主晚 45 秒进场，随后检查血雾、撤票、持续伤害、最大生命和失败结算。此模式会结束这场练习战。
+- **复查荒野续档**：在 `bin/ResumeCheck/Host/userdata` 和 `bin/ResumeCheck/Peer/userdata` 各放一份可继续的荒野测试存档（含存档槽配置、对应槽位和 Save0.sav），运行 `.\双人试玩.cmd -VerifyResume`。两端会投票续档、检查荒野入口投票已消失，并查看对方的队伍。随后客机会模拟停止心跳，验证房主能收到超时提示。结果见各自的 `userdata/output_log.txt`。
 - **完全手动建房**：运行 `powershell.exe -NoProfile -File .\Tools\Start-LocalPlaytest.ps1`。一个窗口创建房间，另一边搜索或用 `127.0.0.1:24567` 加入。
 
 首次准备会在 `bin/LocalPlaytest` 建立两份离线试玩环境，共用已安装游戏的大型资源包。两个窗口的存档、Mod 启用配置和日志分别在 `Host/userdata`、`Peer/userdata`，Unity 偏好也使用独立的产品名。试玩会启用联机 Mod，以及本机已安装的开发者模式、生活质量和 Skip Starting Animations。开发者面板用 `C` 打开。再次运行前先关闭这两个测试窗口。

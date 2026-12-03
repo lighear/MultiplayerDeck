@@ -14,7 +14,7 @@ namespace MultiplayerDeck.Network
 		{
 			foreach (RemotePlayer player in TogetherManager.players)
 			{
-				if (player.IsUser(steamID))
+				if (player.steamUser == steamID)
 				{
 					return player;
 				}
@@ -50,48 +50,63 @@ namespace MultiplayerDeck.Network
 			SteamMatchmaking.RequestLobbyList();
 		}
 
+		// Reliable broadcasts travel through the room owner. The envelope binds each
+		// packet to its lobby and keeps the original sender across the second hop.
+		private const int HeaderSize = sizeof(ulong) * 2;
+
 		public void GetPacket(Packet packet)
 		{
-			uint num = default(uint);
-			SteamNetworking.IsP2PPacketAvailable(out num, channel);
-			if (num != 0)
+			packet.Clear();
+			var lobby = TogetherManager.currentLobby;
+			if (lobby == null) return;
+			var local = TogetherManager.currentUser.steamUser;
+			while (SteamNetworking.IsP2PPacketAvailable(out uint size, channel))
 			{
-				byte[] array = new byte[num];
-				CSteamID steamID = default(CSteamID);
-				//Debug.Log("We have a packet of size " + num);
-				try
-				{
-					uint num2 = default(uint);
-					SteamNetworking.ReadP2PPacket(array, num, out num2, out steamID, 0);
-				}
-				catch (Exception ex)
-				{
-					Debug.Log("Reading the packet failed: " + ex.Message);
-					Debug.LogError("Reading the packet failed: " + ex.Message);
-					packet.Clear();
-					return;
-				}
-				packet.Set(GetPlayer(steamID), array);
-			}
-			else
-			{
-				packet.Clear();
+				var frame = new byte[size];
+				if (!SteamNetworking.ReadP2PPacket(frame, size, out uint read, out CSteamID from, channel)) return;
+				if (read < HeaderSize + sizeof(int) || BitConverter.ToUInt64(frame, 0) != lobby.steamID.m_SteamID) continue;
+
+				var origin = new CSteamID(BitConverter.ToUInt64(frame, sizeof(ulong)));
+				if (origin == local) continue;
+				bool host = local == lobby.ownerID;
+				if (host ? origin != from : from != lobby.ownerID) continue;
+				var sender = GetPlayer(origin);
+				if (sender == null) continue;
+
+				if (host) BroadcastFromHost(frame, origin);
+				var data = new byte[read - HeaderSize];
+				Buffer.BlockCopy(frame, HeaderSize, data, 0, data.Length);
+				packet.Set(sender, data);
+				return;
 			}
 		}
 
 		public void SendPacket(byte[] data)
 		{
-			foreach (RemotePlayer player in TogetherManager.players)
+			var lobby = TogetherManager.currentLobby;
+			var local = TogetherManager.currentUser.steamUser;
+			var frame = new byte[HeaderSize + data.Length];
+			Buffer.BlockCopy(BitConverter.GetBytes(lobby.steamID.m_SteamID), 0, frame, 0, sizeof(ulong));
+			Buffer.BlockCopy(BitConverter.GetBytes(local.m_SteamID), 0, frame, sizeof(ulong), sizeof(ulong));
+			Buffer.BlockCopy(data, 0, frame, HeaderSize, data.Length);
+			if (local == lobby.ownerID) BroadcastFromHost(frame, local);
+			else SendTo(lobby.ownerID, frame);
+		}
+
+		private static void BroadcastFromHost(byte[] frame, CSteamID origin)
+		{
+			foreach (var player in TogetherManager.players)
 			{
-				try
-				{
-					bool flag = SteamNetworking.SendP2PPacket(player.steamUser, data, (uint)data.Length, (EP2PSend)2, 0);
-				}
-				catch (Exception ex)
-				{
-					Debug.LogException(ex);
-				}
+				var recipient = player.steamUser;
+				if (recipient != TogetherManager.currentUser.steamUser && recipient != origin)
+					SendTo(recipient, frame);
 			}
+		}
+
+		private static void SendTo(CSteamID recipient, byte[] frame)
+		{
+			if (!SteamNetworking.SendP2PPacket(recipient, frame, (uint)frame.Length, EP2PSend.k_EP2PSendReliable, channel))
+				Debug.LogWarning("[Steam] Could not queue packet to " + recipient + " (" + frame.Length + " bytes)");
 		}
 
 		public void MessageUser(RemotePlayer player)
