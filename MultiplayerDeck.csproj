@@ -525,6 +525,7 @@
     <Compile Include="SyncManager\BuffSyncManager.cs" />
     <Compile Include="SyncManager\FieldBattleLaunch.cs" />
     <Compile Include="SyncManager\SharedPiles.cs" />
+    <Compile Include="SyncManager\SharedItemEffects.cs" />
     <Compile Include="SyncManager\SkillSerializer.cs" />
     <Compile Include="SyncManager\StageMapSerializer.cs" />
     <Compile Include="SyncManager\StageMapTransfer.cs" />

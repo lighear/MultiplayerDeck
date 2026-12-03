@@ -36,6 +36,7 @@ namespace MultiplayerDeck
             battle = BattleSystem.instance;
             lobby = TogetherManager.ActiveLobby;
             client = Guid.NewGuid().ToString("N");
+            SharedItemEffects.Reset();
             host = lobby.IsOwner() ? client : "";
             Combined = lobby.IsOwner() && MultiplayerDeck_Plugin.Setting("DeckCombine");
             personal = null;
@@ -182,7 +183,7 @@ namespace MultiplayerDeck
                 Prepared = true;
                 return true;
             }
-            var skills = deck.Select(SkillSerializer.CreateSkillFromDTO).ToList();
+            var skills = deck.Select(SkillSerializer.CreateOpeningSkill).ToList();
             if (skills.Any(s => s == null))
             {
                 Debug.LogError("[DeckSync] Cannot reconstruct a shared card. Check that all players have the same mods.");

@@ -117,6 +117,7 @@ namespace MultiplayerDeck
             writer.Write(dto?.MasterKey ?? "");
             writer.Write(dto?.Seed ?? 0);
             writer.Write(dto?.ExtendedKey ?? "");
+            writer.Write(dto?.OpeningSlot ?? 0);
         }
 
         public static SkillNetworkDTO ReadDTO(BinaryReader reader)
@@ -126,7 +127,8 @@ namespace MultiplayerDeck
                 SkillKey = reader.ReadString(),
                 MasterKey = reader.ReadString(),
                 Seed = reader.ReadInt32(),
-                ExtendedKey = reader.ReadString()
+                ExtendedKey = reader.ReadString(),
+                OpeningSlot = reader.ReadInt32()
             };
         }
 
@@ -135,7 +137,7 @@ namespace MultiplayerDeck
             if (dto == null || skill?.MySkill == null || BattleSyncManager.GetSkillKey(skill) != dto.SkillKey) return false;
             if (skill.CharinfoSkilldata != null && identities.TryGetValue(skill.CharinfoSkilldata, out var shared) && shared.SkillKey == dto.SkillKey)
                 return shared.Equals(dto);
-            return string.IsNullOrEmpty(dto.ExtendedKey) && LocalMasterKey(skill) == dto.MasterKey &&
+            return dto.OpeningSlot == 0 && string.IsNullOrEmpty(dto.ExtendedKey) && LocalMasterKey(skill) == dto.MasterKey &&
                 (skill.CharinfoSkilldata?.Seed ?? 0) == dto.Seed;
         }
 
@@ -162,6 +164,13 @@ namespace MultiplayerDeck
 
         // 从 DTO 重建（需要在游戏上下文环境中）
         public static Skill CreateSkillFromDTO(SkillNetworkDTO dto) => CreateSkillFromDTO(dto, reuseLocalCard: true);
+
+        internal static Skill CreateOpeningSkill(SkillNetworkDTO dto, int index)
+        {
+            var skill = CreateSkillFromDTO(dto);
+            if (skill != null) Remember(skill.CharinfoSkilldata, dto.WithOpeningSlot(index + 1));
+            return skill;
+        }
 
         internal static Skill CreateSkillFromDTO(SkillNetworkDTO dto, bool reuseLocalCard)
         {
@@ -199,6 +208,7 @@ namespace MultiplayerDeck
             if (skill != null)
             {
                 Remember(skill.CharinfoSkilldata, dto);
+                SharedItemEffects.Restore(skill);
             }
             return skill;
         }
@@ -271,10 +281,19 @@ namespace MultiplayerDeck
     public class SkillNetworkDTO : IEquatable<SkillNetworkDTO>
     {
         public bool Equals(SkillNetworkDTO other) => other != null && SkillKey == other.SkillKey &&
-            MasterKey == other.MasterKey && Seed == other.Seed && (ExtendedKey ?? "") == (other.ExtendedKey ?? "");
+            MasterKey == other.MasterKey && Seed == other.Seed && OpeningSlot == other.OpeningSlot &&
+            (ExtendedKey ?? "") == (other.ExtendedKey ?? "");
         public override bool Equals(object other) => Equals(other as SkillNetworkDTO);
-        public override int GetHashCode() => unchecked((((SkillKey?.GetHashCode() ?? 0) * 397 ^
-            (MasterKey?.GetHashCode() ?? 0)) * 397 ^ Seed) * 397 ^ (ExtendedKey ?? "").GetHashCode());
+        public override int GetHashCode() => unchecked(((((SkillKey?.GetHashCode() ?? 0) * 397 ^
+            (MasterKey?.GetHashCode() ?? 0)) * 397 ^ Seed) * 397 ^ (ExtendedKey ?? "").GetHashCode()) * 397 ^ OpeningSlot);
+        // Peers can contribute copies of the same saved card, including its seed.
+        public int OpeningSlot;
+        internal SkillNetworkDTO WithOpeningSlot(int slot)
+        {
+            var copy = (SkillNetworkDTO)MemberwiseClone();
+            copy.OpeningSlot = slot;
+            return copy;
+        }
         // 只传输必要的最小数据
         public string SkillKey;              // GDESkillData.Key
         public string MasterKey;              // 角色唯一标识
