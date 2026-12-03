@@ -80,7 +80,7 @@ namespace MultiplayerDeck.Network.Messages
         public float[] Resists, Chances;
         public int Level, Hp, MaxHp, LevelCost;
         public float Attack, Healing, Defense, Hit, Dodge, Critical;
-        public string[] Equipment, Skills, Buffs;
+        public string[] Equipment, Skills;
 
         private static string SkillKey(CharInfoSkillData skill)
         {
@@ -92,7 +92,6 @@ namespace MultiplayerDeck.Network.Messages
         {
             var stat = c.get_stat;
             var actor = BattleSystem.instance?.AllyTeam?.Chars?.FirstOrDefault(a => a != null && a.Info == c);
-            var buffs = actor != null ? actor.Buffs : c.Buffs_Field;
             return new PartyMemberStatus {
                 Key = c.KeyData, Name = c.Name, LevelCost = c.UpgradeStoneNum, Level = c.LV, Hp = actor != null ? actor.HP : c.Hp, MaxHp = stat.maxhp,
                 Attack = stat.atk, Healing = stat.reg, Defense = stat.def, Hit = stat.hit, Dodge = stat.dod, Critical = stat.cri,
@@ -110,9 +109,7 @@ namespace MultiplayerDeck.Network.Messages
                 FixedSkillKey = SkillKey(c.BasicSkill),
                 FixedSkill = c.BasicSkill?.SkillInfo?.Name,
                 Equipment = c.Equip?.Where(i => i != null).Select(i => i.GetName).ToArray(),
-                Skills = c.SkillDatas?.Where(s => s?.SkillInfo != null).Select(s => s.SkillInfo.Name).ToArray(),
-                Buffs = buffs?.Where(b => b?.BuffData != null && !b.IsHide && !b.DestroyBuff && b.StackNum > 0)
-                    .Select(b => b.BuffData.Name + (b.StackNum > 1 ? " ×" + b.StackNum : "")).ToArray()
+                Skills = c.SkillDatas?.Where(s => s?.SkillInfo != null).Select(s => s.SkillInfo.Name).ToArray()
             };
         }
     }

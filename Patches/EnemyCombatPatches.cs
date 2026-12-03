@@ -10,6 +10,25 @@ namespace MultiplayerDeck
 {
     internal static class EnemyCombatPatches
     {
+        [HarmonyPatch(typeof(EItem.MirrorShield), nameof(EItem.MirrorShield.EnemyAwake))]
+        private static class PeerMirrorShield
+        {
+            private static bool Prefix(BattleChar Enemy)
+            {
+                var session = EnemyCombatSession.Current;
+                if (session == null || session.IsHost) return true;
+                BattleSystem.DelayInputAfter(RequestFlip(session, Enemy));
+                return false;
+            }
+
+            private static System.Collections.IEnumerator RequestFlip(EnemyCombatSession session, BattleChar enemy)
+            {
+                yield return new UnityEngine.WaitForFixedUpdate();
+                if (session == EnemyCombatSession.Current && enemy != null && !enemy.IsDead)
+                    session.Report(enemy, new EnemyChange { Kind = EnemyChangeKind.MirrorShield });
+            }
+        }
+
         private static bool Shared(Buff buff) => buff?.BChar is BattleEnemy && buff.BuffData != null &&
             EnemyBuffReplica.Supports(buff.BuffData.Key) && EnemyCombatSession.Current != null;
 

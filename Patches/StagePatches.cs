@@ -161,7 +161,9 @@ namespace MultiplayerDeck
                 {
                     return;
                 }
-                if (PlayData.TSavedata.BossClear)
+                if (PlayData.TSavedata.BossClear ||
+                    (PlayData.TSavedata.NowStageMapKey == GDEItemKeys.Stage_Stage_Crimson_2 &&
+                     PlayData.TSavedata.CrimsonChest_0 && StageSystem.instance.CanNextStage))
                 {
                     VoteManager.Instance.StartVote(VoteManager.VoteTheme.NextStage);
                 }
@@ -171,7 +173,8 @@ namespace MultiplayerDeck
                 {
                     VoteManager.Instance.StartVote(VoteManager.VoteTheme.EnterCrimson);
                 }
-                if (PlayData.TSavedata.UseNecklaceOn)
+                if (PlayData.TSavedata.UseNecklaceOn &&
+                    StageSystem.instance?.Map?.MainCamp?.MasterMapPortal?.activeInHierarchy == true)
                 {
                     VoteManager.Instance.StartVote(VoteManager.VoteTheme.EnterAzar);
                 }

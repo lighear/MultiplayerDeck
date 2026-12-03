@@ -80,6 +80,15 @@ namespace MultiplayerDeck
                 var camp = StageSystem.instance?.Map?.MainCamp;
                 if (camp != null) enter = camp.NextMap_Master;
             }
+            else if (StageSystem.instance?.Map?.StageData?.Key == GDEItemKeys.Stage_Stage_Crimson_2)
+            {
+                // This map uses the field exit button. A peer following a published
+                // camp runs the native camp transition even if its story flags differ.
+                if (StageMapTransfer.Incoming?.StageKey == GDEItemKeys.Stage_Stage2_Camp)
+                    enter = FieldSystem.instance.NextStage;
+                else
+                    enter = FieldSystem.instance.ReturnArkButton;
+            }
             else
             {
                 var camp = StageSystem.instance?.Map?.MainCamp;

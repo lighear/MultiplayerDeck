@@ -357,7 +357,6 @@ namespace MultiplayerDeck
             Cards(view.FixedSkillAlign, new[] { m.FixedSkillKey }, new[] { m.FixedSkill }, face, new[] { m.FixedUpgrade });
             Cards(view.CharSkillAlign, m.SkillKeys, m.Skills, face, m.SkillUpgrades);
             view.ParamSkillNum.SetParameterValue("SkillNum", (m.Skills?.Length ?? 0).ToString());
-            if (m.Buffs?.Length > 0) view.RoleText.text += "  ·  " + string.Join("、", m.Buffs);
         }
 
         private static void SpriteInto(string path, Image image)

@@ -203,6 +203,9 @@ namespace MultiplayerDeck
                         if (change.Amount < 0 && actor.IsDead) lastKillingHit[request.Client] = request.Sequence;
                     }
                     else if (change.Kind == EnemyChangeKind.SacrificeHit) EnemyCombatPatches.ResolveSacrifice(actor, change);
+                    // Native EnemyAwake depends only on the enemy. Let the host run it
+                    // once per accepted shield trigger and replicate the resulting buffs.
+                    else if (change.Kind == EnemyChangeKind.MirrorShield) new EItem.MirrorShield().EnemyAwake(actor);
                     else if (EnemyBuffReplica.Supports(change.Key) && string.IsNullOrEmpty(change.SourceEnemy))
                     {
                         change.AppliedBy = client.Item1;
