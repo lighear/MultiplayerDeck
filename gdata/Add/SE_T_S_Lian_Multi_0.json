@@ -1,0 +1,12 @@
+{
+    "SE_T_S_Lian_Multi_0": {
+        "_gdeSchema": "SkillEffect",
+        "HIT": 100,
+        "Buffs": [
+            "B_Lian_Multi_0"
+        ],
+        "BuffPlusTagPer": [
+            0
+        ]
+    }
+}

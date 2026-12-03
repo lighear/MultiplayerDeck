@@ -1,0 +1,28 @@
+{
+    "S_Control_Multi_0": {
+        "_gdeSchema": "Skill",
+        "Name": "意志瓦解",
+        "Description": "其他玩家的所有调查员获得精神攻击增益。",
+        "KeyID": "S_Control_Multi_0",
+        "User": "Control",
+        "Category": "null",
+        "Target": "all_enemy",
+        "UseAp": 2,
+        "NotCount": false,
+        "NoDrop": true,
+        "Disposable": true,
+        "Effect_Target": "SE_T_S_Control_Multi_0",
+        "Effect_Self": "null",
+        "Particle": "Particle/Buff",
+        "SkillExtended": [
+            "MultiplayerDeck.S_Control_Multi_0"
+        ],
+        "PlusViewBuffList": [
+            "B_Control_Multi_0"
+        ],
+        "Image_0": "SkillImages/Control/Control_8_0",
+        "Image_1": "SkillImages/Control/Control_8_1",
+        "Image_2": "SkillImages/Control/Control_8_2",
+        "NODOD": true
+    }
+}

@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using ChronoArkMod;
+using ChronoArkMod.ModData.Settings;
 using GameDataEditor;
 using HarmonyLib;
 using UnityEngine;
@@ -38,8 +40,9 @@ namespace MultiplayerDeck
         static NetworkEventRegistry()
         {
             Register<AscensionAltar, AltarState>("MultiplayerDeck.Altar", "MD_NetworkEventMap_Altar", GDEItemKeys.RandomEvent_RE_Devilsbeacon);
-            // Register<SharedVault, VaultState>("MultiplayerDeck.Vault", "道具保险柜", GDEItemKeys.RandomEvent_RE_TimeVault);
+            Register<SharedVault, VaultState>("MultiplayerDeck.Vault", "MD_NetworkEventMap_Vault", GDEItemKeys.RandomEvent_RE_TimeVault);
             Register<MatterConverter, ConverterState>("MultiplayerDeck.Converter", "MD_NetworkEventMap_Converter", GDEItemKeys.RandomEvent_RE_BloodFestival);
+            Register<BountyBoard, BountyBoardState>("MultiplayerDeck.BountyBoard", "MD_NetworkEventMap_Bounty", GDEItemKeys.RandomEvent_RE_PotionCafe);
             Register<RelayRoulette, RelayRouletteState>("MultiplayerDeck.RelayRoulette", "MD_NetworkEventMap_Roulette", GDEItemKeys.RandomEvent_RE_Casinoroulette);
         }
 
@@ -58,6 +61,25 @@ namespace MultiplayerDeck
             Entries.Add(id, new Entry { Title = title, Artwork = vanillaArtwork, Open = open });
         }
 
+        internal static string PickEvent(System.Random random)
+        {
+            var mod = ModManager.getModInfo("MultiplayerDeck");
+            var pool = new List<(string Id, int End)>();
+            int total = 0;
+            foreach (string id in Entries.Keys)
+            {
+                var slider = mod.GetSetting<SliderSetting>("EventWeight." + id);
+                float weight = slider?.Value ?? 1f;
+                int units = Mathf.RoundToInt(Mathf.Clamp01(weight) * 10f);
+                if (units <= 0) continue;
+                total += units;
+                pool.Add((id, total));
+            }
+            if (total == 0) return null;
+            int roll = random.Next(total);
+            return pool.First(entry => roll < entry.End).Id;
+        }
+
         [HarmonyPatch(typeof(HexGenerator), nameof(HexGenerator.GeneratorMap))]
         private static class PlaceEvent
         {
@@ -69,14 +91,15 @@ namespace MultiplayerDeck
                 if (stage != GDEItemKeys.Stage_Stage1_2 && stage != GDEItemKeys.Stage_Stage2_1 &&
                     stage != GDEItemKeys.Stage_Stage2_2 && stage != GDEItemKeys.Stage_Stage3) return;
                 if (__result.EventTileList.Any(t => t.Info.Type is NetworkEventTile)) return;
+                string id = PickEvent(random);
+                if (id == null) return;
                 var site = FindSite(__result);
                 if (site == null)
                 {
                     Debug.LogWarning("[MultiplayerDeck] No accessible event site on " + stage);
                     return;
                 }
-                var keys = Entries.Keys.ToArray();
-                var tile = new NetworkEventTile { EventId = keys[random.Next(keys.Length)],
+                var tile = new NetworkEventTile { EventId = id,
                     InstanceId = Guid.NewGuid().ToString("N"), MonsterEvent = false };
                 tile.Add(ref __result, site.Pos);
             }

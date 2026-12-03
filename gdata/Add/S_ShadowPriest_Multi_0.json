@@ -1,0 +1,24 @@
+{
+    "S_ShadowPriest_Multi_0": {
+        "_gdeSchema": "Skill",
+        "Name": "灵魂之拥",
+        "Description": "其他玩家与目标相同位置的调查员受到&a点连锁治疗。\n若灵魂香炉的充能数为2，则消耗1层充能，使治疗量翻倍。",
+        "KeyID": "S_ShadowPriest_Multi_0",
+        "User": "ShadowPriest",
+        "Category": "null",
+        "Target": "ally",
+        "UseAp": 1,
+        "NotCount": false,
+        "NoDrop": true,
+        "Disposable": true,
+        "Effect_Target": "null",
+        "Effect_Self": "null",
+        "Particle": "Particle/Buff",
+        "SkillExtended": [
+            "MultiplayerDeck.S_ShadowPriest_Multi_0"
+        ],
+        "Image_0": "SkillImages/Charon/SP_0_0",
+        "Image_1": "SkillImages/Charon/SP_0_1",
+        "Image_2": "SkillImages/Charon/SP_0_2"
+    }
+}

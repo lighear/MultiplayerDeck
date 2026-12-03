@@ -1,0 +1,24 @@
+{
+    "S_Mement_Multi_0": {
+        "_gdeSchema": "Skill",
+        "Name": "取箭神技",
+        "Description": "刷新其他玩家与目标相同位置的调查员的固定能力。",
+        "KeyID": "S_Mement_Multi_0",
+        "User": "Mement",
+        "Category": "null",
+        "Target": "ally",
+        "UseAp": 1,
+        "NotCount": true,
+        "NoDrop": true,
+        "Disposable": true,
+        "Effect_Target": "null",
+        "Effect_Self": "null",
+        "Particle": "Particle/Buff",
+        "SkillExtended": [
+            "MultiplayerDeck.S_Mement_Multi_0"
+        ],
+        "Image_0": "SkillImages/Mement/Mement_0_0",
+        "Image_1": "SkillImages/Mement/Mement_0_1",
+        "Image_2": "SkillImages/Mement/Mement_0_2"
+    }
+}

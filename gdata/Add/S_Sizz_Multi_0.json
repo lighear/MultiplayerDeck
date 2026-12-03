@@ -1,0 +1,27 @@
+{
+    "S_Sizz_Multi_0": {
+        "_gdeSchema": "Skill",
+        "Name": "鼓舞士气",
+        "Description": "",
+        "KeyID": "S_Sizz_Multi_0",
+        "User": "Sizz",
+        "Category": "null",
+        "Target": "self",
+        "UseAp": 1,
+        "NotCount": false,
+        "NoDrop": true,
+        "Disposable": true,
+        "Effect_Target": "SE_T_S_Sizz_Multi_0",
+        "Effect_Self": "null",
+        "Particle": "Particle/Buff",
+        "SkillExtended": [
+
+        ],
+        "PlusViewBuffList": [
+            "B_Sizz_Multi_0"
+        ],
+        "Image_0": "SkillImages/Sizz/Sizz_0_0",
+        "Image_1": "SkillImages/Sizz/Sizz_0_1",
+        "Image_2": "SkillImages/Sizz/Sizz_0_2"
+    }
+}

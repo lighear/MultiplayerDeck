@@ -1,0 +1,24 @@
+{
+    "S_Azar_Multi_0": {
+        "_gdeSchema": "Skill",
+        "Name": "幻象从生",
+        "Description": "为其他玩家手中最上方的技能添加幻影剑增益，增益持有者随机。\n若此技能有幻影剑增益，改为为其他玩家手中所有技能添加幻影剑增益。",
+        "KeyID": "S_Azar_Multi_0",
+        "User": "Azar",
+        "Category": "null",
+        "Target": "Misc",
+        "UseAp": 1,
+        "NotCount": true,
+        "NoDrop": true,
+        "Disposable": true,
+        "Effect_Target": "null",
+        "Effect_Self": "null",
+        "Particle": "Particle/Buff",
+        "SkillExtended": [
+            "MultiplayerDeck.S_Azar_Multi_0"
+        ],
+        "Image_0": "SkillImages/Azar/Azar_0_0",
+        "Image_1": "SkillImages/Azar/Azar_0_1",
+        "Image_2": "SkillImages/Azar/Azar_0_2"
+    }
+}

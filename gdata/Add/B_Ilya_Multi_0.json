@@ -1,0 +1,15 @@
+{
+    "B_Ilya_Multi_0": {
+        "_gdeSchema": "Buff",
+        "Name": "温酒",
+        "Description": "",
+        "ClassName": "MultiplayerDeck.B_Ilya_Multi_0",
+        "BuffTag": "null",
+        "MaxStack": 10,
+        "LifeTime": 0,
+        "TagPer": 100,
+        "Icon": "Image/Buff/Skill_Icon_Pack/1_7icon/1_7 (77)",
+        "Hide": false,
+        "IsFieldBuff": false
+    }
+}

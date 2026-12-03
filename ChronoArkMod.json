@@ -1,0 +1,75 @@
+{
+    "id": "MultiplayerDeck",
+    "Uploader": "LigHear",
+    "Visibility": "Public",
+    "Title": "【CN】4人联机/Squads of Four Multiplayer",
+    "Author": "lighear",
+    "Version": "beta",
+    "ModSettingEntries": [
+        {
+            "SettingType": "ToggleSetting",
+            "SettingKey": "DeckCombine",
+            "DisplayName": "卡组合并",
+            "Description": "所有玩家共享抽牌堆、弃牌堆。",
+            "InitValue": true
+        },
+        {
+            "SettingType": "ToggleSetting",
+            "SettingKey": "ReplaceInitialLucy",
+            "DisplayName": "替换初始露西技能",
+            "Description": "将初始露西技能替换为“团队协作”。",
+            "InitValue": true
+        },
+        {
+            "SettingType": "SliderSetting",
+            "SettingKey": "EventWeight.MultiplayerDeck.Altar",
+            "DisplayName": "MD_EventWeight_Altar",
+            "Description": "MD_EventWeight_Description",
+            "InitValue": 1,
+            "Max": 1,
+            "Min": 0,
+            "StepSize": 0.1
+        },
+        {
+            "SettingType": "SliderSetting",
+            "SettingKey": "EventWeight.MultiplayerDeck.Vault",
+            "DisplayName": "MD_EventWeight_Vault",
+            "Description": "MD_EventWeight_Description",
+            "InitValue": 1,
+            "Max": 1,
+            "Min": 0,
+            "StepSize": 0.1
+        },
+        {
+            "SettingType": "SliderSetting",
+            "SettingKey": "EventWeight.MultiplayerDeck.Converter",
+            "DisplayName": "MD_EventWeight_Converter",
+            "Description": "MD_EventWeight_Description",
+            "InitValue": 1,
+            "Max": 1,
+            "Min": 0,
+            "StepSize": 0.1
+        },
+        {
+            "SettingType": "SliderSetting",
+            "SettingKey": "EventWeight.MultiplayerDeck.BountyBoard",
+            "DisplayName": "MD_EventWeight_BountyBoard",
+            "Description": "MD_EventWeight_Description",
+            "InitValue": 1,
+            "Max": 1,
+            "Min": 0,
+            "StepSize": 0.1
+        },
+        {
+            "SettingType": "SliderSetting",
+            "SettingKey": "EventWeight.MultiplayerDeck.RelayRoulette",
+            "DisplayName": "MD_EventWeight_RelayRoulette",
+            "Description": "MD_EventWeight_Description",
+            "InitValue": 1,
+            "Max": 1,
+            "Min": 0,
+            "StepSize": 0.1
+        }
+    ],
+    "Cover": "MultiplayerDeckCover.png"
+}

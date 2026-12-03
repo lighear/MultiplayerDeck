@@ -269,9 +269,29 @@ namespace MultiplayerDeck
             private static void Postfix(BattleEnemy __instance)
             {
                 if (!MultiplayerDeck_Plugin.IsMultiplayer || !__instance.IsDead) return;
+                if (EnemyCombatSession.Current?.Applying == false && MultiplayerDeck_Plugin.IsLobbyOwner && HostCallbacks.TransferredCaster == null)
+                    (BountyBattle.Current as KillBounty)?.RecordHit(__instance,
+                        SkillHit.Current.Target == __instance ? SkillHit.Current.Particle : null, DamageSource.Actor);
                 EnemyRoster.For(BattleSystem.instance).MarkDead(__instance);
                 EnemyCombatSession.Current?.PublishDeath(__instance);
             }
+        }
+
+        // Native IP_DealDamage runs before resistance. Capture the final damage result and
+        // retain the source during nested HP/death callbacks for host-confirmed kill credit.
+        [HarmonyPatch(typeof(BattleEnemy), nameof(BattleEnemy.Damage))]
+        private static class DamageSource
+        {
+            internal static BattleChar Actor;
+            private static void Prefix(BattleChar User, out BattleChar __state) { __state = Actor; Actor = User; }
+            private static void Postfix(BattleChar User, int __result)
+            {
+                var bounty = BountyBattle.Current;
+                if (bounty != null && User?.MyTeam == bounty.BChar.MyTeam &&
+                    EnemyCombatSession.Current?.Applying != true && HostCallbacks.TransferredCaster == null)
+                    bounty.DamageResolved(__result);
+            }
+            private static void Finalizer(BattleChar __state) => Actor = __state;
         }
 
         [HarmonyPatch(typeof(BattleChar), "HP", MethodType.Setter)]
@@ -290,6 +310,8 @@ namespace MultiplayerDeck
                 int sequence = session.Report(__instance, new EnemyChange { Kind = EnemyChangeKind.Health,
                     Amount = next - previous, Nonlethal = nonlethal });
                 var hit = SkillHit.Current;
+                if (sequence > 0 && next < previous && !nonlethal)
+                    (BountyBattle.Current as KillBounty)?.RecordHit(__instance, hit.Target == __instance ? hit.Particle : null, DamageSource.Actor, sequence);
                 if (sequence > 0 && next < previous && !nonlethal && hit.Target == __instance &&
                     hit.Particle?.UseStatus?.Info?.Passive is P_Hein hein)
                     session.TrackHeinHit(sequence, hein, hit.Particle);

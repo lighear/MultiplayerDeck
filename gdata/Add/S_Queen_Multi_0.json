@@ -1,0 +1,27 @@
+{
+    "S_Queen_Multi_0": {
+        "_gdeSchema": "Skill",
+        "Name": "拒绝",
+        "Description": "将其他玩家所有敌人的行动倒计时推迟1点。其他玩家获得2次等待次数。",
+        "KeyID": "S_Queen_Multi_0",
+        "User": "Queen",
+        "Category": "null",
+        "Target": "Misc",
+        "UseAp": 1,
+        "NotCount": true,
+        "NoDrop": true,
+        "Disposable": true,
+        "Effect_Target": "null",
+        "Effect_Self": "null",
+        "Particle": "Particle/Buff",
+        "SkillExtended": [
+            "MultiplayerDeck.S_Queen_Multi_0"
+        ],
+        "PlusViewBuffList": [
+
+        ],
+        "Image_0": "SkillImages/Huz/Huz_P_0",
+        "Image_1": "SkillImages/Huz/Huz_P_1",
+        "Image_2": "SkillImages/Huz/Huz_P_2"
+    }
+}

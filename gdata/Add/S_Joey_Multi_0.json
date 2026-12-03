@@ -1,0 +1,24 @@
+{
+    "S_Joey_Multi_0": {
+        "_gdeSchema": "Skill",
+        "Name": "炼药大师",
+        "Description": "所有玩家各获得一瓶仅限本次战斗期间使用的随机药水，该药水不消耗药水使用次数。",
+        "KeyID": "S_Joey_Multi_0",
+        "User": "Joey",
+        "Category": "null",
+        "Target": "Misc",
+        "UseAp": 1,
+        "NotCount": false,
+        "NoDrop": true,
+        "Disposable": true,
+        "Effect_Target": "null",
+        "Effect_Self": "null",
+        "Particle": "Particle/Buff",
+        "SkillExtended": [
+            "MultiplayerDeck.S_Joey_Multi_0"
+        ],
+        "Image_0": "SkillImages/Joey/Joey_7_0",
+        "Image_1": "SkillImages/Joey/Joey_7_1",
+        "Image_2": "SkillImages/Joey/Joey_7_2"
+    }
+}

@@ -1,0 +1,15 @@
+{
+    "B_TW_Red_Multi_0": {
+        "_gdeSchema": "Buff",
+        "Name": "主序·日夕",
+        "Description": "",
+        "ClassName": "MultiplayerDeck.B_TW_Red_Multi_0",
+        "BuffTag": "null",
+        "MaxStack": 1,
+        "LifeTime": 2,
+        "TagPer": 100,
+        "Icon": "Image/Buff/Skill_Icon_Pack/1_51/TW_Red_Buff",
+        "Hide": false,
+        "IsFieldBuff": false
+    }
+}

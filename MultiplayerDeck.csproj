@@ -425,6 +425,9 @@
     <Compile Include="Event\SharedBossEvents.cs" />
     <Compile Include="Event\MultiplayerTrialPool.cs" />
     <Compile Include="Event\AscensionAltar.cs" />
+    <Compile Include="Event\BountyBoard.cs" />
+    <Compile Include="Event\BountyBattle.cs" />
+    <Compile Include="Event\Bounties\*.cs" />
     <Compile Include="Event\AltarGlassSeal.cs" />
     <Compile Include="Event\EventItem.cs" />
     <Compile Include="Event\MatterConverter.cs" />

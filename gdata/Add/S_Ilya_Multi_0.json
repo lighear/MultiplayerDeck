@@ -1,0 +1,28 @@
+{
+    "S_Ilya_Multi_0": {
+        "_gdeSchema": "Skill",
+        "Name": "温酒",
+        "Description": "其他玩家的所有调查员在本场战斗内闪避率提高2%。\n纳刀：使其他玩家手中最下方的技能获得一次「弃置或交换时释放此技能」。",
+        "KeyID": "S_Ilya_Multi_0",
+        "User": "Ilya",
+        "Category": "null",
+        "Target": "Misc",
+        "UseAp": 0,
+        "NotCount": true,
+        "NoDrop": true,
+        "Disposable": true,
+        "Effect_Target": "null",
+        "Effect_Self": "null",
+        "Particle": "Particle/Buff",
+        "SkillExtended": [
+            "MultiplayerDeck.S_Ilya_Multi_0",
+            "MultiplayerDeck.WarmWineSheathe"
+        ],
+        "PlusKeyWords": [
+            "KeyWord_Ilya"
+        ],
+        "Image_0": "SkillImages/Ilya/Ilya_1_0",
+        "Image_1": "SkillImages/Ilya/Ilya_1_1",
+        "Image_2": "SkillImages/Ilya/Ilya_1_2"
+    }
+}

@@ -1,0 +1,27 @@
+{
+    "S_Leryn_Multi_0": {
+        "_gdeSchema": "Skill",
+        "Name": "装备强化",
+        "Description": "所有玩家与目标相同位置的调查员获得&a点治愈光圈，该光圈额外提供持有者随机一件装备的属性。",
+        "KeyID": "S_Leryn_Multi_0",
+        "User": "Leryn",
+        "Category": "null",
+        "Target": "ally",
+        "UseAp": 1,
+        "NotCount": false,
+        "NoDrop": true,
+        "Disposable": true,
+        "Effect_Target": "null",
+        "Effect_Self": "null",
+        "Particle": "Particle/Buff",
+        "SkillExtended": [
+            "MultiplayerDeck.S_Leryn_Multi_0"
+        ],
+        "PlusViewBuffList": [
+            "P_Leryn_0"
+        ],
+        "Image_0": "SkillImages/Leryn/Leryn_1_0",
+        "Image_1": "SkillImages/Leryn/Leryn_1_1",
+        "Image_2": "SkillImages/Leryn/Leryn_1_2"
+    }
+}

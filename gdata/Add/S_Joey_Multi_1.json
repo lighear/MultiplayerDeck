@@ -1,0 +1,24 @@
+{
+    "S_Joey_Multi_1": {
+        "_gdeSchema": "Skill",
+        "Name": "活化药剂",
+        "Description": "使所有玩家的所有增益获得每回合&a点治疗。",
+        "KeyID": "S_Joey_Multi_1",
+        "User": "Joey",
+        "Category": "null",
+        "Target": "all_ally",
+        "UseAp": 2,
+        "NotCount": true,
+        "NoDrop": true,
+        "Disposable": true,
+        "Effect_Target": "null",
+        "Effect_Self": "null",
+        "Particle": "Particle/Buff",
+        "SkillExtended": [
+            "MultiplayerDeck.S_Joey_Multi_1"
+        ],
+        "Image_0": "SkillImages/Joey/Joey_1_0",
+        "Image_1": "SkillImages/Joey/Joey_1_1",
+        "Image_2": "SkillImages/Joey/Joey_1_2"
+    }
+}

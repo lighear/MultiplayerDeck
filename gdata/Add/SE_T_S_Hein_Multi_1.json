@@ -1,0 +1,14 @@
+{
+    "SE_T_S_Hein_Multi_1": {
+        "_gdeSchema": "SkillEffect",
+        "HIT": 100,
+        "Buffs": [
+            "B_Strangth",
+            "B_Strangth"
+        ],
+        "BuffPlusTagPer": [
+            0,
+            0
+        ]
+    }
+}

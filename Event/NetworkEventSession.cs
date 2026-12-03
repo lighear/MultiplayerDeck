@@ -95,6 +95,7 @@ namespace MultiplayerDeck
         internal static void Tick()
         {
             Bind();
+            BountyBoard.SettleTicket();
             if (Tile == null || TogetherManager.currentUser == null || PartyInventory.InvenM == null) return;
             if (room.IsOwner() && entry?.Rules?.Advance(State) == true)
             {
@@ -231,7 +232,7 @@ namespace MultiplayerDeck
                     receipt.Accepted ? request.EquipCharacter : null);
                 local.Number = request.Number;
                 local.Pending = null;
-                Notice = receipt.Accepted ? "" : Loc.Text("MD_NetworkEventSession_TransactionFailed");
+                Notice = receipt.Accepted ? "" : entry?.Rules?.RejectionMessage ?? Loc.Text("MD_NetworkEventSession_TransactionFailed");
                 SaveLocal();
             }
             if (entry?.Rules != null && entry.Rules.SettleLocal(State, local)) SaveLocal();

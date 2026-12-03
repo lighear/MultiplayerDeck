@@ -1,0 +1,28 @@
+{
+    "S_TW_Blue_Multi_0": {
+        "_gdeSchema": "Skill",
+        "Name": "瑶镜·月夕",
+        "Description": "所有玩家的所有调查员受到的治疗量提高10%，持续2回合。若手中持有「主序·日夕」，放逐其中一张，改为施加超新星。",
+        "KeyID": "S_TW_Blue_Multi_0",
+        "User": "TW_Blue",
+        "Category": "null",
+        "Target": "all_ally",
+        "UseAp": 1,
+        "NotCount": true,
+        "NoDrop": true,
+        "Disposable": true,
+        "Effect_Target": "null",
+        "Effect_Self": "null",
+        "Particle": "Particle/Buff",
+        "SkillExtended": [
+            "MultiplayerDeck.S_TW_Blue_Multi_0"
+        ],
+        "PlusViewBuffList": [
+            "B_TW_Blue_Multi_0",
+            "B_Twins_Multi_Supernova"
+        ],
+        "Image_0": "SkillImages/Twins/TW_Blue_R2_0",
+        "Image_1": "SkillImages/Twins/TW_Blue_R2_1",
+        "Image_2": "SkillImages/Twins/TW_Blue_R2_2"
+    }
+}

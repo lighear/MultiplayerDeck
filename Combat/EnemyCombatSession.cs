@@ -322,6 +322,7 @@ namespace MultiplayerDeck
                 pending.Dequeue();
                 acknowledged++;
                 if (snapshot.KillingHit == acknowledged) heinHits.TryGetValue(acknowledged, out kill);
+                (BountyBattle.Current as KillBounty)?.Acknowledge(acknowledged, snapshot.KillingHit == acknowledged);
                 heinHits.Remove(acknowledged);
                 pollAt = 0;
             }

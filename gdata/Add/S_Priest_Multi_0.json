@@ -1,0 +1,24 @@
+{
+    "S_Priest_Multi_0": {
+        "_gdeSchema": "Skill",
+        "Name": "天眼",
+        "Description": "其他所有玩家各预见一次（基于普瑞斯特等级）。",
+        "KeyID": "S_Priest_Multi_0",
+        "User": "Priest",
+        "Category": "null",
+        "Target": "Misc",
+        "UseAp": 0,
+        "NotCount": false,
+        "NoDrop": true,
+        "Disposable": true,
+        "Effect_Target": "null",
+        "Effect_Self": "null",
+        "Particle": "Particle/Buff",
+        "SkillExtended": [
+            "MultiplayerDeck.S_Priest_Multi_0"
+        ],
+        "Image_0": "SkillImages/Priest/Priest_5_0",
+        "Image_1": "SkillImages/Priest/Priest_5_1",
+        "Image_2": "SkillImages/Priest/Priest_5_2"
+    }
+}

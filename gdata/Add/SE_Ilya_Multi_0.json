@@ -1,0 +1,11 @@
+{
+    "SE_Ilya_Multi_0": {
+        "_gdeSchema": "SkillExtended",
+        "Name": "温酒",
+        "Des": "被丢弃或交换时，释放此技能一次。",
+        "ClassName": "MultiplayerDeck.WarmWineDiscard",
+        "IsIcon": "Image/Buff/Skill_Icon_Pack/1_7icon/1_7 (77)",
+        "IsOnesInit": false,
+        "AlwaysParticle": false
+    }
+}

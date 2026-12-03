@@ -1,0 +1,15 @@
+{
+    "B_SilverStein_Multi_0": {
+        "_gdeSchema": "Buff",
+        "Name": "倾泻火力",
+        "Description": "触发“重装弹药”时，其他玩家也优先抽取一个攻击技能。",
+        "ClassName": "MultiplayerDeck.B_SilverStein_Multi_0",
+        "BuffTag": "null",
+        "MaxStack": 1,
+        "LifeTime": 0,
+        "TagPer": 100,
+        "Icon": "Image/Buff/Skill_Icon_Pack/Silver_2",
+        "Hide": false,
+        "IsFieldBuff": false
+    }
+}

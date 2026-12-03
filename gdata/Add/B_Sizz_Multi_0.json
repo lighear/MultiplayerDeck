@@ -1,0 +1,15 @@
+{
+    "B_Sizz_Multi_0": {
+        "_gdeSchema": "Buff",
+        "Name": "鼓舞士气",
+        "Description": "伊芙移动时，其他玩家相同位置的调查员获得一层“攻击力增加”。",
+        "ClassName": "MultiplayerDeck.B_Sizz_Multi_0",
+        "BuffTag": "null",
+        "MaxStack": 1,
+        "LifeTime": 3,
+        "TagPer": 100,
+        "Icon": "Image/Buff/Skill_Icon_Pack/1_7icon/1_7 (47)",
+        "Hide": false,
+        "IsFieldBuff": false
+    }
+}

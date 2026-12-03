@@ -1,0 +1,13 @@
+{
+    "B_Lian_Multi_0_Mana": {
+        "_gdeSchema": "Buff",
+        "Name": "榜样·鼓舞",
+        "Description": "下回合开始时，额外获得1点法力值。",
+        "ClassName": "MultiplayerDeck.B_Lian_Multi_0_Mana",
+        "BuffTag": "null",
+        "MaxStack": 10,
+        "LifeTime": 0,
+        "Icon": "Image/Buff/Skill_Icon_Pack/emerald/emerald_02",
+        "Hide": false
+    }
+}

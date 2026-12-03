@@ -1,0 +1,15 @@
+{
+    "B_TW_Blue_Multi_0": {
+        "_gdeSchema": "Buff",
+        "Name": "瑶镜·月夕",
+        "Description": "",
+        "ClassName": "MultiplayerDeck.B_TW_Blue_Multi_0",
+        "BuffTag": "null",
+        "MaxStack": 1,
+        "LifeTime": 2,
+        "TagPer": 100,
+        "Icon": "Image/Buff/Skill_Icon_Pack/1_51/TW_Blue_Buff",
+        "Hide": false,
+        "IsFieldBuff": false
+    }
+}

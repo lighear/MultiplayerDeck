@@ -1,0 +1,11 @@
+{
+    "SE_Hein_Multi_0": {
+        "_gdeSchema": "SkillExtended",
+        "AlwaysParticle": false,
+        "IsOnesInit": false,
+        "IsIcon": "SE_Hein_Multi_0\\SE_Hein_Multi_0_Icon.png",
+        "ClassName": "MultiplayerDeck.BoilingBlood",
+        "Name": "沸腾之血",
+        "Des": "同时攻击所有敌人。如果只有一个敌人，伤害增加30%。"
+    }
+}

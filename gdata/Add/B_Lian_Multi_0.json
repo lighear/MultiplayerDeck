@@ -1,0 +1,18 @@
+{
+    "B_Lian_Multi_0": {
+        "_gdeSchema": "Buff",
+        "Name": "榜样",
+        "Description": "格挡成功时，其他玩家在下一回合额外获得1点法力值。",
+        "ClassName": "MultiplayerDeck.B_Lian_Multi_0",
+        "BuffTag": "null",
+        "MaxStack": 1,
+        "LifeTime": 0,
+        "TagPer": 100,
+        "Icon": "Image/Buff/Skill_Icon_Pack/emerald/emerald_02",
+        "Hide": false,
+        "IsFieldBuff": false,
+        "Cantdisable": false,
+        "UseSkillDebuff": false,
+        "Caution": false
+    }
+}

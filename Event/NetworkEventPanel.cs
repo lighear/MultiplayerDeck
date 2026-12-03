@@ -12,6 +12,7 @@ namespace MultiplayerDeck
         private static NetworkEventPanel current;
         internal static bool Visible => current?.MyUI != null && !current.MyUI.Destoryed;
         protected abstract string Description { get; }
+        internal virtual string RejectionMessage => Loc.Text("MD_NetworkEventSession_TransactionFailed");
         protected virtual int ItemSlots => 1;
         protected EventState State => NetworkEventSession.State;
         protected bool Pending => NetworkEventSession.Pending;
@@ -115,7 +116,7 @@ namespace MultiplayerDeck
         public override void UseButton3() => Click(2);
         public override void UseButton4() => Click(3);
 
-        private void Click(int index)
+        protected void Click(int index)
         {
             if (Pending || !MyUI.ButtonList[index].isActiveAndEnabled || !MyUI.ButtonList[index].interactable) return;
             Choose(index);

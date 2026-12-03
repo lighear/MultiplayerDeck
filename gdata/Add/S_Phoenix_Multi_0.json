@@ -1,0 +1,24 @@
+{
+    "S_Phoenix_Multi_0": {
+        "_gdeSchema": "Skill",
+        "Name": "面包盛宴",
+        "Description": "消耗一个面包。自身与其他玩家生命比例最低的调查员各吃一个面包。",
+        "KeyID": "S_Phoenix_Multi_0",
+        "User": "Phoenix",
+        "Category": "null",
+        "Target": "Misc",
+        "UseAp": 1,
+        "NotCount": true,
+        "NoDrop": true,
+        "Disposable": true,
+        "Effect_Target": "null",
+        "Effect_Self": "null",
+        "Particle": "Particle/Buff",
+        "SkillExtended": [
+            "MultiplayerDeck.S_Phoenix_Multi_0"
+        ],
+        "Image_0": "SkillImages/Phoenix/Phoenix_5_0",
+        "Image_1": "SkillImages/Phoenix/Phoenix_5_1",
+        "Image_2": "SkillImages/Phoenix/Phoenix_5_2"
+    }
+}

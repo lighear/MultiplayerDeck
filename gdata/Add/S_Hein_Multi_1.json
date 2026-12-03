@@ -1,0 +1,27 @@
+{
+    "S_Hein_Multi_1": {
+        "_gdeSchema": "Skill",
+        "Name": "血液凝固",
+        "Description": "将所有玩家相同位置的调查员体力极限恢复到最大生命值，并施加2层坚韧。",
+        "KeyID": "S_Hein_Multi_1",
+        "User": "Hein",
+        "Category": "null",
+        "Target": "ally",
+        "UseAp": 2,
+        "NotCount": true,
+        "NoDrop": true,
+        "Disposable": true,
+        "Effect_Target": "SE_T_S_Hein_Multi_1",
+        "Effect_Self": "null",
+        "Particle": "Particle/Buff",
+        "SkillExtended": [
+            "MultiplayerDeck.S_Hein_Multi_1"
+        ],
+        "Image_0": "SkillImages/Hein/Hein_7_0",
+        "Image_1": "SkillImages/Hein/Hein_7_1",
+        "Image_2": "SkillImages/Hein/Hein_7_2",
+        "PlusViewBuffList": [
+            "B_Strangth"
+        ]
+    }
+}

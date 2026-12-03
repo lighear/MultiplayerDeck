@@ -1,0 +1,27 @@
+{
+    "S_SilverStein_Multi_0": {
+        "_gdeSchema": "Skill",
+        "Name": "倾泻火力",
+        "Description": "",
+        "KeyID": "S_SilverStein_Multi_0",
+        "User": "SilverStein",
+        "Category": "null",
+        "Target": "self",
+        "UseAp": 1,
+        "NotCount": false,
+        "NoDrop": true,
+        "Disposable": true,
+        "Effect_Target": "SE_T_S_SilverStein_Multi_0",
+        "Effect_Self": "null",
+        "Particle": "Particle/Buff",
+        "SkillExtended": [
+
+        ],
+        "PlusViewBuffList": [
+            "B_SilverStein_Multi_0"
+        ],
+        "Image_0": "SkillImages/SilverStein/SilverStein_0_0",
+        "Image_1": "SkillImages/SilverStein/SilverStein_0_1",
+        "Image_2": "SkillImages/SilverStein/SilverStein_0_2"
+    }
+}

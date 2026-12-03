@@ -1,0 +1,15 @@
+{
+    "B_Control_Multi_0": {
+        "_gdeSchema": "Buff",
+        "Name": "精神攻击",
+        "Description": "释放攻击技能时，对目标施加眩晕（<sprite=2> 15%）。\n对持有洞察减益的敌人成功率+25%。",
+        "ClassName": "MultiplayerDeck.B_Control_Multi_0",
+        "BuffTag": "null",
+        "MaxStack": 1,
+        "LifeTime": 2,
+        "TagPer": 100,
+        "Icon": "Image/Buff/Skill_Icon_Pack/1_2Newicons/Control_0",
+        "Hide": false,
+        "IsFieldBuff": false
+    }
+}

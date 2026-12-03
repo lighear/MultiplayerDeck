@@ -1,0 +1,15 @@
+{
+    "B_Momori_Multi_0": {
+        "_gdeSchema": "Buff",
+        "Name": "桃梨的保护",
+        "Description": "受到的物理伤害减少25%。",
+        "ClassName": "MultiplayerDeck.B_Momori_Multi_0",
+        "BuffTag": "null",
+        "MaxStack": 1,
+        "LifeTime": 2,
+        "TagPer": 100,
+        "Icon": "Image/Buff/Skill_Icon_Pack/2_0/Hihi",
+        "Hide": false,
+        "IsFieldBuff": false
+    }
+}

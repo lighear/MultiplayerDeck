@@ -1,0 +1,24 @@
+{
+    "S_MissChain_Multi_0": {
+        "_gdeSchema": "Skill",
+        "Name": "传火",
+        "Description": "仅限燃烧状态下使用。\n消耗自身的燃烧，使其他每位玩家攻击力最高的两名调查员获得燃烧。",
+        "KeyID": "S_MissChain_Multi_0",
+        "User": "MissChain",
+        "Category": "null",
+        "Target": "Misc",
+        "UseAp": 0,
+        "NotCount": false,
+        "NoDrop": true,
+        "Disposable": true,
+        "Effect_Target": "null",
+        "Effect_Self": "null",
+        "Particle": "Particle/Buff",
+        "SkillExtended": [
+            "MultiplayerDeck.S_MissChain_Multi_0"
+        ],
+        "Image_0": "SkillImages/MissChain/MissChain_2_0",
+        "Image_1": "SkillImages/MissChain/MissChain_2_1",
+        "Image_2": "SkillImages/MissChain/MissChain_2_2"
+    }
+}

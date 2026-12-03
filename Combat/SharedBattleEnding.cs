@@ -119,6 +119,7 @@ namespace MultiplayerDeck
             released = true;
             Debug.Log("[BattleEnding] Applying " + decision.Value + " in " + id);
             VoteManager.Instance.AbortVote(VoteManager.VoteTheme.TurnEnd);
+            BountyBattle.Finish(battle);
             battle.ClearEnabled = true;
             if (decision.Value == Ending.LoseBattle) battle.StopAllCoroutines();
             dispatching = true;

@@ -1,0 +1,15 @@
+{
+    "B_Twins_Multi_Supernova": {
+        "_gdeSchema": "Buff",
+        "Name": "超新星",
+        "Description": "每回合开始时，获得1层超新星。\n濒死时免疫受到的伤害，并获得2层超新星，此效果仅触发一次。",
+        "ClassName": "MultiplayerDeck.B_Twins_Multi_Supernova",
+        "BuffTag": "null",
+        "MaxStack": 10,
+        "LifeTime": 0,
+        "TagPer": 100,
+        "Icon": "Image/Buff/Skill_Icon_Pack/1_7icon/Helia",
+        "Hide": false,
+        "IsFieldBuff": false
+    }
+}

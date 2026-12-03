@@ -1,0 +1,24 @@
+{
+    "S_Hein_Multi_0": {
+        "_gdeSchema": "Skill",
+        "Name": "沸腾之血",
+        "Description": "受到最大生命值50%的痛苦伤害。\n为其他玩家手中的所有攻击技能附带一次「同时攻击所有敌人。如果只有一个敌人，伤害增加30%」。",
+        "KeyID": "S_Hein_Multi_0",
+        "User": "Hein",
+        "Category": "null",
+        "Target": "self",
+        "UseAp": 0,
+        "NotCount": true,
+        "NoDrop": true,
+        "Disposable": true,
+        "Effect_Target": "null",
+        "Effect_Self": "null",
+        "Particle": "Particle/Buff",
+        "SkillExtended": [
+            "MultiplayerDeck.S_Hein_Multi_0"
+        ],
+        "Image_0": "SkillImages/Hein/Hein_8_0",
+        "Image_1": "SkillImages/Hein/Hein_8_1",
+        "Image_2": "SkillImages/Hein/Hein_8_2"
+    }
+}

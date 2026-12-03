@@ -1,0 +1,14 @@
+{
+    "B_MultiplayerDeck_LifeLink": {
+        "_gdeSchema": "Buff",
+        "Hide": false,
+        "IsFieldBuff": false,
+        "Cantdisable": true,
+        "ClassName": "MultiplayerDeck.B_MultiplayerDeck_LifeLink",
+        "BuffTag": "null",
+        "UseSkillDebuff": false,
+        "Caution": false,
+        "Name": "多人生命值修正",
+        "Icon": "Image/Buff/Skill_Icon_Pack/red/red_17"
+    }
+}

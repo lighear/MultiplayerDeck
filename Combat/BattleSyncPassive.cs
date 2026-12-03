@@ -31,6 +31,7 @@ namespace MultiplayerDeck
 
         public void BattleStart(BattleSystem Ins)
         {
+            BountyBattle.Begin(Ins);
             if (Ins != null && FieldSystem.instance != null && Ins.BossBattle)
             {
                 FieldSystem.instance.BattleAfterDelegate = (FieldSystem.BattleAfterDel)Delegate.Combine(FieldSystem.instance.BattleAfterDelegate, new FieldSystem.BattleAfterDel(StageSyncManager.Instance.BossClear));

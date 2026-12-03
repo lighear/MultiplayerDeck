@@ -1,0 +1,152 @@
+{
+    "B_MultiplayerDeck_Bounty_BasicEveryTurn": {
+        "_gdeSchema": "Buff",
+        "ClassName": "MultiplayerDeck.BasicEveryTurn",
+        "BuffTag": "null",
+        "Icon": "Image/Buff/Skill_Icon_Pack/emerald/emerald_02",
+        "Cantdisable": true,
+        "LifeTime": 0,
+        "MaxStack": 1,
+        "Hide": false
+    },
+    "B_MultiplayerDeck_Bounty_FullRecovery": {
+        "_gdeSchema": "Buff",
+        "ClassName": "MultiplayerDeck.FullRecovery",
+        "BuffTag": "null",
+        "Icon": "Image/Buff/Skill_Icon_Pack/emerald/emerald_02",
+        "Cantdisable": true,
+        "LifeTime": 0,
+        "MaxStack": 1,
+        "Hide": false
+    },
+    "B_MultiplayerDeck_Bounty_HandOverflow": {
+        "_gdeSchema": "Buff",
+        "ClassName": "MultiplayerDeck.HandOverflow",
+        "BuffTag": "null",
+        "Icon": "Image/Buff/Skill_Icon_Pack/emerald/emerald_02",
+        "Cantdisable": true,
+        "LifeTime": 0,
+        "MaxStack": 1,
+        "Hide": false
+    },
+    "B_MultiplayerDeck_Bounty_HeavyHit": {
+        "_gdeSchema": "Buff",
+        "ClassName": "MultiplayerDeck.HeavyHit",
+        "BuffTag": "null",
+        "Icon": "Image/Buff/Skill_Icon_Pack/emerald/emerald_02",
+        "Cantdisable": true,
+        "LifeTime": 0,
+        "MaxStack": 1,
+        "Hide": false
+    },
+    "B_MultiplayerDeck_Bounty_EmptyHand": {
+        "_gdeSchema": "Buff",
+        "ClassName": "MultiplayerDeck.EmptyHand",
+        "BuffTag": "null",
+        "Icon": "Image/Buff/Skill_Icon_Pack/emerald/emerald_02",
+        "Cantdisable": true,
+        "LifeTime": 0,
+        "MaxStack": 1,
+        "Hide": false
+    },
+    "B_MultiplayerDeck_Bounty_SpareMana": {
+        "_gdeSchema": "Buff",
+        "ClassName": "MultiplayerDeck.SpareMana",
+        "BuffTag": "null",
+        "Icon": "Image/Buff/Skill_Icon_Pack/emerald/emerald_02",
+        "Cantdisable": true,
+        "LifeTime": 0,
+        "MaxStack": 1,
+        "Hide": false
+    },
+    "B_MultiplayerDeck_Bounty_StandFirm": {
+        "_gdeSchema": "Buff",
+        "ClassName": "MultiplayerDeck.StandFirm",
+        "BuffTag": "null",
+        "Icon": "Image/Buff/Skill_Icon_Pack/emerald/emerald_02",
+        "Cantdisable": true,
+        "LifeTime": 0,
+        "MaxStack": 1,
+        "Hide": false
+    },
+    "B_MultiplayerDeck_Bounty_NoGreenHp": {
+        "_gdeSchema": "Buff",
+        "ClassName": "MultiplayerDeck.NoGreenHp",
+        "BuffTag": "null",
+        "Icon": "Image/Buff/Skill_Icon_Pack/emerald/emerald_02",
+        "Cantdisable": true,
+        "LifeTime": 0,
+        "MaxStack": 1,
+        "Hide": false
+    },
+    "B_MultiplayerDeck_Bounty_ThreeCasters": {
+        "_gdeSchema": "Buff",
+        "ClassName": "MultiplayerDeck.ThreeCasters",
+        "BuffTag": "null",
+        "Icon": "Image/Buff/Skill_Icon_Pack/emerald/emerald_02",
+        "Cantdisable": true,
+        "LifeTime": 0,
+        "MaxStack": 1,
+        "Hide": false
+    },
+    "B_MultiplayerDeck_Bounty_FocusFire": {
+        "_gdeSchema": "Buff",
+        "ClassName": "MultiplayerDeck.FocusFire",
+        "BuffTag": "null",
+        "Icon": "Image/Buff/Skill_Icon_Pack/emerald/emerald_02",
+        "Cantdisable": true,
+        "LifeTime": 0,
+        "MaxStack": 1,
+        "Hide": false
+    },
+    "B_MultiplayerDeck_Bounty_TwoDebuffs": {
+        "_gdeSchema": "Buff",
+        "ClassName": "MultiplayerDeck.TwoDebuffs",
+        "BuffTag": "null",
+        "Icon": "Image/Buff/Skill_Icon_Pack/emerald/emerald_02",
+        "Cantdisable": true,
+        "LifeTime": 0,
+        "MaxStack": 1,
+        "Hide": false
+    },
+    "B_MultiplayerDeck_Bounty_ThreeDebuffs": {
+        "_gdeSchema": "Buff",
+        "ClassName": "MultiplayerDeck.ThreeDebuffs",
+        "BuffTag": "null",
+        "Icon": "Image/Buff/Skill_Icon_Pack/emerald/emerald_02",
+        "Cantdisable": true,
+        "LifeTime": 0,
+        "MaxStack": 1,
+        "Hide": false
+    },
+    "B_MultiplayerDeck_Bounty_FirstKill": {
+        "_gdeSchema": "Buff",
+        "ClassName": "MultiplayerDeck.FirstKill",
+        "BuffTag": "null",
+        "Icon": "Image/Buff/Skill_Icon_Pack/emerald/emerald_02",
+        "Cantdisable": true,
+        "LifeTime": 0,
+        "MaxStack": 1,
+        "Hide": false
+    },
+    "B_MultiplayerDeck_Bounty_LateFinisher": {
+        "_gdeSchema": "Buff",
+        "ClassName": "MultiplayerDeck.LateFinisher",
+        "BuffTag": "null",
+        "Icon": "Image/Buff/Skill_Icon_Pack/emerald/emerald_02",
+        "Cantdisable": true,
+        "LifeTime": 0,
+        "MaxStack": 1,
+        "Hide": false
+    },
+    "B_MultiplayerDeck_Bounty_DoubleKill": {
+        "_gdeSchema": "Buff",
+        "ClassName": "MultiplayerDeck.DoubleKill",
+        "BuffTag": "null",
+        "Icon": "Image/Buff/Skill_Icon_Pack/emerald/emerald_02",
+        "Cantdisable": true,
+        "LifeTime": 0,
+        "MaxStack": 1,
+        "Hide": false
+    }
+}

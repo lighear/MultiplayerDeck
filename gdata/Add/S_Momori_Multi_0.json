@@ -1,0 +1,39 @@
+{
+    "S_Momori_Multi_0": {
+        "_gdeSchema": "Skill",
+        "Name": "M属性大爆发！",
+        "Description": "使内心的欲望伤害增加&a点。\n其他玩家的所有调查员获得桃梨的保护。",
+        "KeyID": "S_Momori_Multi_0",
+        "User": "Momori",
+        "Category": "null",
+        "Target": "Misc",
+        "UseAp": 1,
+        "NotCount": true,
+        "NoDrop": true,
+        "Disposable": true,
+        "Effect_Target": "SE_T_S_Momori_Multi_0",
+        "Effect_Self": "null",
+        "Particle": "Particle/Buff",
+        "SkillExtended": [
+            "MultiplayerDeck.S_Momori_Multi_0"
+        ],
+        "PlusViewBuffList": [
+            "B_Momori_Multi_0"
+        ],
+        "Image_0": "SkillImages/Momori/Momori_Rare_2_0",
+        "Image_1": "SkillImages/Momori/Momori_Rare_2_1",
+        "Image_2": "SkillImages/Momori/Momori_Rare_2_2",
+        "Rare": false,
+        "NODOD": false,
+        "NotChuck": false,
+        "HealSkill": false,
+        "IgnoreTaunt": false,
+        "Except": false,
+        "NoBasicSkill": false,
+        "Basic": false,
+        "Track": false,
+        "Fatal": false,
+        "EnemyPreview": false,
+        "UnknownTarget": false
+    }
+}

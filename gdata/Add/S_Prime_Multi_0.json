@@ -1,0 +1,27 @@
+{
+    "S_Prime_Multi_0": {
+        "_gdeSchema": "Skill",
+        "Name": "血肉城墙",
+        "Description": "",
+        "KeyID": "S_Prime_Multi_0",
+        "User": "Prime",
+        "Category": "null",
+        "Target": "all_ally",
+        "UseAp": 2,
+        "NotCount": true,
+        "NoDrop": true,
+        "Disposable": true,
+        "Effect_Target": "SE_T_S_Prime_Multi_0",
+        "Effect_Self": "null",
+        "Particle": "Particle/Buff",
+        "SkillExtended": [
+
+        ],
+        "PlusViewBuffList": [
+            "B_Prime_Multi_0"
+        ],
+        "Image_0": "SkillImages/Iron/Iron_1_0",
+        "Image_1": "SkillImages/Iron/Iron_1_1",
+        "Image_2": "SkillImages/Iron/Iron_1_2"
+    }
+}

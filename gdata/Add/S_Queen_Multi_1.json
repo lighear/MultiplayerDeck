@@ -1,0 +1,27 @@
+{
+    "S_Queen_Multi_1": {
+        "_gdeSchema": "Skill",
+        "Name": "疼痛疗法",
+        "Description": "解除所有玩家所有调查员可解除的痛苦减益。每解除1种，给予该调查员1层治愈鞭痕，施加者为其队伍中治疗力最高的调查员。",
+        "KeyID": "S_Queen_Multi_1",
+        "User": "Queen",
+        "Category": "null",
+        "Target": "all_ally",
+        "UseAp": 1,
+        "NotCount": false,
+        "NoDrop": true,
+        "Disposable": true,
+        "Effect_Target": "null",
+        "Effect_Self": "null",
+        "Particle": "Particle/Buff",
+        "SkillExtended": [
+            "MultiplayerDeck.S_Queen_Multi_1"
+        ],
+        "PlusViewBuffList": [
+            "B_Queen_3_T"
+        ],
+        "Image_0": "SkillImages/Huz/Huz_3_0",
+        "Image_1": "SkillImages/Huz/Huz_3_1",
+        "Image_2": "SkillImages/Huz/Huz_3_2"
+    }
+}

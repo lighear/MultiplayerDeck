@@ -10,7 +10,7 @@ namespace MultiplayerDeck
         private static readonly BattleSyncPassive BattleSync = new BattleSyncPassive();
 
         public override Type ModItemKeysType => typeof(ModItemKeys);
-        public override IEnumerable<Type> ExtraSaveType => new[] { typeof(BossEventProgress) };
+        public override IEnumerable<Type> ExtraSaveType => new[] { typeof(BossEventProgress), typeof(BountyTicket) };
 
         public override List<object> BattleSystem_ModIReturn(Type type)
         {

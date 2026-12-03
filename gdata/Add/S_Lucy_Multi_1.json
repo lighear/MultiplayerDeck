@@ -1,0 +1,24 @@
+{
+    "S_Lucy_Multi_1": {
+        "_gdeSchema": "Skill",
+        "Name": "团队协作+",
+        "Description": "选择目标的一个联机技能生成。若目标没有联机技能，抽取1个技能。\n抽取2个技能。",
+        "KeyID": "S_Lucy_Multi_1",
+        "User": "Lucy",
+        "Category": "LucySkill",
+        "Target": "ally",
+        "UseAp": 0,
+        "NotCount": true,
+        "NoDrop": true,
+        "Disposable": false,
+        "Effect_Target": "null",
+        "Effect_Self": "null",
+        "Particle": "Particle/Buff",
+        "SkillExtended": [
+            "MultiplayerDeck.S_Lucy_Multi_1"
+        ],
+        "Image_0": "SkillImages/Lucy/LucyD_10_0",
+        "Image_1": "SkillImages/Lucy/LucyD_10_1",
+        "Image_2": "SkillImages/Lucy/LucyD_10_2"
+    }
+}

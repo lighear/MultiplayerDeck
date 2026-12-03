@@ -1,0 +1,24 @@
+{
+    "S_Lian_Multi_0": {
+        "_gdeSchema": "Skill",
+        "Name": "榜样",
+        "Description": "",
+        "KeyID": "S_Lian_Multi_0",
+        "User": "Lian",
+        "Category": "null",
+        "Target": "self",
+        "UseAp": 1,
+        "NotCount": true,
+        "NoDrop": true,
+        "Disposable": true,
+        "Effect_Target": "SE_T_S_Lian_Multi_0",
+        "Effect_Self": "null",
+        "Particle": "Particle/Buff",
+        "SkillExtended": [
+
+        ],
+        "Image_0": "SkillImages/Lian/Lian_4_0",
+        "Image_1": "SkillImages/Lian/Lian_4_1",
+        "Image_2": "SkillImages/Lian/Lian_4_2"
+    }
+}

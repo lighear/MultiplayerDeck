@@ -1,0 +1,27 @@
+{
+    "S_Trisha_Multi_0": {
+        "_gdeSchema": "Skill",
+        "Name": "双生暗影",
+        "Description": "其他玩家的所有调查员获得影子分身增益。\n处于影子分身状态时，自身重新获得影子分身。",
+        "KeyID": "S_Trisha_Multi_0",
+        "User": "Trisha",
+        "Category": "null",
+        "Target": "Misc",
+        "UseAp": 3,
+        "NotCount": true,
+        "NoDrop": true,
+        "Disposable": true,
+        "Effect_Target": "null",
+        "Effect_Self": "null",
+        "Particle": "Particle/Buff",
+        "SkillExtended": [
+            "MultiplayerDeck.S_Trisha_Multi_0"
+        ],
+        "PlusViewBuffList": [
+            "B_Trisha_P_0"
+        ],
+        "Image_0": "SkillImages/Trisha/Trisha_0_0",
+        "Image_1": "SkillImages/Trisha/Trisha_0_1",
+        "Image_2": "SkillImages/Trisha/Trisha_0_2"
+    }
+}
