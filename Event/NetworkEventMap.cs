@@ -43,6 +43,7 @@ namespace MultiplayerDeck
             Register<SharedVault, VaultState>("MultiplayerDeck.Vault", "MD_NetworkEventMap_Vault", GDEItemKeys.RandomEvent_RE_TimeVault);
             Register<MatterConverter, ConverterState>("MultiplayerDeck.Converter", "MD_NetworkEventMap_Converter", GDEItemKeys.RandomEvent_RE_BloodFestival);
             Register<BountyBoard, BountyBoardState>("MultiplayerDeck.BountyBoard", "MD_NetworkEventMap_Bounty", GDEItemKeys.RandomEvent_RE_PotionCafe);
+            Register<SkillFusion, FusionState>("MultiplayerDeck.SkillFusion", "MD_NetworkEventMap_Fusion", GDEItemKeys.RandomEvent_RE_SacrificeSkill);
             Register<RelayRoulette, RelayRouletteState>("MultiplayerDeck.RelayRoulette", "MD_NetworkEventMap_Roulette", GDEItemKeys.RandomEvent_RE_Casinoroulette);
         }
 

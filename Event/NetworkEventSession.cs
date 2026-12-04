@@ -37,6 +37,7 @@ namespace MultiplayerDeck
         public EventRequest Pending;
         [JsonProperty("Offering")]
         public EventItem ReservedItem;
+        public FusionPart FusionOffering;
     }
 
     internal sealed class EventMessage : NetworkMessage
@@ -96,6 +97,7 @@ namespace MultiplayerDeck
         {
             Bind();
             BountyBoard.SettleTicket();
+            SkillFusion.OfferLearning();
             if (Tile == null || TogetherManager.currentUser == null || PartyInventory.InvenM == null) return;
             if (room.IsOwner() && entry?.Rules?.Advance(State) == true)
             {
@@ -104,7 +106,7 @@ namespace MultiplayerDeck
             }
             ApplyReceipt();
             if (entry?.Rules?.IsFinished(State) == true) HideFinishedMarker();
-            if (Time.unscaledTime < retry || (!Pending && local.ReservedItem == null && !NetworkEventPanel.Visible)) return;
+            if (Time.unscaledTime < retry || (!Pending && local.ReservedItem == null && local.FusionOffering == null && !NetworkEventPanel.Visible)) return;
             retry = Time.unscaledTime + 1f;
             if (!room.IsOwner() || Pending) SendRequest();
         }

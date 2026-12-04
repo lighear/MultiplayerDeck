@@ -8,7 +8,7 @@
         "MaxStack": 2,
         "LifeTime": 1,
         "TagPer": 100,
-        "Icon": "Image/Buff/Skill_Icon_Pack/1_7icon/1_7 (46)",
+        "Icon": "Image/Buff/Skill_Icon_Pack/1_7_buff (4)",
         "Hide": false,
         "IsFieldBuff": false
     }

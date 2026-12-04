@@ -424,6 +424,9 @@
     <Compile Include="Combat\VanillaEnemyBuffs.cs" />
     <Compile Include="Event\SharedBossEvents.cs" />
     <Compile Include="Event\MultiplayerTrialPool.cs" />
+    <Compile Include="Event\SkillFusion.cs" />
+    <Compile Include="Event\FusionCast.cs" />
+    <Compile Include="Event\FusionCutIn.cs" />
     <Compile Include="Event\AscensionAltar.cs" />
     <Compile Include="Event\BountyBoard.cs" />
     <Compile Include="Event\BountyBattle.cs" />

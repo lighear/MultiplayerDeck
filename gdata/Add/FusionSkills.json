@@ -1,0 +1,90 @@
+{
+    "S_MD_Fusion_Stage1_2": {
+        "_gdeSchema": "Skill",
+        "Name": "MD_Fusion_Title",
+        "Description": "&a",
+        "KeyID": "S_MD_Fusion_Stage1_2",
+        "User": "Lucy",
+        "Category": "LucySkill",
+        "Target": "Misc",
+        "UseAp": 0,
+        "NotCount": true,
+        "NoDrop": true,
+        "Disposable": true,
+        "Effect_Target": "null",
+        "Effect_Self": "null",
+        "Particle": "Particle/Buff",
+        "SkillExtended": [
+            "MultiplayerDeck.FusionSkill"
+        ],
+        "Image_0": "SkillImages/Lucy/Lucy_7_0",
+        "Image_1": "SkillImages/Lucy/Lucy_7_1",
+        "Image_2": "SkillImages/Lucy/Lucy_7_2"
+    },
+    "S_MD_Fusion_Stage2_1": {
+        "_gdeSchema": "Skill",
+        "Name": "MD_Fusion_Title",
+        "Description": "&a",
+        "KeyID": "S_MD_Fusion_Stage2_1",
+        "User": "Lucy",
+        "Category": "LucySkill",
+        "Target": "Misc",
+        "UseAp": 0,
+        "NotCount": true,
+        "NoDrop": true,
+        "Disposable": true,
+        "Effect_Target": "null",
+        "Effect_Self": "null",
+        "Particle": "Particle/Buff",
+        "SkillExtended": [
+            "MultiplayerDeck.FusionSkill"
+        ],
+        "Image_0": "SkillImages/Lucy/Lucy_7_0",
+        "Image_1": "SkillImages/Lucy/Lucy_7_1",
+        "Image_2": "SkillImages/Lucy/Lucy_7_2"
+    },
+    "S_MD_Fusion_Stage2_2": {
+        "_gdeSchema": "Skill",
+        "Name": "MD_Fusion_Title",
+        "Description": "&a",
+        "KeyID": "S_MD_Fusion_Stage2_2",
+        "User": "Lucy",
+        "Category": "LucySkill",
+        "Target": "Misc",
+        "UseAp": 0,
+        "NotCount": true,
+        "NoDrop": true,
+        "Disposable": true,
+        "Effect_Target": "null",
+        "Effect_Self": "null",
+        "Particle": "Particle/Buff",
+        "SkillExtended": [
+            "MultiplayerDeck.FusionSkill"
+        ],
+        "Image_0": "SkillImages/Lucy/Lucy_7_0",
+        "Image_1": "SkillImages/Lucy/Lucy_7_1",
+        "Image_2": "SkillImages/Lucy/Lucy_7_2"
+    },
+    "S_MD_Fusion_Stage3": {
+        "_gdeSchema": "Skill",
+        "Name": "MD_Fusion_Title",
+        "Description": "&a",
+        "KeyID": "S_MD_Fusion_Stage3",
+        "User": "Lucy",
+        "Category": "LucySkill",
+        "Target": "Misc",
+        "UseAp": 0,
+        "NotCount": true,
+        "NoDrop": true,
+        "Disposable": true,
+        "Effect_Target": "null",
+        "Effect_Self": "null",
+        "Particle": "Particle/Buff",
+        "SkillExtended": [
+            "MultiplayerDeck.FusionSkill"
+        ],
+        "Image_0": "SkillImages/Lucy/Lucy_7_0",
+        "Image_1": "SkillImages/Lucy/Lucy_7_1",
+        "Image_2": "SkillImages/Lucy/Lucy_7_2"
+    }
+}

@@ -22,6 +22,16 @@
         },
         {
             "SettingType": "SliderSetting",
+            "SettingKey": "EventWeight.MultiplayerDeck.SkillFusion",
+            "DisplayName": "MD_EventWeight_Fusion",
+            "Description": "MD_EventWeight_Description",
+            "InitValue": 1,
+            "Max": 1,
+            "Min": 0,
+            "StepSize": 0.1
+        },
+        {
+            "SettingType": "SliderSetting",
             "SettingKey": "EventWeight.MultiplayerDeck.Altar",
             "DisplayName": "MD_EventWeight_Altar",
             "Description": "MD_EventWeight_Description",
