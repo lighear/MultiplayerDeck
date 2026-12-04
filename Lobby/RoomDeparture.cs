@@ -15,6 +15,28 @@ namespace MultiplayerDeck
     internal static class RoomDeparture
     {
         private static ILobby room;
+        private static ILobby startedRoom;
+        internal static bool Started => startedRoom != null && startedRoom == TogetherManager.ActiveLobby;
+
+        internal static void MemberLeft(ulong id)
+        {
+            if (phase == DeparturePhase.Room && members.Remove(id)) syncAt = 0;
+        }
+
+        private static bool StartRoom()
+        {
+            if (Started) return true;
+            if (room.IsOwner())
+            {
+                if (room is SteamLobby steam)
+                {
+                    if (!steam.CloseAdmission()) return false;
+                }
+                else room.SetJoinable(false);
+            }
+            startedRoom = room;
+            return true;
+        }
         private static ulong owner;
         private static string round;
         private static DeparturePhase phase;
@@ -138,6 +160,7 @@ namespace MultiplayerDeck
             var active = TogetherManager.ActiveLobby;
             ulong currentOwner = active?.ownerID.m_SteamID ?? 0;
             if (room == active && owner == currentOwner) return;
+            if (room != active) startedRoom = null;
             room = active;
             owner = currentOwner;
             ResetRound(room?.IsOwner() == true ? Guid.NewGuid().ToString("N") : null);
@@ -234,6 +257,7 @@ namespace MultiplayerDeck
             if (round != state.Round) ResetRound(state.Round);
             if (state.Phase < phase) return;
             phase = state.Phase;
+            if (phase != DeparturePhase.Room) StartRoom();
             members.Clear();
             foreach (var member in state.Members) members[member.Key] = member.Value;
             // The host may have committed the earlier vote while the local player switched to Continue.
@@ -244,6 +268,7 @@ namespace MultiplayerDeck
         {
             CheckRoom();
             if (room == null || TogetherManager.currentUser == null) return;
+            if (BattleSystem.instance != null) StartRoom();
             if ((phase == DeparturePhase.Room && ResumeVoted && (RoomPresence.Visible || !SameSlot || votedSave != ResumeSource)) ||
                 (!loading && local == MemberProgress.Ready && (phase == DeparturePhase.Room || phase == DeparturePhase.Selecting) &&
                 (!CanStartVotedSlot || (phase == DeparturePhase.Room && RoomPresence.Visible))))
@@ -293,10 +318,13 @@ namespace MultiplayerDeck
                 var players = TogetherManager.players;
                 foreach (var id in members.Keys.Where(id => !players.Any(p => p.steamUser.m_SteamID == id)).ToArray())
                     members.Remove(id);
-                if (phase == DeparturePhase.Room && players.Count >= 2 && players.All(p => Progress(p) == MemberProgress.Ready))
-                    phase = DeparturePhase.Selecting;
-                if (phase == DeparturePhase.Room && players.Count >= 2 && players.All(p => Progress(p) == MemberProgress.ResumeReady))
-                    phase = DeparturePhase.Resuming;
+                if (phase == DeparturePhase.Room && players.Count >= 2 && room.GetMemberCount() == players.Count)
+                {
+                    if (players.All(p => Progress(p) == MemberProgress.Ready) && StartRoom())
+                        phase = DeparturePhase.Selecting;
+                    else if (players.All(p => Progress(p) == MemberProgress.ResumeReady) && StartRoom())
+                        phase = DeparturePhase.Resuming;
+                }
                 if (phase == DeparturePhase.Selecting && players.Count > 0 && players.All(p => Progress(p) == MemberProgress.Selected) &&
                     StageSyncManager.Instance.EnterCourtyard()) phase = DeparturePhase.Launched;
                 MessageDispatcher.Send(new DepartureSnapshot { Round = round, Phase = phase, Members = members });

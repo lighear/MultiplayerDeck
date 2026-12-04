@@ -62,6 +62,7 @@ MD_RoomPresence_TimedOut,Text,,{0} 님이 30초 넘게 응답하지 않습니다
 MD_PlayerNameTag_Player,Text,,플레이어,Player,プレイヤー,玩家,玩家
 MD_LanDiscovery_NoneFound,Text,,방을 찾지 못했습니다. 방장 주소를 입력해 바로 참가할 수 있습니다.,No lobbies found. Enter the host's address to join directly.,ルームが見つかりません。ホストのアドレスで直接参加できます。,没有发现房间，可以输入房主地址直接加入。,找不到房間。可輸入房主位址直接加入。
 MD_LanLobby_RoomName,Text,,{0} 님의 방,{0}'s Lobby,{0}のルーム,{0} 的房间,{0} 的房間
+MD_LanManager_Started,Text,,이미 게임이 시작되었습니다.,This room has already started.,すでにゲームが始まっています。,房间已开始游戏，无法中途加入。,房間已開始遊戲，無法中途加入。
 MD_LanManager_Timeout,Text,,"연결 시간이 초과되었습니다. 방장 주소, 포트, 방화벽을 확인하세요.","Connection timed out. Check the host address, port, and firewall.",接続がタイムアウトしました。ホストのアドレス、ポート、ファイアウォールを確認してください。,连接超时，请核对房主地址、端口和防火墙。,連線逾時，請確認房主位址、連接埠與防火牆。
 MD_LanMembership_ClosedLan,Text,,방장이 LAN 방을 닫았습니다,The host closed the LAN lobby,ホストがLANルームを閉じました,房主已关闭局域网房间,房主已關閉區域網路房間
 MD_LanMembership_Closed,Text,,방장이 방을 닫았습니다.,The host closed the lobby.,ホストがルームを閉じました。,房主已关闭房间。,房主已關閉房間。

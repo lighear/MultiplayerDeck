@@ -130,7 +130,7 @@ namespace MultiplayerDeck.Network
         {
             if (IsLanActive())
             {
-                lan.Disconnect();
+                lan.LeaveRoom();
                 return;
             }
             if (TogetherManager.currentLobby != null)

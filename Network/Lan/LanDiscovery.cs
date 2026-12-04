@@ -78,7 +78,7 @@ namespace MultiplayerDeck.Network
 
         private void HandleDiscover(IPEndPoint sender)
         {
-            if (!IsHost)
+            if (!IsHost || !Lobby.Joinable)
             {
                 return;
             }

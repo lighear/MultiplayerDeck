@@ -142,6 +142,8 @@ namespace MultiplayerDeck.Network
 			SteamMatchmaking.LeaveLobby(steamID);
 		}
 
+		internal bool CloseAdmission() => SteamMatchmaking.SetLobbyJoinable(steamID, false);
+
 		public void SetJoinable(bool toggle)
 		{
 			SteamMatchmaking.SetLobbyJoinable(steamID, toggle);

@@ -22,7 +22,7 @@ namespace MultiplayerDeck
             GUILayout.Label(Loc.Format("MD_RoomMembers_Members", TogetherManager.players.Count, lobby.GetCapacity()), mutedStyle);
             foreach (var player in TogetherManager.players) DrawPlayerRow(player);
 
-            if (TogetherManager.IsLanMode && host)
+            if (TogetherManager.IsLanMode && host && !RoomDeparture.Started)
             {
                 GUILayout.Space(5f);
                 GUILayout.BeginHorizontal();
@@ -31,7 +31,7 @@ namespace MultiplayerDeck
                 if (GUILayout.Button(Loc.Text("MD_RoomMembers_CopyAddress"), entryStyle, GUILayout.Width(112))) GUIUtility.systemCopyBuffer = address;
                 GUILayout.EndHorizontal();
             }
-            else if (!TogetherManager.IsLanMode && GUILayout.Button(Loc.Text("MD_RoomMembers_Invite"), entryStyle))
+            else if (!TogetherManager.IsLanMode && !RoomDeparture.Started && GUILayout.Button(Loc.Text("MD_RoomMembers_Invite"), entryStyle))
                 Steamworks.SteamFriends.ActivateGameOverlayInviteDialog(lobby.GetID());
 
             if (RoomDeparture.ShowInRoom && BattleSystem.instance == null)

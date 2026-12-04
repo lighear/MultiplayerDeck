@@ -99,7 +99,72 @@ namespace MultiplayerDeck.Network
             }
         }
 
-        public void Disconnect()
+        internal void LeaveRoom()
+        {
+            if (!IsHost || Lobby == null || !Lobby.Joinable || _playerEndpoints.Count == 0) { Disconnect(); return; }
+            // Keep the elected peer's existing UDP socket. The other peers already
+            // have working endpoints on this LAN and retain their player IDs.
+            using (var stream = new MemoryStream())
+            using (var writer = new BinaryWriter(stream))
+            {
+                writer.Write((byte)9);
+                writer.Write(_playerEndpoints.Keys.Min());
+                writer.Write((byte)_playerEndpoints.Count);
+                foreach (var peer in _playerEndpoints)
+                {
+                    writer.Write(peer.Key);
+                    writer.Write(_players[peer.Key].userName);
+                    writer.Write(peer.Value.Address.GetAddressBytes());
+                    writer.Write((ushort)peer.Value.Port);
+                }
+                var handoff = stream.ToArray();
+                SendRaw(handoff);
+                SendRaw(handoff); // Duplicate handoffs from the former host are ignored.
+            }
+            Disconnect(true);
+        }
+
+        private void AcceptHandoff(byte[] data)
+        {
+            using (var reader = new BinaryReader(new MemoryStream(data, 1, data.Length - 1)))
+            {
+                ulong successor = reader.ReadUInt64();
+                int count = reader.ReadByte();
+                if (count < 1 || count >= MaxPlayers) return;
+                var endpoints = new Dictionary<ulong, IPEndPoint>();
+                var roster = new Dictionary<ulong, RemotePlayer>();
+                for (int i = 0; i < count; i++)
+                {
+                    ulong id = reader.ReadUInt64();
+                    string name = reader.ReadString();
+                    var address = new IPAddress(reader.ReadBytes(4));
+                    endpoints.Add(id, new IPEndPoint(address, reader.ReadUInt16()));
+                    roster.Add(id == successor ? 1 : id, new RemotePlayer(id == successor ? 1 : id, name));
+                }
+                if (!endpoints.ContainsKey(_localPlayerId) || !endpoints.ContainsKey(successor)) return;
+                IsHost = successor == _localPlayerId;
+                _nextPlayerId = checked((int)endpoints.Keys.Max() + 1);
+                _players = roster;
+                _playerEndpoints.Clear();
+                if (IsHost)
+                {
+                    _localPlayerId = 1;
+                    foreach (var peer in endpoints.Where(p => p.Key != successor)) _playerEndpoints.Add(peer.Key, peer.Value);
+                }
+                else _playerEndpoints.Add(1, endpoints[successor]);
+                _packetQueue.Clear();
+                _pendingFragments.Clear();
+                TogetherManager.lanLobby = Lobby = new LanLobby(this);
+                TogetherManager.currentUser = _players[_localPlayerId];
+                TogetherManager.players = GetPlayers();
+                VoteManager.Instance.AbortAllVotes();
+                VoteManager.Instance.SyncPlayersWithLobby();
+            }
+        }
+
+        public void Disconnect() => Disconnect(false);
+
+        private void Disconnect(bool handedOff)
         {
             if (!_running)
             {
@@ -133,7 +198,7 @@ namespace MultiplayerDeck.Network
             }
 
             // Send leave notifications to all clients if host
-            if (IsHost && IsActive)
+            if (IsHost && IsActive && !handedOff)
             {
                 try
                 {
@@ -201,6 +266,11 @@ namespace MultiplayerDeck.Network
             }
 
             var known = _playerEndpoints.FirstOrDefault(pair => pair.Value.Equals(sender));
+            if (known.Key == 0 && !Lobby.Joinable)
+            {
+                _udpClient.Send(new byte[] { 8 }, 1, sender);
+                return;
+            }
             if (known.Key == 0 && PlayerCount >= MaxPlayers)
             {
                 Debug.LogWarning("[LanManager] Connection rejected: lobby full");

@@ -228,6 +228,12 @@ namespace MultiplayerDeck.Network
                         case 7: // Fragment
                             HandleFragment(data, ep);
                             break;
+                        case 8: // Join refused by a running room
+                            if (Connecting) { Disconnect(); Status = Loc.Text("MD_LanManager_Started"); }
+                            break;
+                        case 9: // Graceful host departure during preparation
+                            if (!IsHost && IsActive && !RoomDeparture.Started) AcceptHandoff(data);
+                            break;
                         // 6 = LobbyAnnounce, handled by DiscoverLobbies
                     }
                 }

@@ -51,7 +51,9 @@ namespace MultiplayerDeck
         internal static void Left(ulong id, string name)
         {
             if (TogetherManager.currentUser?.steamUser.m_SteamID == id) return;
-            notices[id] = Loc.Format("MD_RoomPresence_Left", name);
+            RoomDeparture.MemberLeft(id);
+            if (RoomDeparture.Started) notices[id] = Loc.Format("MD_RoomPresence_Left", name);
+            else notices.Remove(id);
             peers.Remove(id);
         }
 

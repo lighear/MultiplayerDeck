@@ -74,10 +74,11 @@ namespace MultiplayerDeck.Network
 
         public void LeaveLobby()
         {
-            _manager.Disconnect();
+            _manager.LeaveRoom();
         }
 
-        public void SetJoinable(bool toggle) { }
+        internal bool Joinable { get; private set; } = true;
+        public void SetJoinable(bool toggle) => Joinable = toggle;
 
         public void SetPrivate(bool toggle) { }
 
@@ -87,7 +88,7 @@ namespace MultiplayerDeck.Network
 
         public void NewOwner()
         {
-            // In LAN mode, host is always owner. If host leaves, lobby disbands.
+            // LeaveRoom hands ownership to a remaining peer before closing the socket.
         }
 
         public void SetMetadata(Dictionary<string, string> pairs) { }
