@@ -1,98 +1,138 @@
 Key,Type,Desc,Korean,English,Japanese,Chinese,Chinese-TW [zh-tw]
-Buff/B_Control_Multi_0_Description,Text,,,,,"释放攻击技能时，对目标施加眩晕（<sprite=2> 15%）。
-对持有洞察减益的敌人成功率+25%。",
-Buff/B_Control_Multi_0_Name,Text,,,,,精神攻击,
+Buff/B_Control_Multi_0_Description,Text,,"공격 스킬 시전 시 대상에게 기절을 부여합니다(<sprite=2> 15%).
+파악됨!이 있는 적에게는 성공률이 25% 증가합니다.","When casting an Attack Skill, inflict Stun on the target (<sprite=2> 15%).
+Stun chance +25% against enemies with the Identified! debuff.","攻撃スキルを使用すると、対象にスタンを与える（<sprite=2> 15%）。
+「見切った！」状態の敵には成功率が25%アップする。","释放攻击技能时，对目标施加眩晕（<sprite=2> 15%）。
+对持有洞察减益的敌人成功率+25%。","釋放攻擊技能時，對目標施加眩暈（<sprite=2> 15%）。
+對持有洞察減益的敵人，成功率+25%。"
+Buff/B_Control_Multi_0_Name,Text,,정신 공격,Psychic Assault,精神攻撃,精神攻击,精神攻擊
 Buff/B_Ilya_Multi_0_Description,Text,,,,,,
-Buff/B_Ilya_Multi_0_Name,Text,,,,,温酒,
-Buff/B_Lian_Multi_0_Description,Text,,,,,格挡成功时，其他玩家在下一回合额外获得1点法力值。,
-Buff/B_Lian_Multi_0_Mana_Description,Text,,,,,下回合开始时，额外获得1点法力值。,
-Buff/B_Lian_Multi_0_Mana_Name,Text,,,,,榜样·鼓舞,
-Buff/B_Lian_Multi_0_Name,Text,,,,,榜样,
-Buff/B_Momori_Multi_0_Description,Text,,,,,受到的物理伤害减少25%。,
-Buff/B_Momori_Multi_0_Name,Text,,,,,桃梨的保护,
-Buff/B_MultiplayerDeck_LifeLink_Name,Text,,,,,多人生命值修正,
-Buff/B_Prime_Multi_0_Description,Text,,,,,受到治疗时，为其他所有玩家生成治疗量一半的防护墙。,
-Buff/B_Prime_Multi_0_Name,Text,,,,,血肉城墙,
-Buff/B_SilverStein_Multi_0_Description,Text,,,,,触发“重装弹药”时，其他玩家也优先抽取一个攻击技能。,
-Buff/B_SilverStein_Multi_0_Name,Text,,,,,倾泻火力,
+Buff/B_Ilya_Multi_0_Name,Text,,따뜻한 술,Warm Sake,燗酒,温酒,溫酒
+Buff/B_Lian_Multi_0_Description,Text,,막기에 성공하면 다른 모든 플레이어가 다음 턴에 마나를 1 추가로 얻습니다.,"On a successful Deflect, all other players gain 1 extra Mana next turn.",防ぐことに成功すると、次のターン、他のプレイヤー全員が追加でマナを1得る。,格挡成功时，其他玩家在下一回合额外获得1点法力值。,格擋成功時，其他玩家在下回合額外獲得1點法力值。
+Buff/B_Lian_Multi_0_Mana_Description,Text,,다음 턴 시작 시 마나를 1 추가로 얻습니다.,Gain 1 extra Mana at the start of the next turn.,次のターン開始時、追加でマナを1得る。,下回合开始时，额外获得1点法力值。,下回合開始時，額外獲得1點法力值。
+Buff/B_Lian_Multi_0_Mana_Name,Text,,솔선수범: 고무,Lead by Example: Inspiration,率先垂範・鼓舞,榜样·鼓舞,榜樣・鼓舞
+Buff/B_Lian_Multi_0_Name,Text,,솔선수범,Lead by Example,率先垂範,榜样,榜樣
+Buff/B_Momori_Multi_0_Description,Text,,받는 물리 피해가 25% 감소합니다.,Take 25% less physical damage.,受ける物理ダメージが25%ダウンする。,受到的物理伤害减少25%。,受到的物理傷害降低25%。
+Buff/B_Momori_Multi_0_Name,Text,,모모리의 보호,Momori's Protection,モモリの加護,桃梨的保护,桃梨的保護
+Buff/B_MultiplayerDeck_LifeLink_Name,Text,,멀티플레이 체력 보정,Multiplayer HP Adjustment,マルチプレイHP補正,多人生命值修正,多人生命值調整
+Buff/B_Prime_Multi_0_Description,Text,,치유를 받으면 다른 모든 플레이어의 파티에 치유량의 절반만큼 보호 방벽을 부여합니다.,"When healed, grant every other party a Party Barrier equal to half the healing received.",治癒を受けると、他のプレイヤー全員のパーティーに治癒量の半分の保護防壁を与える。,受到治疗时，为其他所有玩家生成治疗量一半的防护墙。,受到治療時，為其他所有玩家生成相當於治療量一半的防護牆。
+Buff/B_Prime_Multi_0_Name,Text,,육신의 성벽,Rampart of Flesh,血肉の城壁,血肉城墙,血肉城牆
+Buff/B_SilverStein_Multi_0_Description,Text,,재장전! 발동 시 다른 모든 플레이어도 공격 스킬을 1개 우선적으로 뽑습니다.,"When Reload! triggers, all other players also prioritize drawing an Attack Skill.",「リロード！」発動時、他のプレイヤーもそれぞれ攻撃スキルを優先して1個引く。,触发“重装弹药”时，其他玩家也优先抽取一个攻击技能。,觸發「重裝彈藥」時，其他玩家也優先抽取1個攻擊技能。
+Buff/B_SilverStein_Multi_0_Name,Text,,화력 집중,Fire for Effect,一斉射撃,倾泻火力,傾瀉火力
 Buff/B_Sizz_Multi_0_Attack_Description,Text,,,,,,
-Buff/B_Sizz_Multi_0_Attack_Name,Text,,,,,攻击力增加,
-Buff/B_Sizz_Multi_0_Description,Text,,,,,伊芙移动时，其他玩家相同位置的调查员获得一层“攻击力增加”。,
-Buff/B_Sizz_Multi_0_Name,Text,,,,,鼓舞士气,
+Buff/B_Sizz_Multi_0_Attack_Name,Text,,공격력 증가,Attack Power Increased,攻撃力アップ,攻击力增加,攻擊力增加
+Buff/B_Sizz_Multi_0_Description,Text,,이브가 이동하면 다른 각 파티의 같은 위치에 있는 조사단원이 공격력 증가를 1중첩 얻습니다.,"When Eve moves, the Investigator in the same position in each other party gains 1 stack of Attack Power Increased.",イブが移動すると、他の各パーティーの同じ位置にいる調査団員が「攻撃力アップ」を1スタック得る。,伊芙移动时，其他玩家相同位置的调查员获得一层“攻击力增加”。,伊芙移動時，其他玩家相同位置的調查員獲得1層「攻擊力增加」。
+Buff/B_Sizz_Multi_0_Name,Text,,사기 진작,Rallying Cry,士気高揚,鼓舞士气,鼓舞士氣
 Buff/B_TW_Blue_Multi_0_Description,Text,,,,,,
-Buff/B_TW_Blue_Multi_0_Name,Text,,,,,瑶镜·月夕,
+Buff/B_TW_Blue_Multi_0_Name,Text,,월광의 거울,Moonrise Mirror,月映の鏡,瑶镜·月夕,瑤鏡・月夕
 Buff/B_TW_Red_Multi_0_Description,Text,,,,,,
-Buff/B_TW_Red_Multi_0_Name,Text,,,,,主序·日夕,
-Buff/B_Twins_Multi_Supernova_Description,Text,,,,,"每回合开始时，获得1层超新星。
-濒死时免疫受到的伤害，并获得2层超新星，此效果仅触发一次。",
-Buff/B_Twins_Multi_Supernova_Name,Text,,,,,超新星,
-Skill/S_Azar_Multi_0_Description,Text,,,,,"为其他玩家手中最上方的技能添加幻影剑增益，增益持有者随机。
-若此技能有幻影剑增益，改为为其他玩家手中所有技能添加幻影剑增益。",
-Skill/S_Azar_Multi_0_Name,Text,,,,,幻象从生,
-Skill/S_Control_Multi_0_Description,Text,,,,,其他玩家的所有调查员获得精神攻击增益。,
-Skill/S_Control_Multi_0_Name,Text,,,,,意志瓦解,
-Skill/S_Hein_Multi_0_Description,Text,,,,,"受到最大生命值50%的痛苦伤害。
-为其他玩家手中的所有攻击技能附带一次「同时攻击所有敌人。如果只有一个敌人，伤害增加30%」。",
-Skill/S_Hein_Multi_0_Name,Text,,,,,沸腾之血,
-Skill/S_Hein_Multi_1_Description,Text,,,,,将所有玩家相同位置的调查员体力极限恢复到最大生命值，并施加2层坚韧。,
-Skill/S_Hein_Multi_1_Name,Text,,,,,血液凝固,
-Skill/S_Ilya_Multi_0_Description,Text,,,,,"其他玩家的所有调查员在本场战斗内闪避率提高2%。
-纳刀：使其他玩家手中最下方的技能获得一次「弃置或交换时释放此技能」。",
-Skill/S_Ilya_Multi_0_Name,Text,,,,,温酒,
-Skill/S_Joey_Multi_0_Description,Text,,,,,所有玩家各获得一瓶仅限本次战斗期间使用的随机药水，该药水不消耗药水使用次数。,
-Skill/S_Joey_Multi_0_Name,Text,,,,,炼药大师,
-Skill/S_Joey_Multi_1_Description,Text,,,,,使所有玩家的所有增益获得每回合&a点治疗。,
-Skill/S_Joey_Multi_1_Name,Text,,,,,活化药剂,
-Skill/S_Leryn_Multi_0_Description,Text,,,,,所有玩家与目标相同位置的调查员获得&a点治愈光圈，该光圈额外提供持有者随机一件装备的属性。,
-Skill/S_Leryn_Multi_0_Name,Text,,,,,装备强化,
+Buff/B_TW_Red_Multi_0_Name,Text,,주계열의 석양,Setting Sun,主系列の夕陽,主序·日夕,主序・日夕
+Buff/B_Twins_Multi_Supernova_Description,Text,,"매 턴 시작 시 초신성을 1중첩 얻습니다.
+빈사 상태에서 피해를 받으면 한 번에 한해 그 피해를 무효화하고 초신성을 2중첩 얻습니다.","Gain 1 stack of Supernova at the start of each turn.
+At Death's Door, prevent incoming damage once and gain 2 stacks of Supernova.","毎ターン開始時、「超新星」を1スタック得る。
+瀕死状態でダメージを受ける時、一度だけそのダメージを無効にし、「超新星」を2スタック得る。","每回合开始时，获得1层超新星。
+濒死时免疫受到的伤害，并获得2层超新星，此效果仅触发一次。","每回合開始時，獲得1層超新星。
+瀕死時抵消受到的傷害，並獲得2層超新星。此效果僅觸發一次。"
+Buff/B_Twins_Multi_Supernova_Name,Text,,초신성,Supernova,超新星,超新星,超新星
+Skill/S_Azar_Multi_0_Description,Text,,"다른 모든 플레이어의 손에서 맨 위 스킬에 환영검 버프를 부여합니다. 환영검의 주인은 무작위로 정해집니다.
+이 스킬에 환영검 버프가 있으면 해당 플레이어들의 손에 있는 모든 스킬에 부여합니다.","Apply an Illusion Sword buff to the top skill in each other player's hand. Its owner is chosen at random.
+If this skill has an Illusion Sword buff, apply the buff to all skills in those hands instead.","他のプレイヤー全員の手札の一番上のスキルに、ランダムな調査団員の幻影の刃効果を与える。
+このスキルに幻影の刃効果がある場合、代わりにその手札の全スキルに与える。","为其他玩家手中最上方的技能添加幻影剑增益，增益持有者随机。
+若此技能有幻影剑增益，改为为其他玩家手中所有技能添加幻影剑增益。","為其他玩家手中最上方的技能賦予幻影劍增益，增益持有者隨機決定。
+若此技能帶有幻影劍增益，改為賦予其他玩家手中所有技能幻影劍增益。"
+Skill/S_Azar_Multi_0_Name,Text,,무수한 환영,Myriad Illusions,万華の幻影,幻象从生,幻象叢生
+Skill/S_Control_Multi_0_Description,Text,,다른 모든 플레이어의 조사단원 전원에게 정신 공격을 부여합니다.,Grant Psychic Assault to all Investigators in every other party.,他の全パーティーの調査団員全員に「精神攻撃」を与える。,其他玩家的所有调查员获得精神攻击增益。,其他玩家的所有調查員獲得精神攻擊增益。
+Skill/S_Control_Multi_0_Name,Text,,의지 붕괴,Break Their Will,意志崩壊,意志瓦解,意志瓦解
+Skill/S_Hein_Multi_0_Description,Text,,"최대 체력의 50%만큼 고통 피해를 받습니다.
+다른 모든 플레이어의 손에 있는 모든 공격 스킬에 다음 효과를 1회 부여합니다. 모든 적을 동시에 공격합니다. 적이 하나라면 피해량이 30% 증가합니다.","Take Pain damage equal to 50% of Max HP.
+All Attack Skills in every other player's hand gain this effect once: Attack all enemies at once. If there is only 1 enemy, deal 30% more damage.","最大HPの50%の苦痛ダメージを受ける。
+他のプレイヤー全員の手札の全攻撃スキルに、一度だけ「敵全体を同時に攻撃する。敵が1体の場合、ダメージが30%アップする」効果を与える。","受到最大生命值50%的痛苦伤害。
+为其他玩家手中的所有攻击技能附带一次「同时攻击所有敌人。如果只有一个敌人，伤害增加30%」。","受到相當於自身最大生命值50%的痛苦傷害。
+為其他玩家手中所有攻擊技能附加一次「同時攻擊所有敵人。若只有1名敵人，傷害提高30%」。"
+Skill/S_Hein_Multi_0_Name,Text,,끓어오르는 피,Boiling Blood,沸き立つ血,沸腾之血,沸騰之血
+Skill/S_Hein_Multi_1_Description,Text,,모든 파티에서 대상과 같은 위치의 조사단원의 회복 게이지를 최대 체력까지 회복하고 강인함을 2중첩 부여합니다.,"In every party, restore the Healing Gauge of the Investigator in the target's position to Max HP and grant them 2 stacks of Tenacity.",全パーティーの対象と同じ位置にいる調査団員の回復ゲージを最大HPまで回復し、タフネスを2スタック与える。,将所有玩家相同位置的调查员体力极限恢复到最大生命值，并施加2层坚韧。,將所有玩家與目標相同位置的調查員的體力極限恢復至最大生命值，並賦予2層堅韌。
+Skill/S_Hein_Multi_1_Name,Text,,혈액 응고,Coagulation,血液凝固,血液凝固,血液凝固
+Skill/S_Ilya_Multi_0_Description,Text,,"이번 전투 동안 다른 모든 플레이어의 조사단원 전원의 회피율이 2% 증가합니다.
+납도: 다른 각 플레이어의 손에서 맨 아래 스킬은 버리거나 교환하면 1회 시전됩니다.","All Investigators in every other party gain 2% Evade for this battle.
+Sheathe: The bottom skill in each other player's hand is cast once when discarded or exchanged.","この戦闘中、他の全パーティーの調査団員全員の回避率が2%アップする。
+納刀：他の各プレイヤーの手札の一番下のスキルに「捨てるか交換した時、一度発動する」効果を与える。","其他玩家的所有调查员在本场战斗内闪避率提高2%。
+纳刀：使其他玩家手中最下方的技能获得一次「弃置或交换时释放此技能」。","其他玩家的所有調查員在本場戰鬥中閃避率提高2%。
+納刀：使其他玩家手中最下方的技能獲得一次「棄置或交換時釋放此技能」。"
+Skill/S_Ilya_Multi_0_Name,Text,,따뜻한 술,Warm Sake,燗酒,温酒,溫酒
+Skill/S_Joey_Multi_0_Description,Text,,모든 플레이어가 이번 전투에서만 쓸 수 있는 무작위 물약을 1개 얻습니다. 이 물약은 사용 횟수를 소모하지 않습니다.,Each player gains a random Potion for this battle. Using it does not consume a Potion use.,プレイヤー全員がこの戦闘でのみ使えるランダムなポーションを1個得る。このポーションは使用回数を消費しない。,所有玩家各获得一瓶仅限本次战斗期间使用的随机药水，该药水不消耗药水使用次数。,所有玩家各獲得1瓶僅限本場戰鬥使用的隨機藥水，使用時不消耗藥水使用次數。
+Skill/S_Joey_Multi_0_Name,Text,,연금술의 달인,Master Alchemist,調薬の達人,炼药大师,煉藥大師
+Skill/S_Joey_Multi_1_Description,Text,,모든 플레이어의 조사단원에게 걸린 모든 버프에 턴당 &a 회복을 추가합니다.,All buffs on all players' Investigators gain &a healing per turn.,全プレイヤーの調査団員が持つ全てのバフに、毎ターン&a回復を追加する。,使所有玩家的所有增益获得每回合&a点治疗。,所有玩家的所有增益獲得每回合&a點治療。
+Skill/S_Joey_Multi_1_Name,Text,,활성화 약제,Activating Agent,活性薬,活化药剂,活化藥劑
+Skill/S_Leryn_Multi_0_Description,Text,,모든 파티에서 대상과 같은 위치의 조사단원이 힐링 서클을 &a 얻습니다. 이 힐링 서클은 해당 조사단원이 착용한 무작위 장비 하나의 능력치도 부여합니다.,"In every party, the Investigator in the target's position gains &a Healing Circle. It also grants the stats of one random item they have equipped.",全パーティーの対象と同じ位置にいる調査団員がヒーリングサークルを&a得る。このサークルは所持者が装備中のランダムな装備1個のステータスも与える。,所有玩家与目标相同位置的调查员获得&a点治愈光圈，该光圈额外提供持有者随机一件装备的属性。,所有玩家與目標相同位置的調查員獲得&a點治癒光圈。光圈額外提供持有者身上隨機一件裝備的屬性。
+Skill/S_Leryn_Multi_0_Name,Text,,장비 강화,Equipment Enhancement,装備強化,装备强化,裝備強化
 Skill/S_Lian_Multi_0_Description,Text,,,,,,
-Skill/S_Lian_Multi_0_Name,Text,,,,,榜样,
-Skill/S_Lucy_Multi_0_Description,Text,,,,,选择目标的一个联机技能生成。若目标没有联机技能，抽取1个技能。,
-Skill/S_Lucy_Multi_0_Name,Text,,,,,团队协作,
-Skill/S_Lucy_Multi_1_Description,Text,,,,,"选择目标的一个联机技能生成。若目标没有联机技能，抽取1个技能。
-抽取2个技能。",
-Skill/S_Lucy_Multi_1_Name,Text,,,,,团队协作+,
-Skill/S_MD_Fusion_Stage1_2_Description,Text,,,,,&a,
-Skill/S_MD_Fusion_Stage1_2_Name,Text,,,,,MD_Fusion_Title,
-Skill/S_MD_Fusion_Stage2_1_Description,Text,,,,,&a,
-Skill/S_MD_Fusion_Stage2_1_Name,Text,,,,,MD_Fusion_Title,
-Skill/S_MD_Fusion_Stage2_2_Description,Text,,,,,&a,
-Skill/S_MD_Fusion_Stage2_2_Name,Text,,,,,MD_Fusion_Title,
-Skill/S_MD_Fusion_Stage3_Description,Text,,,,,&a,
-Skill/S_MD_Fusion_Stage3_Name,Text,,,,,MD_Fusion_Title,
-Skill/S_Mement_Multi_0_Description,Text,,,,,刷新其他玩家与目标相同位置的调查员的固定能力。,
-Skill/S_Mement_Multi_0_Name,Text,,,,,取箭神技,
-Skill/S_MissChain_Multi_0_Description,Text,,,,,"仅限燃烧状态下使用。
-消耗自身的燃烧，使其他每位玩家攻击力最高的两名调查员获得燃烧。",
-Skill/S_MissChain_Multi_0_Name,Text,,,,,传火,
-Skill/S_Momori_Multi_0_Description,Text,,,,,"使内心的欲望伤害增加&a点。
-其他玩家的所有调查员获得桃梨的保护。",
-Skill/S_Momori_Multi_0_Name,Text,,,,,M属性大爆发！,
-Skill/S_Phoenix_Multi_0_Description,Text,,,,,消耗一个面包。自身与其他玩家生命比例最低的调查员各吃一个面包。,
-Skill/S_Phoenix_Multi_0_Name,Text,,,,,面包盛宴,
-Skill/S_Priest_Multi_0_Description,Text,,,,,其他所有玩家各预见一次（基于普瑞斯特等级）。,
-Skill/S_Priest_Multi_0_Name,Text,,,,,天眼,
+Skill/S_Lian_Multi_0_Name,Text,,솔선수범,Lead by Example,率先垂範,榜样,榜樣
+Skill/S_Lucy_Multi_0_Description,Text,,대상의 멀티플레이 스킬 중 1개를 선택해 생성합니다. 해당 스킬이 없으면 스킬을 1개 뽑습니다.,"Choose and create one of the target's multiplayer skills. If the target has none, draw 1 skill.",対象のマルチプレイスキルを1個選んで作成する。対象がマルチプレイスキルを持っていない場合、スキルを1個引く。,选择目标的一个联机技能生成。若目标没有联机技能，抽取1个技能。,選擇目標的1個連線技能並生成。若目標沒有連線技能，抽取1個技能。
+Skill/S_Lucy_Multi_0_Name,Text,,팀워크,Teamwork,チームワーク,团队协作,團隊協作
+Skill/S_Lucy_Multi_1_Description,Text,,"대상의 멀티플레이 스킬 중 1개를 선택해 생성합니다. 해당 스킬이 없으면 스킬을 1개 뽑습니다.
+스킬을 2개 뽑습니다.","Choose and create one of the target's multiplayer skills. If the target has none, draw 1 skill.
+Draw 2 skills.","対象のマルチプレイスキルを1個選んで作成する。対象がマルチプレイスキルを持っていない場合、スキルを1個引く。
+スキルを2個引く。","选择目标的一个联机技能生成。若目标没有联机技能，抽取1个技能。
+抽取2个技能。","選擇目標的1個連線技能並生成。若目標沒有連線技能，抽取1個技能。
+抽取2個技能。"
+Skill/S_Lucy_Multi_1_Name,Text,,팀워크+,Teamwork+,チームワーク+,团队协作+,團隊協作+
+Skill/S_MD_Fusion_Stage1_2_Description,Text,,&a,&a,&a,&a,&a
+Skill/S_MD_Fusion_Stage1_2_Name,Text,,열혈 합동기!,Blazing Combo!,熱血コンビネーション！,热血沸腾的组合技！,熱血沸騰的組合技！
+Skill/S_MD_Fusion_Stage2_1_Description,Text,,&a,&a,&a,&a,&a
+Skill/S_MD_Fusion_Stage2_1_Name,Text,,열혈 합동기!,Blazing Combo!,熱血コンビネーション！,热血沸腾的组合技！,熱血沸騰的組合技！
+Skill/S_MD_Fusion_Stage2_2_Description,Text,,&a,&a,&a,&a,&a
+Skill/S_MD_Fusion_Stage2_2_Name,Text,,열혈 합동기!,Blazing Combo!,熱血コンビネーション！,热血沸腾的组合技！,熱血沸騰的組合技！
+Skill/S_MD_Fusion_Stage3_Description,Text,,&a,&a,&a,&a,&a
+Skill/S_MD_Fusion_Stage3_Name,Text,,열혈 합동기!,Blazing Combo!,熱血コンビネーション！,热血沸腾的组合技！,熱血沸騰的組合技！
+Skill/S_Mement_Multi_0_Description,Text,,다른 모든 파티에서 대상과 같은 위치의 조사단원의 고정 능력을 다시 사용할 수 있게 합니다.,Refresh the Fixed Ability of the Investigator in the target's position in every other party.,他の各パーティーの対象と同じ位置にいる調査団員の固定能力を再使用可能にする。,刷新其他玩家与目标相同位置的调查员的固定能力。,刷新其他玩家與目標相同位置的調查員的固定能力。
+Skill/S_Mement_Multi_0_Name,Text,,신들린 화살 장전,Quick Nock,早矢の妙技,取箭神技,取箭神技
+Skill/S_MissChain_Multi_0_Description,Text,,"화르륵! 상태에서만 시전할 수 있습니다.
+자신의 화르륵!을 소모하여 다른 각 파티에서 공격력이 가장 높은 조사단원 2명에게 화르륵!을 부여합니다.","Can only be cast while Burnnn! is active.
+Consume your Burnnn! to grant Burnnn! to the 2 Investigators with the highest Attack Power in each other party.","メラメラ！状態でのみ使用できる。
+自身のメラメラ！を消費し、他の各パーティーの攻撃力が最も高い調査団員2人にメラメラ！を与える。","仅限燃烧状态下使用。
+消耗自身的燃烧，使其他每位玩家攻击力最高的两名调查员获得燃烧。","僅限燃燒狀態下使用。
+消耗自身的燃燒，使其他每位玩家攻擊力最高的2名調查員獲得燃燒。"
+Skill/S_MissChain_Multi_0_Name,Text,,불씨 전하기,Pass the Flame,火渡し,传火,傳火
+Skill/S_Momori_Multi_0_Description,Text,,"내면의 욕망 피해가 &a 증가합니다.
+다른 모든 플레이어의 조사단원 전원이 모모리의 보호를 얻습니다.","Increase Inner Desire damage by &a.
+All Investigators in every other party gain Momori's Protection.","内面の欲望のダメージが&aアップする。
+他の全パーティーの調査団員全員が「モモリの加護」を得る。","使内心的欲望伤害增加&a点。
+其他玩家的所有调查员获得桃梨的保护。","使內心的慾望傷害增加&a點。
+其他玩家的所有調查員獲得桃梨的保護。"
+Skill/S_Momori_Multi_0_Name,Text,,피학 본능 대폭발!,Masochism Overload!,ドM大爆発！,M属性大爆发！,M屬性大爆發！
+Skill/S_Phoenix_Multi_0_Description,Text,,빵을 1개 소모합니다. 시전자와 다른 각 파티에서 남은 체력 비율이 가장 낮은 조사단원이 빵을 1개씩 먹습니다.,Consume 1 Bread. The caster and the Investigator with the lowest percentage of HP in each other party each eat 1 Bread.,パンを1個消費する。自分と、他の各パーティーで残りHPの割合が最も低い調査団員がパンを1個ずつ食べる。,消耗一个面包。自身与其他玩家生命比例最低的调查员各吃一个面包。,消耗1個麵包。自身與其他每位玩家剩餘生命值比例最低的調查員各吃1個麵包。
+Skill/S_Phoenix_Multi_0_Name,Text,,빵 잔치,Bread Banquet,パンの宴,面包盛宴,麵包盛宴
+Skill/S_Priest_Multi_0_Description,Text,,다른 모든 플레이어가 프레셀의 레벨에 따라 예견을 1회 사용합니다.,"All other players use Prophecy once, based on Pressel's level.",他のプレイヤー全員がプレッセルのレベルに応じた予知を1回行う。,其他所有玩家各预见一次（基于普瑞斯特等级）。,其他所有玩家各預見一次（依普瑞斯特的等級決定）。
+Skill/S_Priest_Multi_0_Name,Text,,천안,Heaven's Eye,天眼,天眼,天眼
 Skill/S_Prime_Multi_0_Description,Text,,,,,,
-Skill/S_Prime_Multi_0_Name,Text,,,,,血肉城墙,
-Skill/S_Queen_Multi_0_Description,Text,,,,,将其他玩家所有敌人的行动倒计时推迟1点。其他玩家获得2次等待次数。,
-Skill/S_Queen_Multi_0_Name,Text,,,,,拒绝,
-Skill/S_Queen_Multi_1_Description,Text,,,,,解除所有玩家所有调查员可解除的痛苦减益。每解除1种，给予该调查员1层治愈鞭痕，施加者为其队伍中治疗力最高的调查员。,
-Skill/S_Queen_Multi_1_Name,Text,,,,,疼痛疗法,
-Skill/S_ShadowPriest_Multi_0_Description,Text,,,,,"其他玩家与目标相同位置的调查员受到&a点连锁治疗。
-若灵魂香炉的充能数为2，则消耗1层充能，使治疗量翻倍。",
-Skill/S_ShadowPriest_Multi_0_Name,Text,,,,,灵魂之拥,
+Skill/S_Prime_Multi_0_Name,Text,,육신의 성벽,Rampart of Flesh,血肉の城壁,血肉城墙,血肉城牆
+Skill/S_Queen_Multi_0_Description,Text,,다른 모든 플레이어의 적 전체의 행동 카운트를 1 지연시킵니다. 해당 플레이어들은 대기 횟수를 2 얻습니다.,Delay all enemies' Action Counts by 1 for every other player. Those players gain 2 Standby.,他のプレイヤー全員の敵全体の行動カウントを1遅延させる。そのプレイヤーは待機回数を2得る。,将其他玩家所有敌人的行动倒计时推迟1点。其他玩家获得2次等待次数。,將其他玩家所有敵人的行動計數延遲1點。其他玩家獲得2次等待次數。
+Skill/S_Queen_Multi_0_Name,Text,,거절,Rejection,拒絶,拒绝,拒絕
+Skill/S_Queen_Multi_1_Description,Text,,모든 파티의 조사단원 전원에게서 해제 가능한 고통 디버프를 모두 해제합니다. 해제한 종류마다 해당 조사단원에게 같은 파티에서 치유력이 가장 높은 조사단원이 치유의 상처를 1중첩 부여합니다.,"Remove all removable Pain debuffs from every Investigator in all parties. For each type removed, grant that Investigator 1 stack of Healing Wound, applied by the Investigator with the highest Healing Power in their party.",全パーティーの全調査団員から解除可能な苦痛デバフを全て解除する。解除した種類ごとに、対象に治癒傷を1スタック与える。付与者は対象のパーティーで治癒力が最も高い調査団員。,解除所有玩家所有调查员可解除的痛苦减益。每解除1种，给予该调查员1层治愈鞭痕，施加者为其队伍中治疗力最高的调查员。,解除所有玩家所有調查員身上可解除的痛苦減益。每解除1種，給予該調查員1層治癒鞭痕，施加者為其隊伍中治療力最高的調查員。
+Skill/S_Queen_Multi_1_Name,Text,,통증 요법,Pain Therapy,疼痛療法,疼痛疗法,疼痛療法
+Skill/S_ShadowPriest_Multi_0_Description,Text,,"다른 모든 파티에서 대상과 같은 위치의 조사단원에게 &a의 연쇄 치유를 적용합니다.
+영혼 향로의 충전량이 2이면 충전을 1 소모하여 치유량이 2배가 됩니다.","Apply &a Chain Heal to the Investigator in the target's position in every other party.
+If the Soul Thurible has 2 charges, consume 1 charge to double the healing.","他の各パーティーの対象と同じ位置にいる調査団員に&aの連鎖治癒を与える。
+魂の香炉のチャージが2の場合、1消費して治癒量が2倍になる。","其他玩家与目标相同位置的调查员受到&a点连锁治疗。
+若灵魂香炉的充能数为2，则消耗1层充能，使治疗量翻倍。","其他玩家與目標相同位置的調查員受到&a點連鎖治療。
+若靈魂香爐的充能數為2，消耗1層充能，使治療量加倍。"
+Skill/S_ShadowPriest_Multi_0_Name,Text,,영혼의 포옹,Soul's Embrace,魂の抱擁,灵魂之拥,靈魂之擁
 Skill/S_SilverStein_Multi_0_Description,Text,,,,,,
-Skill/S_SilverStein_Multi_0_Name,Text,,,,,倾泻火力,
+Skill/S_SilverStein_Multi_0_Name,Text,,화력 집중,Fire for Effect,一斉射撃,倾泻火力,傾瀉火力
 Skill/S_Sizz_Multi_0_Description,Text,,,,,,
-Skill/S_Sizz_Multi_0_Name,Text,,,,,鼓舞士气,
-Skill/S_TW_Blue_Multi_0_Description,Text,,,,,所有玩家的所有调查员受到的治疗量提高10%，持续2回合。若手中持有「主序·日夕」，放逐其中一张，改为施加超新星。,
-Skill/S_TW_Blue_Multi_0_Name,Text,,,,,瑶镜·月夕,
-Skill/S_TW_Red_Multi_0_Description,Text,,,,,所有玩家的所有调查员攻击力提高10%，持续2回合。若手中持有「瑶镜·月夕」，放逐其中一张，改为施加超新星。,
-Skill/S_TW_Red_Multi_0_Name,Text,,,,,主序·日夕,
-Skill/S_Trisha_Multi_0_Description,Text,,,,,"其他玩家的所有调查员获得影子分身增益。
-处于影子分身状态时，自身重新获得影子分身。",
-Skill/S_Trisha_Multi_0_Name,Text,,,,,双生暗影,
-SkillExtended/SE_Hein_Multi_0_Des,Text,,,,,同时攻击所有敌人。如果只有一个敌人，伤害增加30%。,
-SkillExtended/SE_Hein_Multi_0_Name,Text,,,,,沸腾之血,
-SkillExtended/SE_Ilya_Multi_0_Des,Text,,,,,被丢弃或交换时，释放此技能一次。,
-SkillExtended/SE_Ilya_Multi_0_Name,Text,,,,,温酒,
+Skill/S_Sizz_Multi_0_Name,Text,,사기 진작,Rallying Cry,士気高揚,鼓舞士气,鼓舞士氣
+Skill/S_TW_Blue_Multi_0_Description,Text,,2턴 동안 모든 파티의 조사단원 전원이 받는 치유량이 10% 증가합니다. 손에 주계열의 석양이 있으면 그중 1개를 제외하고 대신 초신성을 부여합니다.,"All Investigators in all parties receive 10% more healing for 2 turns. If Setting Sun is in your hand, Exclude one copy and grant Supernova instead.",2ターンの間、全パーティーの全調査団員が受ける治癒量が10%アップする。手札に「主系列の夕陽」がある場合、1個除外し、代わりに「超新星」を与える。,所有玩家的所有调查员受到的治疗量提高10%，持续2回合。若手中持有「主序·日夕」，放逐其中一张，改为施加超新星。,所有玩家的所有調查員受到的治療量提高10%，持續2回合。若手中有「主序・日夕」，放逐其中1張，改為施加超新星。
+Skill/S_TW_Blue_Multi_0_Name,Text,,월광의 거울,Moonrise Mirror,月映の鏡,瑶镜·月夕,瑤鏡・月夕
+Skill/S_TW_Red_Multi_0_Description,Text,,2턴 동안 모든 파티의 조사단원 전원의 공격력이 10% 증가합니다. 손에 월광의 거울이 있으면 그중 1개를 제외하고 대신 초신성을 부여합니다.,"All Investigators in all parties gain 10% Attack Power for 2 turns. If Moonrise Mirror is in your hand, Exclude one copy and grant Supernova instead.",2ターンの間、全パーティーの全調査団員の攻撃力が10%アップする。手札に「月映の鏡」がある場合、1個除外し、代わりに「超新星」を与える。,所有玩家的所有调查员攻击力提高10%，持续2回合。若手中持有「瑶镜·月夕」，放逐其中一张，改为施加超新星。,所有玩家的所有調查員攻擊力提高10%，持續2回合。若手中有「瑤鏡・月夕」，放逐其中1張，改為施加超新星。
+Skill/S_TW_Red_Multi_0_Name,Text,,주계열의 석양,Setting Sun,主系列の夕陽,主序·日夕,主序・日夕
+Skill/S_Trisha_Multi_0_Description,Text,,"다른 모든 플레이어의 조사단원 전원에게 그림자 분신을 부여합니다.
+시전자가 그림자 분신 상태라면 그림자 분신을 다시 얻습니다.","Grant Double Team to all Investigators in every other party.
+If the caster has Double Team, they gain it again.","他の全パーティーの調査団員全員に影分身を与える。
+自身が影分身状態の場合、自身は再び影分身を得る。","其他玩家的所有调查员获得影子分身增益。
+处于影子分身状态时，自身重新获得影子分身。","其他玩家的所有調查員獲得影子分身增益。
+處於影子分身狀態時，自身重新獲得影子分身。"
+Skill/S_Trisha_Multi_0_Name,Text,,쌍둥이 그림자,Twin Shadows,双影,双生暗影,雙生暗影
+SkillExtended/SE_Hein_Multi_0_Des,Text,,모든 적을 동시에 공격합니다. 적이 하나라면 피해량이 30% 증가합니다.,"Attack all enemies at once. If there is only 1 enemy, deal 30% more damage.",敵全体を同時に攻撃する。敵が1体の場合、ダメージが30%アップする。,同时攻击所有敌人。如果只有一个敌人，伤害增加30%。,同時攻擊所有敵人。若只有1名敵人，傷害提高30%。
+SkillExtended/SE_Hein_Multi_0_Name,Text,,끓어오르는 피,Boiling Blood,沸き立つ血,沸腾之血,沸騰之血
+SkillExtended/SE_Ilya_Multi_0_Des,Text,,이 스킬을 버리거나 교환하면 1회 시전합니다.,"When discarded or exchanged, cast this skill once.",このスキルを捨てるか交換した時、一度発動する。,被丢弃或交换时，释放此技能一次。,棄置或交換時，釋放此技能一次。
+SkillExtended/SE_Ilya_Multi_0_Name,Text,,따뜻한 술,Warm Sake,燗酒,温酒,溫酒

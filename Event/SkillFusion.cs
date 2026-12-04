@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using DarkTonic.MasterAudio;
 using GameDataEditor;
 using Newtonsoft.Json;
 using UnityEngine;
@@ -112,7 +113,12 @@ namespace MultiplayerDeck
             }
             else if (button == 0) Pick();
             else if (button == 2) ordering = true;
-            else if (button == 3) Submit("finish", state.Revision.ToString());
+            else if (button == 3)
+            {
+                MasterAudio.PlaySound("S_TheLight_4");
+                MasterAudio.PlaySound("DoorOpenNomal");
+                Submit("finish", state.Revision.ToString());
+            }
             Refresh();
         }
 
@@ -180,6 +186,7 @@ namespace MultiplayerDeck
                     if (slot >= 0) skills.RemoveAt(slot);
                 }
                 local.FusionOffering = part;
+                MasterAudio.PlaySound("TW_Red_Fire2");
             }
         }
 

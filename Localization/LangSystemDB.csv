@@ -1,202 +1,209 @@
 Key,Type,Desc,Korean,English,Japanese,Chinese,Chinese-TW [zh-tw]
-MD_AscensionAltar_Description,Text,,,,,所有玩家各放入一件装备，全员确认后重铸。若所有装备品质相同，则重铸为更高一阶品质的装备。,
-MD_AscensionAltar_Withdraw,Text,,,,,撤回确认,
-MD_AscensionAltar_Confirm,Text,,,,,确认装备,
-MD_AscensionAltar_Complete,Text,,,,,重铸完成。,
-MD_AscensionAltar_Confirmed,Text,,,,,已确认 {0} / {1},
-MD_MatterConverter_Potion,Text,,,,,药水,
-MD_MatterConverter_Key,Text,,,,,钥匙,
-MD_MatterConverter_Relic,Text,,,,,遗物,
-MD_MatterConverter_Equipment,Text,,,,,装备,
-MD_MatterConverter_Common,Text,,,,,普通,
-MD_MatterConverter_Uncommon,Text,,,,,高级,
-MD_MatterConverter_Rare,Text,,,,,稀有,
-MD_MatterConverter_Heroic,Text,,,,,英雄,
-MD_MatterConverter_Legendary,Text,,,,,传说,
-MD_MatterConverter_Description,Text,,,,,可将道具按照价值转化为转换器点数，转换器点数由所有玩家共享，可使用转换器点数兑换随机道具。,
-MD_MatterConverter_Convert,Text,,,,,转换,
-MD_MatterConverter_ConvertGain,Text,,,,,转换　+{0}点数,
-MD_MatterConverter_Category,Text,,,,,兑换类别：{0}，点击可切换,
-MD_MatterConverter_Quality,Text,,,,,装备品质：{0}，点击可切换,
-MD_MatterConverter_Empty,Text,,,,,没有可兑换物品,
-MD_MatterConverter_Redeem,Text,,,,,兑换{0}（消耗{1}点数）,
-MD_MatterConverter_Balance,Text,,,,,当前点数：{0},
-MD_NetworkEventMap_Altar,Text,,,,,升阶祭坛,
-MD_NetworkEventMap_Converter,Text,,,,,物质转换器,
-MD_NetworkEventMap_Roulette,Text,,,,,接力转盘,
-MD_NetworkEventPanel_WaitingForHost,Text,,,,,正在等待房主确认…,
-MD_NetworkEventSession_TransactionFailed,Text,,,,,交易未完成，请查看最新库存和余额。,
-MD_RelayRoulette_Description,Text,,,,,所有玩家共享转盘等级。成功后转盘升级，奖励更好但是中奖面积更小。失败后无法再次转盘。同一名玩家无法连续挑战转盘。,
-MD_RelayRoulette_Teammate,Text,,,,,队友,
-MD_RelayRoulette_Spinning,Text,,,,,转盘转动中,
-MD_RelayRoulette_Spin,Text,,,,,挑战转盘,
-MD_RelayRoulette_AwaitRelay,Text,,,,,等待队友接力,
-MD_RelayRoulette_Failed,Text,,,,,{0}失败！本次接力结束。,
-MD_RelayRoulette_Won,Text,,,,,{0}赢得了最终奖励，接力完成！,
-MD_RelayRoulette_Level,Text,,,,,第 {0} 级,
-MD_RelayRoulette_PlayerSpinning,Text,,,,,{0}正在转动转盘。,
-MD_RelayRoulette_Passed,Text,,,,,{0}成功！等待另一位玩家接力。,
-MD_RelayWheelView_Level,Text,,,,,{0}级,
-MD_RelayWheelView_NoPrize,Text,,,,,未中奖,
-MD_RelayWheelView_Received,Text,,,,,获得 {0},
-MD_SharedVault_Description,Text,,,,,保险柜中的道具可被所有玩家查看，可放入或取回道具。,
-MD_RoomDeparture_WaitForSave,Text,,,,,等待游戏载入存档,
-MD_RoomDeparture_ResumeAvailable,Text,,,,,此槽位有未结束的冒险，可在房间内投票继续,
-MD_RoomDeparture_FinishStory,Text,,,,,请先完成方舟当前的剧情，再准备出发,
-MD_RoomDeparture_ResumeReady,Text,,,,,已同意读档,
-MD_RoomDeparture_Selected,Text,,,,,选人完成,
-MD_RoomDeparture_Ready,Text,,,,,已准备,
-MD_RoomDeparture_Selecting,Text,,,,,选人中,
-MD_RoomDeparture_NotReady,Text,,,,,未准备,
-MD_RoomDeparture_EnteringCourtyard,Text,,,,,正在进入迷雾庭院…,
-MD_RoomDeparture_AwaitSelection,Text,,,,,等待队友选人,
-MD_RoomDeparture_ChooseParty,Text,,,,,选择调查员,
-MD_RoomDeparture_EveryoneReady,Text,,,,,全员已就绪,
-MD_RoomDeparture_Confirmed,Text,,,,,已确认队伍  {0} / {1},
-MD_RoomDeparture_ChooseStartingSkill,Text,,,,,组建初始队伍,
-MD_RoomPresence_Left,Text,,,,,{0} 已离开房间,
-MD_RoomPresence_TimedOut,Text,,,,,{0} 已超过 30 秒没有响应,
-MD_PlayerNameTag_Player,Text,,,,,玩家,
-MD_LanDiscovery_NoneFound,Text,,,,,没有发现房间，可以输入房主地址直接加入。,
-MD_LanLobby_RoomName,Text,,,,,{0} 的房间,
-MD_LanManager_Timeout,Text,,,,,连接超时，请核对房主地址、端口和防火墙。,
-MD_LanMembership_ClosedLan,Text,,,,,房主已关闭局域网房间,
-MD_LanMembership_Closed,Text,,,,,房主已关闭房间。,
-MD_BloodMistMessage_HostOnly,Text,,,,,血雾由房主升级,
-MD_LobbyClosedMessage_Closed,Text,,,,,房主已解散房间,
-MD_Joey_HealingFormula,Text,,,,,（治疗力的15%＋1）,
-MD_Leryn_HealingFormula,Text,,,,,（蕾琳治疗力的80%）,
-MD_Momori_MaxHealthFormula,Text,,,,,（自身最大生命值）,
-MD_ShadowPriest_AttackFormula,Text,,,,,（攻击力的35%＋5）,
-MD_ConnectionPanel_SteamFriends,Text,,,,,Steam 好友,
-MD_ConnectionPanel_Lan,Text,,,,,局域网,
-MD_ConnectionPanel_SteamUnavailable,Text,,,,,Steam 尚未就绪。同一网络的玩家可以使用局域网。,
-MD_ConnectionPanel_SwitchLan,Text,,,,,切换到局域网,
-MD_ConnectionPanel_CreateSteam,Text,,,,,创建 Steam 房间,
-MD_ConnectionPanel_FindRoom,Text,,,,,查找房间,
-MD_ConnectionPanel_JoinHint,Text,,,,,可加入的房间会显示在这里，也可以接受好友的 Steam 邀请。,
-MD_ConnectionPanel_JoinSteam,Text,,,,,加入  {0} 的房间    {1}/{2},
-MD_ConnectionPanel_Nickname,Text,,,,,你的昵称,
-MD_ConnectionPanel_Connecting,Text,,,,,正在连接 {0} …,
-MD_ConnectionPanel_Cancel,Text,,,,,取消连接,
-MD_ConnectionPanel_CreateLan,Text,,,,,创建房间,
-MD_ConnectionPanel_Searching,Text,,,,,搜索中…,
-MD_ConnectionPanel_SearchNearby,Text,,,,,搜索附近房间,
-MD_ConnectionPanel_JoinLan,Text,,,,,加入  {0}    {1}/4,
-MD_ConnectionPanel_HideAddress,Text,,,,,收起地址设置,
-MD_ConnectionPanel_ShowAddress,Text,,,,,使用地址加入 / 更改端口,
-MD_ConnectionPanel_Address,Text,,,,,房主地址,
-MD_ConnectionPanel_Port,Text,,,,,端口,
-MD_ConnectionPanel_Connect,Text,,,,,连接到房主,
-MD_ConnectionPanel_InvalidPort,Text,,,,,请输入 1 到 65535 之间的端口。,
-MD_ConnectionPanel_MissingName,Text,,,,,先填写你的昵称。,
-MD_ConnectionPanel_InvalidAddress,Text,,,,,请输入房主的 IPv4 地址，可以直接粘贴地址和端口。,
-MD_ConnectionPanel_Failed,Text,,,,,连接失败：{0},
-MD_ExchangeRecipientPicker_Unnamed,Text,,,,,未命名玩家,
-MD_ExchangeRecipientPicker_Description,Text,,,,,将{0}交给{1}。,
-MD_ExchangeRecipientPicker_Prompt,Text,,,,,选择交给的队友。,
-MD_MultiplayerDeckMainUI_TestHost,Text,,,,,试玩房主,
-MD_MultiplayerDeckMainUI_TestPeer,Text,,,,,试玩队友,
-MD_MultiplayerDeckMainUI_RoomShortcut,Text,,,,,联机房间  [F],
-MD_MultiplayerDeckMainUI_Room,Text,,,,,联机房间,
-MD_MultiplayerDeckMainUI_Collapse,Text,,,,,收起  F,
-MD_MultiplayerDeckMainUI_ConnectionChanged,Text,,,,,队友连接发生变化,
-MD_MultiplayerDeckMainUI_Reconnect,Text,,,,,返回主菜单重新连接,
-MD_MultiplayerDeckMainUI_Solo,Text,,,,,继续单人游戏,
-MD_MultiplayerDeckMainUI_ReconnectHint,Text,,,,,重新创建或加入同一房间，再投票继续上次冒险。,
-MD_RemoteCharacterSheet_Team,Text,,,,,{0} 的队伍,
-MD_RemoteCharacterSheet_Loading,Text,,,,,正在读取队友状态…,
-MD_RemoteCharacterSheet_NoMembers,Text,,,,,队友尚未选择调查员,
-MD_RemotePartyPanel_Back,Text,,,,,返回  F,
-MD_RemotePartyPanel_Waiting,Text,,,,,等待队友的战斗状态…,
-MD_RemotePartyPanel_Mana,Text,,,,,法力,
-MD_RemotePartyPanel_Down,Text,,,,, · 倒下,
-MD_RemotePartyPanel_Hand,Text,,,,,手牌  {0},
-MD_RemotePartyPanel_ViewTeam,Text,,,,,查看 {0} 的队伍,
-MD_RoomMembers_Members,Text,,,,,房间成员   {0} / {1},
-MD_RoomMembers_CopyAddress,Text,,,,,复制邀请地址,
-MD_RoomMembers_Invite,Text,,,,,邀请 Steam 好友,
-MD_RoomMembers_BattleJoin,Text,,,,,队友已发起战斗，退出当前界面后自动加入,
-MD_RoomMembers_Leave,Text,,,,,离开房间,
-MD_RoomMembers_Disband,Text,,,,,解散房间,
-MD_RoomMembers_Practice,Text,,,,,练习战 · 两边各点一次,
-MD_RoomMembers_ReadyCount,Text,,,,,{0} / {1} 人已准备,
-MD_RoomMembers_WaitForPlayers,Text,,,,,等待伙伴加入，可提前准备,
-MD_RoomMembers_ReadyHint,Text,,,,,全员准备后，自动进入选人,
-MD_RoomMembers_Unready,Text,,,,,取消准备,
-MD_RoomMembers_Ready,Text,,,,,点击准备,
-MD_RoomMembers_ResumeCount,Text,,,,,继续上次冒险   {0} / {1},
-MD_RoomMembers_WaitForLoad,Text,,,,,你已读档。投票后留在当前地图，等待队友载入,
-MD_RoomMembers_LoadHint,Text,,,,,全员同意后，自动读取当前槽位的冒险存档,
-MD_RoomMembers_SelectSlot,Text,,,,,请在主菜单选择有本次冒险存档的槽位,
-MD_RoomMembers_ConfirmLoad,Text,,,,,确认并读取当前存档,
-MD_RoomMembers_WithdrawLoad,Text,,,,,撤回读档投票,
-MD_RoomMembers_VoteLoad,Text,,,,,投票继续游戏,
-MD_RoomMembers_RestartCount,Text,,,,,重新开始   {0} / {1},
-MD_RoomMembers_RestartHint,Text,,,,,全员同意后，将放弃当前槽位的冒险存档并重新选人,
-MD_RoomMembers_VoteRestart,Text,,,,,投票重新开始,
-MD_RoomMembers_WithdrawRestart,Text,,,,,撤回新游戏投票,
-MD_RoomMembers_Inspect,Text,,,,,查看队伍,
-MD_RoomMembers_Votes,Text,,,,,已同意 ×{0},
-MD_RoomMembers_Yes,Text,,,,,已同意,
-MD_RoomMembers_Host,Text,,,,,房主,
-MD_RoomMembers_Member,Text,,,,,成员,
-MD_RoomMembers_Self,Text,,,,,{0} · 你,
-MD_RoomStyles_BattleInvite,Text,,,,,队友已发起战斗,
-MD_RoomStyles_AfterChoice,Text,,,,,退出当前界面后自动加入,
-MD_RoomStyles_BattleReady,Text,,,,,等待队友入场  {0}/{1},
-MD_RoomStyles_AfterEvent,Text,,,,,队友处于升级/宝箱/事件界面时，会等待其完成选择,
-MD_RoomStyles_Prophecy,Text,,,,,预见 · 等待队友抽牌,
-MD_RoomStyles_WaitingDraw,Text,,,,,全员回合抽牌完成后选择技能,
-MD_VotePanel_Waiting,Text,,,,,等待 {0},
-MD_VotePanel_Withdraw,Text,,,,,撤回{0},
-MD_VotePanel_Agree,Text,,,,,同意{0},
-MD_VotePanel_EndTurn,Text,,,,,结束回合,
-MD_VotePanel_NextStage,Text,,,,,进入下一层,
-MD_VotePanel_EnterCrimson,Text,,,,,进入荒野,
-MD_VotePanel_EnterAzar,Text,,,,,挑战阿扎尔,
-MD_NetworkEventMap_Bounty,Text,,,,,悬赏公告板,
-MD_Bounty_Rules,Text,,,,,选择悬赏后，在下一场战斗完成即可获得奖励，未完成的悬赏将重新开放。战斗后所有玩家可继续选择悬赏。,
-MD_Bounty_Completed,Text,,,,,{0}（已完成）,
-MD_Bounty_Reserved,Text,,,,,{0}（{1}）,
-MD_Bounty_ChoiceChanged,Text,,,,,悬赏状态已更新，请重新选择。,
-MD_Bounty_Desc_FirstKill,Text,,,,,首回合击杀一名敌人。,
-MD_Bounty_Desc_ThreeCasters,Text,,,,,同一回合内，使用三名不同调查员的技能。,
-MD_Bounty_Desc_FocusFire,Text,,,,,同一回合内，三名调查员以攻击技能命中同一敌人。,
-MD_Bounty_Desc_StandFirm,Text,,,,,战斗结束时全队无人濒死或倒下。,
-MD_Bounty_Desc_NoGreenHp,Text,,,,,战斗结束时全队均没有体力极限。,
-MD_Bounty_Desc_EmptyHand,Text,,,,,任一回合结束时，手牌数为0。,
-MD_Bounty_Desc_SpareMana,Text,,,,,任一回合结束时，剩余至少2点法力。,
-MD_Bounty_Desc_LateFinisher,Text,,,,,首回合不使用某名调查员的攻击技能，第二回合由这名调查员击杀一名敌人。,
-MD_Bounty_Desc_TwoDebuffs,Text,,,,,同一回合内，施加弱化、干扰、痛苦、无色减益中的至少2种。,
-MD_Bounty_Desc_ThreeDebuffs,Text,,,,,同一回合内，为同一名敌人分别施加弱化、干扰和痛苦。,
-MD_Bounty_Desc_DoubleKill,Text,,,,,一次攻击同时击杀至少2名敌人。,
-MD_Bounty_Desc_BasicEveryTurn,Text,,,,,每个回合均使用固定能力。,
-MD_Bounty_Desc_FullRecovery,Text,,,,,整场战斗中所有调查员均未减少过体力极限。,
-MD_Bounty_Desc_HandOverflow,Text,,,,,触发爆牌。,
-MD_Bounty_Desc_HeavyHit,Text,,,,,单次造成50点以上的伤害。,
-MD_Bounty_BuffName,Text,,,,,悬赏任务,
-MD_Bounty_Tooltip,Text,,,,,{0}<br>{1},
-MD_Bounty_Met,Text,,,,,已完成。,
-MD_Bounty_Pending,Text,,,,,未完成。,
-MD_NetworkEventMap_Vault,Text,,,,,道具保险柜,
-MD_EventWeight_Altar,Text,,,,,升阶祭坛出现权重,
-MD_EventWeight_Vault,Text,,,,,道具保险柜出现权重,
-MD_EventWeight_Converter,Text,,,,,物质转换器出现权重,
-MD_EventWeight_BountyBoard,Text,,,,,悬赏公告板出现权重,
-MD_EventWeight_RelayRoulette,Text,,,,,接力转盘出现权重,
-MD_EventWeight_Description,Text,,,,,房主生成地图时按各事件的权重比例抽取。设为0可关闭该事件，全部为0则不生成联机事件。,
-MD_NetworkEventMap_Fusion,Text,,,,,技能融合术式,
-MD_EventWeight_Fusion,Text,,,,,技能融合术式出现权重,
-MD_Fusion_Rules,Text,,,,,"所有玩家分别选择一个技能融合，选择的技能将被遗忘。
-确认融合后，房主学习一个特殊的露西技能：释放后，按照融合时的顺序所有玩家依次释放融合的技能。",
-MD_Fusion_Row,Text,,,,,{0}. {1}「{2}」,
-MD_Fusion_Pick,Text,,,,,选择融合的技能,
-MD_Fusion_Order,Text,,,,,调整顺序,
-MD_Fusion_Move,Text,,,,,上移：{0}的「{1}」,
-MD_Fusion_Back,Text,,,,,返回,
-MD_Fusion_Finish,Text,,,,,确定融合,
-MD_Fusion_Done,Text,,,,,融合完成。,
-MD_Fusion_Title,Text,,,,,热血沸腾的组合技！,
-MD_Fusion_Preview,Text,,,,,按融合顺序释放所有参与者的技能。,
-MD_Fusion_Release,Text,,,,,「{0}」释放「{1}」。,
+MD_AscensionAltar_Description,Text,,플레이어마다 장비를 하나씩 올리고 모두 확정하면 재련합니다. 장비 등급이 모두 같으면 한 단계 높은 등급으로 재련됩니다.,"Each player offers one piece of equipment. Reforge the equipment once everyone confirms. If all pieces are of the same rarity, the result is one tier higher.",各プレイヤーが装備を1個ずつ捧げ、全員が確定すると再鍛造する。全て同じレアリティなら、1段階上の装備になる。,所有玩家各放入一件装备，全员确认后重铸。若所有装备品质相同，则重铸为更高一阶品质的装备。,所有玩家各放入1件裝備，全員確認後重鑄。若裝備品質皆相同，則重鑄成高一階品質的裝備。
+MD_AscensionAltar_Withdraw,Text,,확정 취소,Withdraw confirmation,確定を取り消す,撤回确认,撤回確認
+MD_AscensionAltar_Confirm,Text,,장비 확정,Confirm equipment,装備を確定,确认装备,確認裝備
+MD_AscensionAltar_Complete,Text,,재련이 완료되었습니다.,Reforging complete.,再鍛造が完了した。,重铸完成。,重鑄完成。
+MD_AscensionAltar_Confirmed,Text,,확정  {0} / {1},Confirmed  {0} / {1},確定済み  {0} / {1},已确认 {0} / {1},已確認  {0} / {1}
+MD_MatterConverter_Potion,Text,,물약,Potion,ポーション,药水,藥水
+MD_MatterConverter_Key,Text,,열쇠,Key,鍵,钥匙,鑰匙
+MD_MatterConverter_Relic,Text,,유물,Relic,遺物,遗物,遺物
+MD_MatterConverter_Equipment,Text,,장비,Equipment,装備,装备,裝備
+MD_MatterConverter_Common,Text,,일반,Common,コモン,普通,普通
+MD_MatterConverter_Uncommon,Text,,고급,Uncommon,アンコモン,高级,進階
+MD_MatterConverter_Rare,Text,,희귀,Rare,レア,稀有,稀有
+MD_MatterConverter_Heroic,Text,,영웅,Heroic,ヒロイック,英雄,英雄
+MD_MatterConverter_Legendary,Text,,전설,Legendary,レジェンダリー,传说,傳說
+MD_MatterConverter_Description,Text,,아이템을 가치에 따라 포인트로 변환합니다. 포인트는 모든 플레이어가 공유하며 무작위 아이템으로 교환할 수 있습니다.,Convert items into points based on their value. All players share these points and can spend them on random items.,アイテムを価値に応じたポイントに変換する。ポイントは全員で共有し、ランダムなアイテムと交換できる。,可将道具按照价值转化为转换器点数，转换器点数由所有玩家共享，可使用转换器点数兑换随机道具。,可依道具價值換取轉換器點數。所有玩家共享點數，可用來兌換隨機道具。
+MD_MatterConverter_Convert,Text,,변환,Convert,変換,转换,轉換
+MD_MatterConverter_ConvertGain,Text,,변환  +{0}포인트,Convert  +{0} pts,変換  +{0}ポイント,转换　+{0}点数,轉換　+{0}點數
+MD_MatterConverter_Category,Text,,교환 종류: {0} (클릭하여 변경),Category: {0} (click to change),交換する種類：{0}（クリックで切替）,兑换类别：{0}，点击可切换,兌換類別：{0}（點擊切換）
+MD_MatterConverter_Quality,Text,,장비 등급: {0} (클릭하여 변경),Equipment rarity: {0} (click to change),装備レアリティ：{0}（クリックで切替）,装备品质：{0}，点击可切换,裝備品質：{0}（點擊切換）
+MD_MatterConverter_Empty,Text,,교환 가능한 아이템 없음,No items available for exchange,交換できるアイテムがない,没有可兑换物品,沒有可兌換的道具
+MD_MatterConverter_Redeem,Text,,{0} 교환 ({1}포인트 소모),Redeem {0} ({1} pts),{0}と交換（{1}ポイント消費）,兑换{0}（消耗{1}点数）,兌換{0}（消耗{1}點數）
+MD_MatterConverter_Balance,Text,,보유 포인트: {0},Points: {0},所持ポイント：{0},当前点数：{0},目前點數：{0}
+MD_NetworkEventMap_Altar,Text,,승급의 제단,Ascension Altar,昇格の祭壇,升阶祭坛,升階祭壇
+MD_NetworkEventMap_Converter,Text,,물질 변환기,Matter Converter,物質変換器,物质转换器,物質轉換器
+MD_NetworkEventMap_Roulette,Text,,릴레이 룰렛,Relay Roulette,リレールーレット,接力转盘,接力轉盤
+MD_NetworkEventMap_Vault,Text,,아이템 금고,Item Vault,アイテム金庫,道具保险柜,道具保險箱
+MD_NetworkEventMap_Bounty,Text,,현상 수배 게시판,Bounty Board,依頼掲示板,悬赏公告板,懸賞公告板
+MD_NetworkEventMap_Fusion,Text,,스킬 융합 의식,Skill Fusion Ritual,スキル融合の儀式,技能融合术式,技能融合術式
+MD_NetworkEventPanel_WaitingForHost,Text,,방장의 확인을 기다리는 중…,Waiting for the host to confirm…,ホストの確定を待っています…,正在等待房主确认…,正在等待房主確認…
+MD_NetworkEventSession_TransactionFailed,Text,,거래를 완료하지 못했습니다. 현재 재고와 남은 포인트를 확인하세요.,Transaction incomplete. Check the current stock and point balance.,交換できませんでした。現在の在庫と残りポイントを確認してください。,交易未完成，请查看最新库存和余额。,交易未完成，請查看最新庫存與點數餘額。
+MD_RelayRoulette_Description,Text,,모든 플레이어가 룰렛 레벨을 공유합니다. 성공하면 레벨이 올라 보상이 좋아지지만 당첨 구간이 좁아집니다. 실패하면 릴레이가 끝납니다. 같은 플레이어는 연속으로 도전할 수 없습니다.,"All players share the same roulette level. Each win raises the level for a better prize, but shrinks the winning area. A loss ends the relay. Take turns spinning with your teammates.",ルーレットのレベルは全員共通。成功するたびにレベルが上がり、報酬が豪華になるが当たりの範囲は狭くなる。失敗すると終了。同じプレイヤーは続けて挑戦できない。,所有玩家共享转盘等级。成功后转盘升级，奖励更好但是中奖面积更小。失败后无法再次转盘。同一名玩家无法连续挑战转盘。,所有玩家共享轉盤等級。成功後轉盤升級，獎勵更好，但中獎區域會縮小。失敗後接力結束。同一名玩家無法連續挑戰。
+MD_RelayRoulette_Teammate,Text,,팀원,Teammate,仲間,队友,隊友
+MD_RelayRoulette_Spinning,Text,,룰렛 회전 중,Spinning…,回転中,转盘转动中,轉盤轉動中
+MD_RelayRoulette_Spin,Text,,룰렛 돌리기,Spin,ルーレットを回す,挑战转盘,挑戰轉盤
+MD_RelayRoulette_AwaitRelay,Text,,다음 팀원의 도전을 기다리는 중,Waiting for a teammate to spin,仲間の挑戦待ち,等待队友接力,等待隊友接力
+MD_RelayRoulette_Failed,Text,,{0} 실패! 릴레이가 끝났습니다.,{0} missed! The relay is over.,{0}はハズレ！ リレー終了。,{0}失败！本次接力结束。,{0}失敗！本次接力結束。
+MD_RelayRoulette_Won,Text,,{0} 최종 보상 획득! 릴레이 성공!,{0} won the final prize! Relay complete!,{0}が最後の報酬を獲得！ リレー達成！,{0}赢得了最终奖励，接力完成！,{0}贏得了最終獎勵，接力完成！
+MD_RelayRoulette_Level,Text,,레벨 {0},Level {0},レベル {0},第 {0} 级,第 {0} 級
+MD_RelayRoulette_PlayerSpinning,Text,,{0} 님이 룰렛을 돌리는 중입니다.,{0} is spinning the wheel.,{0}がルーレットを回しています。,{0}正在转动转盘。,{0}正在轉動轉盤。
+MD_RelayRoulette_Passed,Text,,{0} 성공! 다음 플레이어의 도전을 기다립니다.,{0} won! Waiting for another player to spin.,{0}は当たり！ 次のプレイヤーの挑戦待ち。,{0}成功！等待另一位玩家接力。,{0}成功！等待另一位玩家接力。
+MD_RelayWheelView_Level,Text,,Lv. {0},Lv. {0},Lv. {0},{0}级,{0}級
+MD_RelayWheelView_NoPrize,Text,,꽝,No prize,ハズレ,未中奖,未中獎
+MD_RelayWheelView_Received,Text,,{0} 획득,Received {0},{0}を獲得,获得 {0},獲得 {0}
+MD_SharedVault_Description,Text,,모든 플레이어가 금고 안의 아이템을 확인하고 자유롭게 넣거나 꺼낼 수 있습니다.,"All players can view, deposit, and withdraw items in the vault.",金庫の中身は全員が確認でき、誰でもアイテムを出し入れできる。,保险柜中的道具可被所有玩家查看，可放入或取回道具。,所有玩家皆可查看保險箱中的道具，並可隨時存取。
+MD_RoomDeparture_WaitForSave,Text,,저장 데이터를 불러오는 중,Waiting for the save to load,セーブデータの読み込み待ち,等待游戏载入存档,等待遊戲載入存檔
+MD_RoomDeparture_ResumeAvailable,Text,,이 슬롯에 진행 중인 모험이 있습니다. 방에서 투표하여 이어갈 수 있습니다.,This slot has an unfinished run. Vote in the lobby to continue.,このスロットには中断した冒険があります。ルームで投票すると再開できます。,此槽位有未结束的冒险，可在房间内投票继续,此欄位有尚未結束的冒險，可在房間內投票繼續。
+MD_RoomDeparture_FinishStory,Text,,방주에서 진행 중인 스토리를 마친 뒤 출발 준비를 해 주세요.,Finish the current story event in the Ark before readying up.,アークで進行中のストーリーを終えてから出発の準備をしてください。,请先完成方舟当前的剧情，再准备出发,請先完成方舟目前的劇情，再準備出發。
+MD_RoomDeparture_ResumeReady,Text,,이어하기 동의,Voted to resume,再開に同意済み,已同意读档,已同意讀檔
+MD_RoomDeparture_Selected,Text,,선택 완료,Selection complete,選択完了,选人完成,選擇完畢
+MD_RoomDeparture_Ready,Text,,준비 완료,Ready,準備完了,已准备,已準備
+MD_RoomDeparture_Selecting,Text,,선택 중,Selecting,選択中,选人中,選擇中
+MD_RoomDeparture_NotReady,Text,,준비 전,Not ready,準備中,未准备,未準備
+MD_RoomDeparture_EnteringCourtyard,Text,,안개 정원에 진입하는 중…,Entering the Misty Garden…,霧の庭園に入っています…,正在进入迷雾庭院…,正在進入迷霧庭院…
+MD_RoomDeparture_AwaitSelection,Text,,팀원의 선택을 기다리는 중,Waiting for teammates to choose,仲間の選択待ち,等待队友选人,等待隊友選擇調查員
+MD_RoomDeparture_ChooseParty,Text,,조사단원 선택,Choose Investigators,調査団員を選択,选择调查员,選擇調查員
+MD_RoomDeparture_EveryoneReady,Text,,모두 준비 완료,Everyone is ready,全員準備完了,全员已就绪,全員已就緒
+MD_RoomDeparture_Confirmed,Text,,파티 확정  {0} / {1},Parties confirmed  {0} / {1},パーティー確定  {0} / {1},已确认队伍  {0} / {1},已確認隊伍  {0} / {1}
+MD_RoomDeparture_ChooseStartingSkill,Text,,시작 파티 편성,Form your starting party,初期パーティーを編成,组建初始队伍,組建初始隊伍
+MD_RoomPresence_Left,Text,,{0} 님이 퇴장했습니다,{0} left the lobby,{0}が退出しました,{0} 已离开房间,{0} 已離開房間
+MD_RoomPresence_TimedOut,Text,,{0} 님이 30초 넘게 응답하지 않습니다,No response from {0} for over 30 seconds,{0}から30秒以上応答がありません,{0} 已超过 30 秒没有响应,{0} 已超過30秒沒有回應
+MD_PlayerNameTag_Player,Text,,플레이어,Player,プレイヤー,玩家,玩家
+MD_LanDiscovery_NoneFound,Text,,방을 찾지 못했습니다. 방장 주소를 입력해 바로 참가할 수 있습니다.,No lobbies found. Enter the host's address to join directly.,ルームが見つかりません。ホストのアドレスで直接参加できます。,没有发现房间，可以输入房主地址直接加入。,找不到房間。可輸入房主位址直接加入。
+MD_LanLobby_RoomName,Text,,{0} 님의 방,{0}'s Lobby,{0}のルーム,{0} 的房间,{0} 的房間
+MD_LanManager_Timeout,Text,,"연결 시간이 초과되었습니다. 방장 주소, 포트, 방화벽을 확인하세요.","Connection timed out. Check the host address, port, and firewall.",接続がタイムアウトしました。ホストのアドレス、ポート、ファイアウォールを確認してください。,连接超时，请核对房主地址、端口和防火墙。,連線逾時，請確認房主位址、連接埠與防火牆。
+MD_LanMembership_ClosedLan,Text,,방장이 LAN 방을 닫았습니다,The host closed the LAN lobby,ホストがLANルームを閉じました,房主已关闭局域网房间,房主已關閉區域網路房間
+MD_LanMembership_Closed,Text,,방장이 방을 닫았습니다.,The host closed the lobby.,ホストがルームを閉じました。,房主已关闭房间。,房主已關閉房間。
+MD_BloodMistMessage_HostOnly,Text,,혈무 레벨은 방장만 올릴 수 있습니다,Only the host can raise the Blood Mist level,血霧のレベルはホストのみ上げられます,血雾由房主升级,僅房主可提升血霧等級
+MD_LobbyClosedMessage_Closed,Text,,방장이 방을 해산했습니다,The host disbanded the lobby,ホストがルームを解散しました,房主已解散房间,房主已解散房間
+MD_Joey_HealingFormula,Text,,(치유력의 15% + 1),(15% of Healing Power + 1),（治癒力の15%＋1）,（治疗力的15%＋1）,（治療力的15%＋1）
+MD_Leryn_HealingFormula,Text,,(레린 치유력의 80%),(80% of Leryn's Healing Power),（レーリンの治癒力の80%）,（蕾琳治疗力的80%）,（蕾琳治療力的80%）
+MD_Momori_MaxHealthFormula,Text,,(자신의 최대 체력),(Max HP),（自身の最大HP）,（自身最大生命值）,（自身最大生命值）
+MD_ShadowPriest_AttackFormula,Text,,(공격력의 35% + 5),(35% of Attack Power + 5),（攻撃力の35%＋5）,（攻击力的35%＋5）,（攻擊力的35%＋5）
+MD_ConnectionPanel_SteamFriends,Text,,Steam 친구,Steam Friends,Steamフレンド,Steam 好友,Steam 好友
+MD_ConnectionPanel_Lan,Text,,LAN,LAN,LAN,局域网,區域網路
+MD_ConnectionPanel_SteamUnavailable,Text,,Steam을 이용할 수 없습니다. 같은 네트워크에서는 LAN으로 플레이할 수 있습니다.,Steam is unavailable. Players on the same network can use LAN.,Steamが利用できません。同じネットワークのプレイヤーはLANで接続できます。,Steam 尚未就绪。同一网络的玩家可以使用局域网。,Steam 尚未就緒。同一網路下的玩家可透過區域網路連線。
+MD_ConnectionPanel_SwitchLan,Text,,LAN으로 전환,Switch to LAN,LANに切り替え,切换到局域网,切換至區域網路
+MD_ConnectionPanel_CreateSteam,Text,,Steam 방 만들기,Create Steam lobby,Steamルームを作成,创建 Steam 房间,建立 Steam 房間
+MD_ConnectionPanel_FindRoom,Text,,방 찾기,Find lobby,ルームを探す,查找房间,尋找房間
+MD_ConnectionPanel_JoinHint,Text,,참가 가능한 방이 여기에 표시됩니다. 친구의 Steam 초대로도 참가할 수 있습니다.,Available lobbies appear here. You can also join through a friend's Steam invite.,参加できるルームがここに表示されます。フレンドのSteam招待からも参加できます。,可加入的房间会显示在这里，也可以接受好友的 Steam 邀请。,可加入的房間會顯示在這裡，也可接受好友的 Steam 邀請。
+MD_ConnectionPanel_JoinSteam,Text,,{0} 님의 방 참가  {1}/{2},Join {0}'s lobby  {1}/{2},{0}のルームに参加  {1}/{2},加入  {0} 的房间    {1}/{2},加入 {0} 的房間  {1}/{2}
+MD_ConnectionPanel_Nickname,Text,,내 닉네임,Your nickname,ニックネーム,你的昵称,你的暱稱
+MD_ConnectionPanel_Connecting,Text,,{0}에 연결 중…,Connecting to {0}…,{0}に接続しています…,正在连接 {0} …,正在連線至 {0}…
+MD_ConnectionPanel_Cancel,Text,,연결 취소,Cancel connection,接続をキャンセル,取消连接,取消連線
+MD_ConnectionPanel_CreateLan,Text,,방 만들기,Create lobby,ルームを作成,创建房间,建立房間
+MD_ConnectionPanel_Searching,Text,,검색 중…,Searching…,検索中…,搜索中…,搜尋中…
+MD_ConnectionPanel_SearchNearby,Text,,주변 방 검색,Find nearby lobbies,近くのルームを検索,搜索附近房间,搜尋附近房間
+MD_ConnectionPanel_JoinLan,Text,,{0} 참가  {1}/4,Join {0}  {1}/4,{0}に参加  {1}/4,加入  {0}    {1}/4,加入 {0}  {1}/4
+MD_ConnectionPanel_HideAddress,Text,,주소 설정 접기,Hide address settings,アドレス設定を閉じる,收起地址设置,收合位址設定
+MD_ConnectionPanel_ShowAddress,Text,,주소로 참가 / 포트 변경,Join by address / Change port,アドレスで参加／ポート変更,使用地址加入 / 更改端口,使用位址加入／更改連接埠
+MD_ConnectionPanel_Address,Text,,방장 주소,Host address,ホストのアドレス,房主地址,房主位址
+MD_ConnectionPanel_Port,Text,,포트,Port,ポート,端口,連接埠
+MD_ConnectionPanel_Connect,Text,,방장에게 연결,Connect to host,ホストに接続,连接到房主,連線至房主
+MD_ConnectionPanel_InvalidPort,Text,,1에서 65535 사이의 포트를 입력하세요.,Enter a port between 1 and 65535.,1～65535のポート番号を入力してください。,请输入 1 到 65535 之间的端口。,請輸入1到65535之間的連接埠號碼。
+MD_ConnectionPanel_MissingName,Text,,먼저 닉네임을 입력하세요.,Enter your nickname first.,先にニックネームを入力してください。,先填写你的昵称。,請先輸入暱稱。
+MD_ConnectionPanel_InvalidAddress,Text,,방장의 IPv4 주소를 입력하세요. 주소와 포트를 함께 붙여넣어도 됩니다.,Enter the host's IPv4 address. You can also paste the address and port together.,ホストのIPv4アドレスを入力してください。アドレスとポートはまとめて貼り付けられます。,请输入房主的 IPv4 地址，可以直接粘贴地址和端口。,請輸入房主的 IPv4 位址，也可一併貼上位址與連接埠。
+MD_ConnectionPanel_Failed,Text,,연결 실패: {0},Connection failed: {0},接続失敗：{0},连接失败：{0},連線失敗：{0}
+MD_ExchangeRecipientPicker_Unnamed,Text,,이름 없는 플레이어,Unnamed player,名前のないプレイヤー,未命名玩家,未命名玩家
+MD_ExchangeRecipientPicker_Description,Text,,{1} 님에게 {0} 전달.,Give {0} to {1}.,{1}に{0}を渡す。,将{0}交给{1}。,將{0}交給{1}。
+MD_ExchangeRecipientPicker_Prompt,Text,,건네줄 팀원을 선택하세요.,Choose a teammate to give it to.,渡す相手を選択してください。,选择交给的队友。,選擇要交給哪位隊友。
+MD_MultiplayerDeckMainUI_TestHost,Text,,테스트 방장,Test Host,テスト用ホスト,试玩房主,試玩房主
+MD_MultiplayerDeckMainUI_TestPeer,Text,,테스트 팀원,Test Teammate,テスト用の仲間,试玩队友,試玩隊友
+MD_MultiplayerDeckMainUI_RoomShortcut,Text,,멀티플레이 방  [F],Multiplayer Lobby  [F],マルチプレイルーム  [F],联机房间  [F],連線房間  [F]
+MD_MultiplayerDeckMainUI_Room,Text,,멀티플레이 방,Multiplayer Lobby,マルチプレイルーム,联机房间,連線房間
+MD_MultiplayerDeckMainUI_Collapse,Text,,접기  F,Collapse  F,閉じる  F,收起  F,收合  F
+MD_MultiplayerDeckMainUI_ConnectionChanged,Text,,팀원 연결 상태 변경,Teammate connection changed,仲間の接続状態が変わりました,队友连接发生变化,隊友的連線狀態已變更
+MD_MultiplayerDeckMainUI_Reconnect,Text,,메인 메뉴로 돌아가 재연결,Return to main menu to reconnect,メインメニューに戻って再接続,返回主菜单重新连接,返回主選單重新連線
+MD_MultiplayerDeckMainUI_Solo,Text,,혼자 계속하기,Continue solo,ソロで続ける,继续单人游戏,繼續單人遊戲
+MD_MultiplayerDeckMainUI_ReconnectHint,Text,,같은 방을 다시 만들거나 참가한 뒤 투표하여 지난 모험을 이어가세요.,"Recreate or rejoin the same lobby, then vote to resume your last run.",同じルームを作り直すか再参加し、投票して前回の冒険を再開してください。,重新创建或加入同一房间，再投票继续上次冒险。,重新建立或加入同一個房間，再投票繼續上次的冒險。
+MD_RemoteCharacterSheet_Team,Text,,{0} 님의 파티,{0}'s Party,{0}のパーティー,{0} 的队伍,{0} 的隊伍
+MD_RemoteCharacterSheet_Loading,Text,,팀원 상태를 불러오는 중…,Loading teammate status…,仲間の状態を読み込んでいます…,正在读取队友状态…,正在讀取隊友狀態…
+MD_RemoteCharacterSheet_NoMembers,Text,,팀원이 아직 조사단원을 선택하지 않았습니다,Your teammate hasn't chosen any Investigators yet,仲間はまだ調査団員を選んでいません,队友尚未选择调查员,隊友尚未選擇調查員
+MD_RemotePartyPanel_Back,Text,,뒤로  F,Back  F,戻る  F,返回  F,返回  F
+MD_RemotePartyPanel_Waiting,Text,,팀원의 전투 상태를 기다리는 중…,Waiting for teammate battle status…,仲間の戦闘情報を待っています…,等待队友的战斗状态…,正在等待隊友的戰鬥狀態…
+MD_RemotePartyPanel_Mana,Text,,마나,Mana,マナ,法力,法力
+MD_RemotePartyPanel_Down,Text,,· 전투 불능,· Down,・戦闘不能, · 倒下,・倒下
+MD_RemotePartyPanel_Hand,Text,,손에 든 스킬  {0},Hand  {0},手札  {0},手牌  {0},手牌  {0}
+MD_RemotePartyPanel_ViewTeam,Text,,{0} 님의 파티 보기,View {0}'s party,{0}のパーティーを見る,查看 {0} 的队伍,查看 {0} 的隊伍
+MD_RoomMembers_Members,Text,,방 인원  {0} / {1},Lobby members  {0} / {1},ルームメンバー  {0} / {1},房间成员   {0} / {1},房間成員  {0} / {1}
+MD_RoomMembers_CopyAddress,Text,,초대 주소 복사,Copy invite address,招待アドレスをコピー,复制邀请地址,複製邀請位址
+MD_RoomMembers_Invite,Text,,Steam 친구 초대,Invite Steam friends,Steamフレンドを招待,邀请 Steam 好友,邀請 Steam 好友
+MD_RoomMembers_BattleJoin,Text,,팀원이 전투를 시작했습니다. 현재 화면을 닫으면 자동으로 참가합니다.,A teammate started a battle. Close this screen to join automatically.,仲間が戦闘を開始しました。この画面を閉じると自動で参加します。,队友已发起战斗，退出当前界面后自动加入,隊友已發起戰鬥，離開目前畫面後將自動加入。
+MD_RoomMembers_Leave,Text,,방 나가기,Leave lobby,ルームを退出,离开房间,離開房間
+MD_RoomMembers_Disband,Text,,방 해산,Disband lobby,ルームを解散,解散房间,解散房間
+MD_RoomMembers_Practice,Text,,연습 전투 · 양쪽 모두 한 번씩 클릭,Practice battle · Both players click once,模擬戦・双方が1回ずつクリック,练习战 · 两边各点一次,練習戰・雙方各點一次
+MD_RoomMembers_ReadyCount,Text,,준비 완료  {0} / {1},Ready  {0} / {1},準備完了  {0} / {1},{0} / {1} 人已准备,{0} / {1} 人已準備
+MD_RoomMembers_WaitForPlayers,Text,,팀원이 참가하기를 기다립니다. 미리 준비할 수 있습니다.,Waiting for teammates. You can ready up now.,仲間の参加待ちです。先に準備完了にできます。,等待伙伴加入，可提前准备,等待隊友加入，可先按準備。
+MD_RoomMembers_ReadyHint,Text,,모두 준비하면 조사단원 선택을 시작합니다,Selection begins when everyone is ready,全員の準備が整うと調査団員選択に進みます,全员准备后，自动进入选人,全員準備後自動進入選人畫面
+MD_RoomMembers_Unready,Text,,준비 취소,Cancel ready,準備を取り消す,取消准备,取消準備
+MD_RoomMembers_Ready,Text,,준비하기,Ready up,準備完了,点击准备,點擊準備
+MD_RoomMembers_ResumeCount,Text,,지난 모험 이어하기  {0} / {1},Resume last run  {0} / {1},前回の冒険を再開  {0} / {1},继续上次冒险   {0} / {1},繼續上次冒險  {0} / {1}
+MD_RoomMembers_WaitForLoad,Text,,저장 데이터를 불러왔습니다. 투표 후 현재 맵에서 팀원이 불러올 때까지 기다리세요.,"Your save is loaded. After voting, stay on this map until your teammates finish loading.",読み込みが完了しました。投票後はこのマップで仲間の読み込みを待ってください。,你已读档。投票后留在当前地图，等待队友载入,你已讀檔。投票後請留在目前地圖，等待隊友載入。
+MD_RoomMembers_LoadHint,Text,,모두 동의하면 현재 슬롯의 모험을 자동으로 불러옵니다.,"Once everyone agrees, the run saved in the current slot will load automatically.",全員が同意すると、現在のスロットの冒険を自動で読み込みます。,全员同意后，自动读取当前槽位的冒险存档,全員同意後，將自動讀取目前欄位的冒險存檔。
+MD_RoomMembers_SelectSlot,Text,,메인 메뉴에서 이번 모험이 저장된 슬롯을 선택하세요.,Select the slot containing this run in the main menu.,メインメニューで今回の冒険を保存したスロットを選んでください。,请在主菜单选择有本次冒险存档的槽位,請在主選單選擇存有本次冒險的欄位。
+MD_RoomMembers_ConfirmLoad,Text,,확인 후 현재 저장 데이터 불러오기,Confirm and load current save,確定して現在のセーブを読み込む,确认并读取当前存档,確認並讀取目前存檔
+MD_RoomMembers_WithdrawLoad,Text,,이어하기 투표 취소,Withdraw resume vote,再開の投票を取り消す,撤回读档投票,撤回讀檔投票
+MD_RoomMembers_VoteLoad,Text,,이어하기 투표,Vote to resume,再開に投票,投票继续游戏,投票繼續遊戲
+MD_RoomMembers_RestartCount,Text,,다시 시작  {0} / {1},Start over  {0} / {1},最初から始める  {0} / {1},重新开始   {0} / {1},重新開始  {0} / {1}
+MD_RoomMembers_RestartHint,Text,,모두 동의하면 현재 슬롯의 모험을 포기하고 조사단원을 다시 선택합니다.,"If everyone agrees, the run in the current slot will be abandoned and Investigator selection will start again.",全員が同意すると、現在のスロットの冒険を破棄して調査団員を選び直します。,全员同意后，将放弃当前槽位的冒险存档并重新选人,全員同意後，將放棄目前欄位的冒險存檔，重新選擇調查員。
+MD_RoomMembers_VoteRestart,Text,,다시 시작 투표,Vote to start over,やり直しに投票,投票重新开始,投票重新開始
+MD_RoomMembers_WithdrawRestart,Text,,다시 시작 투표 취소,Withdraw restart vote,やり直しの投票を取り消す,撤回新游戏投票,撤回重新開始投票
+MD_RoomMembers_Inspect,Text,,파티 보기,View party,パーティーを見る,查看队伍,查看隊伍
+MD_RoomMembers_Votes,Text,,동의 ×{0},Agreed ×{0},同意 ×{0},已同意 ×{0},已同意 ×{0}
+MD_RoomMembers_Yes,Text,,동의함,Agreed,同意済み,已同意,已同意
+MD_RoomMembers_Host,Text,,방장,Host,ホスト,房主,房主
+MD_RoomMembers_Member,Text,,방원,Member,メンバー,成员,成員
+MD_RoomMembers_Self,Text,,{0} · 나,{0} · You,{0}・自分,{0} · 你,{0}・你
+MD_RoomStyles_BattleInvite,Text,,팀원이 전투를 시작했습니다,A teammate started a battle,仲間が戦闘を開始しました,队友已发起战斗,隊友已發起戰鬥
+MD_RoomStyles_AfterChoice,Text,,현재 화면을 닫으면 자동으로 참가합니다,Close this screen to join automatically,この画面を閉じると自動で参加します,退出当前界面后自动加入,離開目前畫面後自動加入
+MD_RoomStyles_BattleReady,Text,,팀원 입장 대기 중  {0}/{1},Waiting for teammates to enter  {0}/{1},仲間の参戦待ち  {0}/{1},等待队友入场  {0}/{1},等待隊友進場  {0}/{1}
+MD_RoomStyles_AfterEvent,Text,,"팀원이 레벨 업, 보물상자 또는 이벤트 화면에 있으면 선택을 마칠 때까지 기다립니다.","Teammates choosing an upgrade, opening a chest, or resolving an event will join when they're done.",仲間がレベルアップ、宝箱、イベントの画面にいる場合は、選択が終わるまで待ちます。,队友处于升级/宝箱/事件界面时，会等待其完成选择,若隊友正在升級、開啟寶箱或進行事件，將等待對方完成選擇。
+MD_RoomStyles_Prophecy,Text,,예견 · 팀원이 스킬을 뽑는 중,Prophecy · Waiting for teammates to draw,予知・仲間のドロー待ち,预见 · 等待队友抽牌,預見・等待隊友抽牌
+MD_RoomStyles_WaitingDraw,Text,,모두 이번 턴의 스킬을 뽑으면 스킬을 선택하세요,Choose a skill once everyone has drawn for the turn,全員がターン開始時のドローを終えるとスキルを選べます,全员回合抽牌完成后选择技能,全員完成回合抽牌後選擇技能
+MD_VotePanel_Waiting,Text,,대기 중: {0},Waiting for {0},{0}を待っています,等待 {0},等待 {0}
+MD_VotePanel_Withdraw,Text,,{0} 투표 취소,Withdraw vote: {0},「{0}」の投票を取り消す,撤回{0},撤回「{0}」
+MD_VotePanel_Agree,Text,,{0} 찬성,Vote: {0},「{0}」に同意,同意{0},同意「{0}」
+MD_VotePanel_EndTurn,Text,,턴 종료,End turn,ターン終了,结束回合,結束回合
+MD_VotePanel_NextStage,Text,,다음 스테이지 진입,Enter next stage,次のステージへ,进入下一层,進入下一層
+MD_VotePanel_EnterCrimson,Text,,붉은 황야 진입,Enter the Crimson Wilderness,赤い荒野へ,进入荒野,進入紅色荒野
+MD_VotePanel_EnterAzar,Text,,아자르에게 도전,Challenge Azar,アザールに挑む,挑战阿扎尔,挑戰阿札爾
+MD_Bounty_Rules,Text,,현상 의뢰를 선택한 뒤 다음 전투에서 완수하면 보상을 얻습니다. 실패한 의뢰는 다시 게시됩니다. 전투가 끝나면 모든 플레이어가 다시 의뢰를 선택할 수 있습니다.,Choose a bounty and complete it in the next battle to earn its reward. Unfinished bounties reopen. All players can choose another bounty after battle.,依頼を選び、次の戦闘で達成すると報酬を獲得する。未達成の依頼は再掲される。戦闘後は全員が再び依頼を選べる。,选择悬赏后，在下一场战斗完成即可获得奖励，未完成的悬赏将重新开放。战斗后所有玩家可继续选择悬赏。,選擇懸賞後，在下一場戰鬥中完成即可獲得獎勵。未完成的懸賞將重新開放，戰鬥後所有玩家皆可再選擇懸賞。
+MD_Bounty_Completed,Text,,{0} (완료),{0} (Complete),{0}（達成済み）,{0}（已完成）,{0}（已完成）
+MD_Bounty_Reserved,Text,,{0} ({1}),{0} ({1}),{0}（{1}）,{0}（{1}）,{0}（{1}）
+MD_Bounty_ChoiceChanged,Text,,의뢰 상태가 변경되었습니다. 다시 선택하세요.,The bounty has changed. Please choose again.,依頼の状況が変わりました。選び直してください。,悬赏状态已更新，请重新选择。,懸賞狀態已更新，請重新選擇。
+MD_Bounty_Desc_FirstKill,Text,,첫 턴에 적을 1명 처치하세요.,Defeat an enemy on the first turn.,最初のターンに敵を1体倒す。,首回合击杀一名敌人。,在首回合擊殺1名敵人。
+MD_Bounty_Desc_ThreeCasters,Text,,한 턴에 서로 다른 조사단원 3명의 스킬을 사용하세요.,Use skills from 3 different Investigators in one turn.,同じターン中に異なる調査団員3人のスキルを使う。,同一回合内，使用三名不同调查员的技能。,在同一回合內使用3名不同調查員的技能。
+MD_Bounty_Desc_FocusFire,Text,,한 턴에 조사단원 3명이 공격 스킬로 같은 적을 적중시키세요.,"In one turn, hit the same enemy with Attack Skills from 3 different Investigators.",同じターン中に調査団員3人の攻撃スキルを同じ敵に命中させる。,同一回合内，三名调查员以攻击技能命中同一敌人。,在同一回合內，使3名調查員以攻擊技能命中同一名敵人。
+MD_Bounty_Desc_StandFirm,Text,,전투 종료 시 빈사 또는 전투 불능 상태인 조사단원이 없어야 합니다.,Finish the battle with no Investigator down or at Death's Door.,瀕死または戦闘不能の調査団員がいない状態で戦闘を終える。,战斗结束时全队无人濒死或倒下。,戰鬥結束時，全隊無人瀕死或倒下。
+MD_Bounty_Desc_NoGreenHp,Text,,전투 종료 시 모든 조사단원의 회복 게이지에 회복 가능한 체력이 남아 있지 않아야 합니다.,Finish the battle with no recoverable HP left on any Investigator's Healing Gauge.,全ての調査団員の回復ゲージに回復可能なHPが残っていない状態で戦闘を終える。,战斗结束时全队均没有体力极限。,戰鬥結束時，全隊調查員的體力極限均與目前生命值相同。
+MD_Bounty_Desc_EmptyHand,Text,,손에 스킬이 없는 상태로 턴을 종료하세요.,End any turn with an empty hand.,手札が0個の状態でターンを終了する。,任一回合结束时，手牌数为0。,在任一回合結束時，手牌數為0。
+MD_Bounty_Desc_SpareMana,Text,,마나를 2 이상 남기고 턴을 종료하세요.,End any turn with at least 2 Mana remaining.,マナを2以上残してターンを終了する。,任一回合结束时，剩余至少2点法力。,在任一回合結束時，剩餘至少2點法力值。
+MD_Bounty_Desc_LateFinisher,Text,,첫 턴에 공격 스킬을 사용하지 않은 조사단원으로 두 번째 턴에 적을 처치하세요.,Have an Investigator defeat an enemy on turn 2 without using any of their Attack Skills on turn 1.,最初のターンに攻撃スキルを使わなかった調査団員で、2ターン目に敵を1体倒す。,首回合不使用某名调查员的攻击技能，第二回合由这名调查员击杀一名敌人。,首回合不使用某名調查員的攻擊技能，並由該調查員在第2回合擊殺1名敵人。
+MD_Bounty_Desc_TwoDebuffs,Text,,"한 턴에 약화, 방해, 고통, 무색 중 2종류 이상의 디버프를 부여하세요.","Inflict at least 2 types of debuffs in one turn: Weaken, Crowd Control, Pain, or Colorless.",同じターン中に弱化・妨害・苦痛・無色のうち2種類以上のデバフを与える。,同一回合内，施加弱化、干扰、痛苦、无色减益中的至少2种。,在同一回合內，施加弱化、干擾、痛苦、無色減益中的至少2種。
+MD_Bounty_Desc_ThreeDebuffs,Text,,"한 턴에 같은 적에게 약화, 방해, 고통 디버프를 모두 부여하세요.","Inflict Weaken, Crowd Control, and Pain debuffs on the same enemy in one turn.",同じターン中に同じ敵に弱化・妨害・苦痛のデバフを全て与える。,同一回合内，为同一名敌人分别施加弱化、干扰和痛苦。,在同一回合內，對同一名敵人施加弱化、干擾與痛苦減益。
+MD_Bounty_Desc_DoubleKill,Text,,한 번의 공격으로 적을 2명 이상 동시에 처치하세요.,Defeat at least 2 enemies with a single attack.,1回の攻撃で敵を同時に2体以上倒す。,一次攻击同时击杀至少2名敌人。,以一次攻擊同時擊殺至少2名敵人。
+MD_Bounty_Desc_BasicEveryTurn,Text,,매 턴 고정 능력을 사용하세요.,Use a Fixed Ability every turn.,毎ターン固定能力を使う。,每个回合均使用固定能力。,每回合均使用固定能力。
+MD_Bounty_Desc_FullRecovery,Text,,전투 내내 어느 조사단원도 회복 게이지가 감소하지 않아야 합니다.,Finish the battle without any Investigator losing Healing Gauge.,誰の回復ゲージも減らさずに戦闘を終える。,整场战斗中所有调查员均未减少过体力极限。,整場戰鬥中，所有調查員的體力極限皆未降低。
+MD_Bounty_Desc_HandOverflow,Text,,손이 가득 찬 상태에서 스킬을 뽑아 넘치게 하세요.,Draw a skill while your hand is full.,手札上限を超えてスキルを引く。,触发爆牌。,觸發爆牌。
+MD_Bounty_Desc_HeavyHit,Text,,한 번에 50 이상의 피해를 입히세요.,Deal 50 or more damage in a single hit.,一撃で50以上のダメージを与える。,单次造成50点以上的伤害。,單次造成50點以上的傷害。
+MD_Bounty_BuffName,Text,,현상 의뢰,Bounty,依頼,悬赏任务,懸賞任務
+MD_Bounty_Tooltip,Text,,{0}<br>{1},{0}<br>{1},{0}<br>{1},{0}<br>{1},{0}<br>{1}
+MD_Bounty_Met,Text,,완료.,Complete.,達成済み。,已完成。,已完成。
+MD_Bounty_Pending,Text,,미완료.,Incomplete.,未達成。,未完成。,未完成。
+MD_EventWeight_Altar,Text,,승급의 제단 등장 가중치,Ascension Altar spawn weight,昇格の祭壇の出現比重,升阶祭坛出现权重,升階祭壇出現權重
+MD_EventWeight_Vault,Text,,아이템 금고 등장 가중치,Item Vault spawn weight,アイテム金庫の出現比重,道具保险柜出现权重,道具保險箱出現權重
+MD_EventWeight_Converter,Text,,물질 변환기 등장 가중치,Matter Converter spawn weight,物質変換器の出現比重,物质转换器出现权重,物質轉換器出現權重
+MD_EventWeight_BountyBoard,Text,,현상 수배 게시판 등장 가중치,Bounty Board spawn weight,依頼掲示板の出現比重,悬赏公告板出现权重,懸賞公告板出現權重
+MD_EventWeight_RelayRoulette,Text,,릴레이 룰렛 등장 가중치,Relay Roulette spawn weight,リレールーレットの出現比重,接力转盘出现权重,接力轉盤出現權重
+MD_EventWeight_Description,Text,,방장이 맵을 생성할 때 각 이벤트가 가중치에 비례한 확률로 등장합니다. 0으로 설정한 이벤트는 등장하지 않습니다. 모두 0이면 멀티플레이 이벤트가 등장하지 않습니다.,"When the host generates a map, each event's chance is proportional to its weight. Set a weight to 0 to disable that event. If all weights are 0, no multiplayer events will appear.",ホストがマップを生成する際、各イベントは比重に応じた確率で選ばれる。0にしたイベントは出現せず、全て0にするとマルチプレイイベントは出現しない。,房主生成地图时按各事件的权重比例抽取。设为0可关闭该事件，全部为0则不生成联机事件。,房主產生地圖時，各事件會依權重比例出現。設為0可關閉該事件，全部設為0則不會出現連線事件。
+MD_EventWeight_Fusion,Text,,스킬 융합 의식 등장 가중치,Skill Fusion Ritual spawn weight,スキル融合の儀式の出現比重,技能融合术式出现权重,技能融合術式出現權重
+MD_Fusion_Rules,Text,,"플레이어마다 융합할 스킬을 1개 선택합니다. 선택한 스킬은 잊습니다.
+융합을 확정하면 방장이 특수 루시 스킬을 배웁니다. 이 스킬을 시전하면 모든 플레이어가 융합 순서대로 각자 선택한 스킬을 시전합니다.","Each player chooses one skill to fuse. The chosen skills are forgotten.
+Once the fusion is confirmed, the host learns a special Lucy skill. When it is cast, each player casts their chosen skill in fusion order.","各プレイヤーは融合するスキルを1個選び、そのスキルを忘れる。
+融合を確定すると、ホストが特別なルシーのスキルを習得する。使用すると、融合時に決めた順番で各プレイヤーが選んだスキルを発動する。","所有玩家分别选择一个技能融合，选择的技能将被遗忘。
+确认融合后，房主学习一个特殊的露西技能：释放后，按照融合时的顺序所有玩家依次释放融合的技能。","所有玩家各自選擇1個技能進行融合，所選技能將被遺忘。
+確認融合後，房主習得1個特殊的露西技能。釋放時，所有玩家依融合順序輪流釋放各自選擇的技能。"
+MD_Fusion_Row,Text,,{0}. {1} 「{2}」,{0}. {1} — {2},{0}. {1}「{2}」,{0}. {1}「{2}」,{0}. {1}「{2}」
+MD_Fusion_Pick,Text,,융합할 스킬 선택,Choose a skill to fuse,融合するスキルを選択,选择融合的技能,選擇要融合的技能
+MD_Fusion_Order,Text,,순서 변경,Change order,順番を変更,调整顺序,調整順序
+MD_Fusion_Move,Text,,위로: {0} 님의 「{1}」,Move up: {0}'s {1},上へ：{0}の「{1}」,上移：{0}的「{1}」,上移：{0}的「{1}」
+MD_Fusion_Back,Text,,뒤로,Back,戻る,返回,返回
+MD_Fusion_Finish,Text,,융합 확정,Confirm fusion,融合を確定,确定融合,確認融合
+MD_Fusion_Done,Text,,융합이 완료되었습니다.,Fusion complete.,融合が完了した。,融合完成。,融合完成。
+MD_Fusion_Preview,Text,,융합 순서대로 모든 참여자의 스킬을 시전합니다.,Cast all participants' skills in fusion order.,融合時に決めた順番で参加者全員のスキルを発動する。,按融合顺序释放所有参与者的技能。,依融合順序釋放所有參與者的技能。
+MD_Fusion_Release,Text,,{0} 님이 「{1}」 스킬을 시전합니다.,{0} casts {1}.,{0}が「{1}」を発動する。,「{0}」释放「{1}」。,「{0}」釋放「{1}」。
+MD_DeckCombine_Name,Text,,덱 통합,Combine Decks,デッキ統合,卡组合并,牌組合併
+MD_DeckCombine_Description,Text,,모든 플레이어가 덱과 버려진 덱을 공유합니다.,All players share one draw pile and one discard pile.,全プレイヤーがデッキと捨てられたデッキを共有する。,所有玩家共享抽牌堆、弃牌堆。,所有玩家共用牌庫與棄牌庫。
+MD_ReplaceInitialLucy_Name,Text,,시작 루시 스킬 교체,Replace Starting Lucy Skill,ルシーの初期スキルを変更,替换初始露西技能,替換初始露西技能
+MD_ReplaceInitialLucy_Description,Text,,시작 루시 스킬을 「팀워크」로 교체합니다.,Replace the starting Lucy Skill with Teamwork.,ルシーの初期スキルを「チームワーク」に変更する。,将初始露西技能替换为“团队协作”。,將初始露西技能替換為「團隊協作」。

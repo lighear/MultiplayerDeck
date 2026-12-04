@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using GameDataEditor;
-using HarmonyLib;
 using MultiplayerDeck.Network;
 using MultiplayerDeck.Network.Messages;
 using UnityEngine;
@@ -24,15 +23,6 @@ namespace MultiplayerDeck
         {
             var recipe = FusionBook.Find(BattleSyncManager.GetSkillKey(skill));
             if (recipe != null) FusionCast.Start(recipe);
-        }
-
-        [HarmonyPatch(typeof(GDESkillData), "get_Name")]
-        private static class CardTitle
-        {
-            private static void Postfix(GDESkillData __instance, ref string __result)
-            {
-                if (__result == "MD_Fusion_Title") __result = Loc.Text("MD_Fusion_Title");
-            }
         }
     }
 

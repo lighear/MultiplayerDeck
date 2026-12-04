@@ -2,22 +2,22 @@
     "id": "MultiplayerDeck",
     "Uploader": "LigHear",
     "Visibility": "Public",
-    "Title": "【CN】4人联机/Squads of Four Multiplayer",
+    "Title": "【CN/EN/JP/KR】4人联机/Squads of Four Multiplayer",
     "Author": "lighear",
-    "Version": "beta",
+    "Version": "beta-1.1.0",
     "ModSettingEntries": [
         {
             "SettingType": "ToggleSetting",
             "SettingKey": "DeckCombine",
-            "DisplayName": "卡组合并",
-            "Description": "所有玩家共享抽牌堆、弃牌堆。",
+            "DisplayName": "MD_DeckCombine_Name",
+            "Description": "MD_DeckCombine_Description",
             "InitValue": true
         },
         {
             "SettingType": "ToggleSetting",
             "SettingKey": "ReplaceInitialLucy",
-            "DisplayName": "替换初始露西技能",
-            "Description": "将初始露西技能替换为“团队协作”。",
+            "DisplayName": "MD_ReplaceInitialLucy_Name",
+            "Description": "MD_ReplaceInitialLucy_Description",
             "InitValue": true
         },
         {
@@ -81,5 +81,9 @@
             "StepSize": 0.1
         }
     ],
-    "Cover": "MultiplayerDeckCover.png"
+    "Cover": "MultiplayerDeckCover.png",
+    "Description": "[h1]Mod特色：[/h1]\r\n[olist]\r\n[*]支持2-4人联机。\r\n[*]每个人仍然操作4人队伍，接近原版打牌体验，对打牌流畅度影响较小。\r\n[*]使用“交换”传递技能。\r\n[*]联机专属技能、事件。\r\n[*]共享卡组体验（可选择）。\r\n[*]勉强还行的Mod兼容性（毕竟没怎么动战斗系统）。\r\n[/olist]\r\n\r\n[h1]玩法改动：[/h1]\r\n[olist]\r\n[*]可以使用F键开关联机面板。\r\n[*]所有玩家共用相同的地图。\r\n[*]当有玩家进入战斗/Boss战斗时，所有玩家进入相同的战斗。\r\n[*]敌方生命按房间人数缩放。\r\n[*]敌方身上的原版Buff所有玩家共享。\r\n[*]每位玩家的行动时间轴和敌方倒计时独立推进，敌方召唤、痛苦减益结算等以房主为准。\r\n[*]使用交换时，会将被交换的技能加入一名队友的手中。\r\n[*]所有玩家结束回合后进入下一回合。\r\n[*]任一玩家团灭，全房间进入失败结算。\r\n[*]进入下一层时，所有玩家进行投票，投票通过后进入下一层。\r\n[*]进入红色荒野/？？？需要所有玩家开启红色荒野/？？？。\r\n[*]血雾由房主进行选择。\r\n[*]地图上点击队友的露西小人可以查看队友队伍及状态。\r\n[*]迷雾庭院2、血色公园、白色墓地将会额外生成1个联机专属事件。 \r\n[*]支持存读档，但需要注意所有玩家存档进度保持一致。\r\n[/olist]\r\n\r\n[h1]Mod设置：[/h1]\r\n[olist]\r\n[*]卡组合并：开启后，所有玩家将共用一个抽牌堆和一个弃牌堆。战斗开始时，将所有玩家的技能合并为一个大卡组。抽取到其他玩家的技能时，将技能持有者改为随机一个玩家自己的调查员，优先是和原持有者相同职业的调查员。\r\n[*]替换露西初始技能：开启后，露西初始技能固定为「团队协作」，指向友方调查员即可生成该角色的一张联机技能，联机技能可以为其他玩家提供效果。\r\n[*]联机事件出现权重：可以分别调整每个联机事件的出现权重，设为0可关闭该事件。\r\n[/olist]\r\n\r\n[h1]Mod兼容：[/h1]\r\n[olist]\r\n[*]开发者模式、生活质量等不影响游戏内容的Mod可以自由开启。\r\n[*]所有玩家开启相同的角色Mod，可以使用Mod角色，但是非原版的Buff无法共享。\r\n[*]对于一些地图、玩法改动较大的Mod，较大概率无法兼容。\r\n[*]以上均为根据代码脑测，没有逐一进行测试。（至少我平时开着的功能性Mod没有冲突）\r\n[/olist]\r\n\r\n[h1]特别感谢：[/h1]\r\n[b]@璀璨猩空[/b] 花费大量时间协助进行联机测试，提供联机技能设计。\r\n[b]@水中铃[/b] 实现多人露西地图小人，搭建Buff同步和注册机制，重构了一波初版的石山代码。",
+    "TagList": [
+        "GamePlay"
+    ]
 }

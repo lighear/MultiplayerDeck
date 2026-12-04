@@ -1,7 +1,7 @@
 {
     "S_MD_Fusion_Stage1_2": {
         "_gdeSchema": "Skill",
-        "Name": "MD_Fusion_Title",
+        "Name": "热血沸腾的组合技！",
         "Description": "&a",
         "KeyID": "S_MD_Fusion_Stage1_2",
         "User": "Lucy",
@@ -23,7 +23,7 @@
     },
     "S_MD_Fusion_Stage2_1": {
         "_gdeSchema": "Skill",
-        "Name": "MD_Fusion_Title",
+        "Name": "热血沸腾的组合技！",
         "Description": "&a",
         "KeyID": "S_MD_Fusion_Stage2_1",
         "User": "Lucy",
@@ -45,7 +45,7 @@
     },
     "S_MD_Fusion_Stage2_2": {
         "_gdeSchema": "Skill",
-        "Name": "MD_Fusion_Title",
+        "Name": "热血沸腾的组合技！",
         "Description": "&a",
         "KeyID": "S_MD_Fusion_Stage2_2",
         "User": "Lucy",
@@ -67,7 +67,7 @@
     },
     "S_MD_Fusion_Stage3": {
         "_gdeSchema": "Skill",
-        "Name": "MD_Fusion_Title",
+        "Name": "热血沸腾的组合技！",
         "Description": "&a",
         "KeyID": "S_MD_Fusion_Stage3",
         "User": "Lucy",
