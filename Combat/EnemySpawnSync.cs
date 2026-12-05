@@ -119,13 +119,16 @@ namespace MultiplayerDeck
 
         private IEnumerator RequestActor(string id, EnemyBirth birth, BattleSystem.EnemyCreatInput callback)
         {
+            if (!AwaitingActor) yield break;
             int ticket = session.RequestSpawn(id, birth);
-            while (EnemyCombatSession.Current == session && !session.Acknowledged(ticket)) yield return null;
-            if (EnemyCombatSession.Current != session || !roster.Actors.TryGetValue(id, out var actor) ||
+            while (AwaitingActor && !session.Acknowledged(ticket)) yield return null;
+            if (!AwaitingActor || !roster.Actors.TryGetValue(id, out var actor) ||
                 actor == null || actor.IsDead) yield break;
             yield return new WaitForSeconds(0.25f);
-            if (actor != null && !actor.IsDead) callback?.Invoke(actor);
+            if (AwaitingActor && actor != null && !actor.IsDead) callback?.Invoke(actor);
         }
+
+        private bool AwaitingActor => EnemyCombatSession.Current == session && !SharedBattleEnding.VictoryCommitted(battle);
 
         private IEnumerator Run(IEnumerator native, Batch scope)
         {

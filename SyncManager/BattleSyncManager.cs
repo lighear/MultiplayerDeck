@@ -70,7 +70,7 @@ namespace MultiplayerDeck
         }
 
         private bool InBattle(string id) => battleStartDeckManager.Combined && battleStartDeckManager.Active && battleStartDeckManager.deckReceived &&
-            id == BattleId && !string.IsNullOrEmpty(id);
+            id == BattleId && !string.IsNullOrEmpty(id) && !SharedBattleEnding.VictoryCommitted(BattleSystem.instance);
 
         public void Tick()
         {

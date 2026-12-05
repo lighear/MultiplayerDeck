@@ -20,6 +20,10 @@ namespace MultiplayerDeck
         private static Ending? local, decision;
         private static bool released, dispatching;
         private static float nextSend;
+        private static float nextWaitLog;
+
+        internal static bool VictoryCommitted(BattleSystem instance) =>
+            instance != null && instance == battle && released && decision == Ending.ClearBattle;
 
         internal static bool Coordinates(BattleSystem instance) =>
             battle == instance && lobby != null && lobby == TogetherManager.ActiveLobby;
@@ -79,6 +83,20 @@ namespace MultiplayerDeck
             }
             if (Time.unscaledTime < nextSend) return;
             nextSend = Time.unscaledTime + 0.65f;
+            if (VictoryCommitted(battle))
+            {
+                battle.BattleWaitList.RemoveAll(wait => wait == null);
+                battle.G_Particle.RemoveAll(particle => particle == null);
+                if (Time.unscaledTime >= nextWaitLog)
+                {
+                    nextWaitLog = Time.unscaledTime + 10f;
+                    var stop = GameObject.FindGameObjectWithTag("BattleStop");
+                    Debug.Log("[BattleEnding] Resolving " + id + " ending=" + battle.BattleEndBool + " particles=" + battle.Particles.Count +
+                        " listWait=" + battle.ListWait + " delayWait=" + battle.DelayWait + " battleWait=" +
+                        battle.BattleWaitList.Count + " effects=" + battle.EffectDelays.Count + " dialogue=" + UIManager.GetIsdialogue +
+                        " stop=" + (stop == null ? "-" : stop.name) + " timeScale=" + Time.timeScale);
+                }
+            }
             if (!lobby.IsOwner())
             {
                 if (local.HasValue && !released) Send(false);
@@ -99,6 +117,15 @@ namespace MultiplayerDeck
             Release();
         }
 
+        [HarmonyPatch(typeof(BattleSystem), nameof(BattleSystem.BattleEnd))]
+        private static class ReturningToField
+        {
+            private static void Prefix(BattleSystem __instance)
+            {
+                if (VictoryCommitted(__instance)) Debug.Log("[BattleEnding] Returning to field in " + id);
+            }
+        }
+
         [HarmonyPatch(typeof(BattleSystem), "Update")]
         private static class DefeatedPartyUpdate
         {
@@ -117,6 +144,7 @@ namespace MultiplayerDeck
         {
             if (released || battle == null) return;
             released = true;
+            nextWaitLog = Time.unscaledTime + 6f;
             Debug.Log("[BattleEnding] Applying " + decision.Value + " in " + id);
             VoteManager.Instance.AbortVote(VoteManager.VoteTheme.TurnEnd);
             BountyBattle.Finish(battle);
