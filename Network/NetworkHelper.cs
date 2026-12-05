@@ -39,6 +39,7 @@ namespace MultiplayerDeck.Network
                 return;
             }
 
+            steam?.Pump();
             if (Service() == null)
             {
                 return;
@@ -165,6 +166,9 @@ namespace MultiplayerDeck.Network
                 return;
             }
 
+            // A peer may still be handshaking when the last game packet is queued.
+            // Lobby data remains available to the members after our channel closes.
+            TogetherManager.currentLobby.MarkDisbanded();
             MessageDispatcher.Send(new LobbyClosedMessage { LobbyId = TogetherManager.ActiveLobby?.steamID.m_SteamID ?? 0, Reason = "Owner disbanded lobby" });
             TogetherManager.currentLobby.SetJoinable(false);
             TogetherManager.currentLobby.SetPrivate(true);

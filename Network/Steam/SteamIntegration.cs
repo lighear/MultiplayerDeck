@@ -1,121 +1,156 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Steamworks;
 using UnityEngine;
 
 namespace MultiplayerDeck.Network
 {
-	public class SteamIntegration : ILobbyService
-	{
-		private static readonly int maxPlayersCount = 4;
+    public class SteamIntegration : ILobbyService
+    {
+        private const int HeaderSize = sizeof(ulong) * 2;
+        private static readonly int combatRequestId = MessageHash.Compute(typeof(Messages.EnemyCombatRequest).FullName);
+        private readonly Dictionary<ulong, SteamMessageLink> links = new Dictionary<ulong, SteamMessageLink>();
+        private SteamMessagesApi api;
+        private ulong room, owner;
+        private float nextInit, nextAccept;
+        private int remainingReads;
 
-		public static int channel;
+        public static RemotePlayer GetPlayer(CSteamID steamID) => TogetherManager.players.FirstOrDefault(p => p.IsUser(steamID));
+        public RemotePlayer MakeCurrentUser() => new RemotePlayer(SteamUser.GetSteamID());
+        public void CreateLobby() => SteamMatchmaking.CreateLobby((ELobbyType)2, 4);
+        public void SetLobbyPrivate(bool priv) => SteamMatchmaking.SetLobbyType(TogetherManager.currentLobby.GetID(), (ELobbyType)(priv ? 1 : 2));
+        public void GetLobbies()
+        {
+            SteamMatchmaking.AddRequestLobbyListDistanceFilter((ELobbyDistanceFilter)3);
+            SteamMatchmaking.RequestLobbyList();
+        }
 
-		public static RemotePlayer GetPlayer(CSteamID steamID)
-		{
-			foreach (RemotePlayer player in TogetherManager.players)
-			{
-				if (player.steamUser == steamID)
-				{
-					return player;
-				}
-			}
-			return null;
-		}
+        internal void CloseRoom()
+        {
+            foreach (var peer in links.Keys) api?.Close(peer);
+            links.Clear();
+            room = owner = 0;
+            nextInit = nextAccept = 0;
+        }
 
-		public RemotePlayer MakeCurrentUser()
-		{
-			return new RemotePlayer(SteamUser.GetSteamID());
-		}
+        private bool OpenRoom()
+        {
+            var lobby = TogetherManager.currentLobby;
+            if (lobby == null) return false;
+            if (room != lobby.steamID.m_SteamID || owner != lobby.ownerID.m_SteamID)
+            {
+                CloseRoom();
+                room = lobby.steamID.m_SteamID;
+                owner = lobby.ownerID.m_SteamID;
+                SteamMatchmaking.SetLobbyMemberData(lobby.steamID, "MD_transport", "messages/1");
+            }
+            if (api == null && Time.realtimeSinceStartup >= nextInit)
+            {
+                nextInit = Time.realtimeSinceStartup + 10;
+                try { api = new SteamMessagesApi(); }
+                catch (Exception ex) { Debug.LogError("[SteamMessages] room=" + room + " " + ex.Message); }
+            }
+            return api != null;
+        }
 
-		public void CreateLobby()
-		{
-			SteamMatchmaking.CreateLobby((ELobbyType)2, maxPlayersCount);
-		}
+        private SteamMessageLink Link(ulong peer)
+        {
+            if (!links.TryGetValue(peer, out var link))
+            {
+                api.Accept(peer);
+                links.Add(peer, link = new SteamMessageLink(room, peer, api.Send, Time.realtimeSinceStartup));
+            }
+            return link;
+        }
 
-		public void SetLobbyPrivate(bool priv)
-		{
-			if (priv)
-			{
-				SteamMatchmaking.SetLobbyType(TogetherManager.currentLobby.GetID(), (ELobbyType)1);
-			}
-			else
-			{
-				SteamMatchmaking.SetLobbyType(TogetherManager.currentLobby.GetID(), (ELobbyType)2);
-			}
-		}
+        internal void Depart(ulong peer)
+        {
+            if (links.Remove(peer)) api.Close(peer);
+        }
 
-		public void GetLobbies()
-		{
-			SteamMatchmaking.AddRequestLobbyListDistanceFilter((ELobbyDistanceFilter)3);
-			SteamMatchmaking.RequestLobbyList();
-		}
+        private string DescribePeer(ulong peer)
+        {
+            string protocol = SteamMatchmaking.GetLobbyMemberData(new CSteamID(room), new CSteamID(peer), "MD_transport");
+            return api.State(peer) + " remoteProtocol=" + (string.IsNullOrEmpty(protocol) ? "unknown" : protocol);
+        }
 
-		// Reliable broadcasts travel through the room owner. The envelope binds each
-		// packet to its lobby and keeps the original sender across the second hop.
-		private const int HeaderSize = sizeof(ulong) * 2;
-		private static readonly int combatRequestId = MessageHash.Compute(typeof(Messages.EnemyCombatRequest).FullName);
+        internal void Pump()
+        {
+            remainingReads = 128;
+            if (TogetherManager.currentLobby == null) { if (room != 0) CloseRoom(); return; }
+            if (!OpenRoom()) return;
+            float now = Time.realtimeSinceStartup;
+            ulong local = TogetherManager.currentUser.steamUser.m_SteamID;
+            if (now >= nextAccept)
+            {
+                nextAccept = now + 1;
+                foreach (var peer in links.Keys.Where(id => GetPlayer(new CSteamID(id)) == null).ToArray()) Depart(peer);
+                foreach (var member in TogetherManager.players)
+                {
+                    ulong id = member.steamUser.m_SteamID;
+                    if (id == local || (local != owner && id != owner)) continue;
+                    Link(id);
+                    api.Accept(id);
+                }
+            }
+            foreach (var link in links.Values) link.Tick(now, DescribePeer);
+        }
 
-		public void GetPacket(Packet packet)
-		{
-			packet.Clear();
-			var lobby = TogetherManager.currentLobby;
-			if (lobby == null) return;
-			var local = TogetherManager.currentUser.steamUser;
-			while (SteamNetworking.IsP2PPacketAvailable(out uint size, channel))
-			{
-				var frame = new byte[size];
-				if (!SteamNetworking.ReadP2PPacket(frame, size, out uint read, out CSteamID from, channel)) return;
-				if (read < HeaderSize + sizeof(int) || BitConverter.ToUInt64(frame, 0) != lobby.steamID.m_SteamID) continue;
+        public void GetPacket(Packet packet)
+        {
+            packet.Clear();
+            if (api == null || room == 0 || TogetherManager.currentLobby?.steamID.m_SteamID != room) return;
+            ulong local = TogetherManager.currentUser.steamUser.m_SteamID;
+            while (remainingReads > 0 && api.Receive(out ulong from, out byte[] bytes))
+            {
+                remainingReads--;
+                if (from == local || (local != owner && from != owner) || GetPlayer(new CSteamID(from)) == null) continue;
+                var frame = Link(from).Receive(bytes, Time.realtimeSinceStartup);
+                if (frame == null || frame.Length < HeaderSize + sizeof(int) || BitConverter.ToUInt64(frame, 0) != room) continue;
+                ulong origin = BitConverter.ToUInt64(frame, sizeof(ulong));
+                if (origin == local || (local == owner && origin != from)) continue;
+                var sender = GetPlayer(new CSteamID(origin));
+                if (sender == null) continue;
+                if (local == owner && BitConverter.ToInt32(frame, HeaderSize) != combatRequestId) Broadcast(frame, origin);
+                var data = new byte[frame.Length - HeaderSize];
+                Buffer.BlockCopy(frame, HeaderSize, data, 0, data.Length);
+                packet.Set(sender, data);
+                return;
+            }
+        }
 
-				var origin = new CSteamID(BitConverter.ToUInt64(frame, sizeof(ulong)));
-				if (origin == local) continue;
-				bool host = local == lobby.ownerID;
-				if (host ? origin != from : from != lobby.ownerID) continue;
-				var sender = GetPlayer(origin);
-				if (sender == null) continue;
+        public void SendPacket(byte[] data) => SendPacketTo(data, 0);
 
-				if (host && BitConverter.ToInt32(frame, HeaderSize) != combatRequestId) BroadcastFromHost(frame, origin);
-				var data = new byte[read - HeaderSize];
-				Buffer.BlockCopy(frame, HeaderSize, data, 0, data.Length);
-				packet.Set(sender, data);
-				return;
-			}
-		}
+        internal void SendPacketTo(byte[] data, ulong recipient)
+        {
+            if (!OpenRoom()) return;
+            var local = TogetherManager.currentUser.steamUser.m_SteamID;
+            var frame = new byte[HeaderSize + data.Length];
+            Buffer.BlockCopy(BitConverter.GetBytes(room), 0, frame, 0, 8);
+            Buffer.BlockCopy(BitConverter.GetBytes(local), 0, frame, 8, 8);
+            Buffer.BlockCopy(data, 0, frame, HeaderSize, data.Length);
+            if (local != owner) SendTo(owner, frame);
+            else if (recipient == 0) Broadcast(frame, local);
+            else if (recipient != local && GetPlayer(new CSteamID(recipient)) != null) SendTo(recipient, frame);
+        }
 
-		public void SendPacket(byte[] data) => SendPacketTo(data, 0);
+        private void Broadcast(byte[] frame, ulong origin)
+        {
+            foreach (var player in TogetherManager.players)
+            {
+                ulong id = player.steamUser.m_SteamID;
+                if (id != owner && id != origin) SendTo(id, frame);
+            }
+        }
 
-		internal void SendPacketTo(byte[] data, ulong recipient)
-		{
-			var lobby = TogetherManager.currentLobby;
-			var local = TogetherManager.currentUser.steamUser;
-			var frame = new byte[HeaderSize + data.Length];
-			Buffer.BlockCopy(BitConverter.GetBytes(lobby.steamID.m_SteamID), 0, frame, 0, sizeof(ulong));
-			Buffer.BlockCopy(BitConverter.GetBytes(local.m_SteamID), 0, frame, sizeof(ulong), sizeof(ulong));
-			Buffer.BlockCopy(data, 0, frame, HeaderSize, data.Length);
-			if (local == lobby.ownerID && recipient != 0) SendTo(new CSteamID(recipient), frame);
-			else if (local == lobby.ownerID) BroadcastFromHost(frame, local);
-			else SendTo(lobby.ownerID, frame);
-		}
+        private void SendTo(ulong id, byte[] frame)
+        {
+            var link = Link(id);
+            link.Queue(frame);
+            link.Flush(Time.realtimeSinceStartup);
+        }
 
-		private static void BroadcastFromHost(byte[] frame, CSteamID origin)
-		{
-			foreach (var player in TogetherManager.players)
-			{
-				var recipient = player.steamUser;
-				if (recipient != TogetherManager.currentUser.steamUser && recipient != origin)
-					SendTo(recipient, frame);
-			}
-		}
-
-		private static void SendTo(CSteamID recipient, byte[] frame)
-		{
-			if (!SteamNetworking.SendP2PPacket(recipient, frame, (uint)frame.Length, EP2PSend.k_EP2PSendReliable, channel))
-				Debug.LogWarning("[Steam] Could not queue packet to " + recipient + " (" + frame.Length + " bytes)");
-		}
-
-		public void MessageUser(RemotePlayer player)
-		{
-			SteamFriends.ActivateGameOverlayToUser("Chat", player.steamUser);
-		}
-	}
+        public void MessageUser(RemotePlayer player) => SteamFriends.ActivateGameOverlayToUser("Chat", player.steamUser);
+    }
 }

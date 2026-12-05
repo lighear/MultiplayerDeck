@@ -143,6 +143,17 @@ public class Rally : SkillExtended_Network
 
 开启卡组合并时，抽牌堆和弃牌堆作为同一份战斗状态同步。房主按请求分配抽到的牌，队友只将分配给自己的牌加入手牌。多人同时弃牌时，房主合并各自的变动。重发同一次抽牌请求会得到原来的结果。
 
+### Steam 房间的连接与日志
+
+房间内所有人需要安装同一网络版本。房主与每位客机分别使用 `SteamNetworkingMessages` 建立可靠通道，Steam 选择实际网络路线。客机之间的游戏消息仍由房主转发。握手期间，已经产生的游戏消息会排队，握手成功后按顺序发送。
+
+准备按钮长时间灰着，或出现 30 秒超时提示时，可在房主和对应客机的 `output_log.txt` 中按房间、玩家和 `[SteamMessages]` 对照：
+
+- `Hello` 表示已尝试联系对方，`Welcome` 表示已收到对方握手，`Ready after …ms` 表示双向传输已建立。玩家在面板上投票准备是后续步骤。
+- `remoteProtocol=messages/1` 表示对方已登记新版协议。`unknown` 表示暂未读到标记，可先核对两端版本。
+- `rttMs` 是房主和该客机之间的应用层往返耗时，包含游戏主线程处理消息的时间。`-1` 表示还没有样本。`lastRxSec` 是距上次收到该连接消息的秒数。
+- `queuedBytes` 是 Mod 内尚待发送的数据量。`send` 记录 Steam 最近一次发送的结果，`state` 和 `endReason` 是 Steam 的连接状态和结束原因。非零的 `relayPOP` 表示 Steam 报告了中继节点。
+
 ## 六、本机双窗口试玩
 
 在 Windows 上双击项目根目录的 **双人试玩.cmd**。脚本使用 Windows 自带的 Windows PowerShell 和 .NET SDK 构建当前源码，启动「Deck_Host」和「Deck_Peer」两个有画面的游戏窗口。两者通过 `127.0.0.1` 进入同一房间。可以在各窗口手动出牌、查看另一个窗口的效果，也可以离开房间重新体验建房流程。

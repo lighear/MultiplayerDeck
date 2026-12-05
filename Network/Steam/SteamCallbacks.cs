@@ -27,10 +27,6 @@ namespace MultiplayerDeck.Network
 
         protected static Callback<PersonaStateChange_t> PersonaStateChange;
 
-        protected static Callback<P2PSessionConnectFail_t> P2PSessionConnectFail;
-
-        protected static Callback<P2PSessionRequest_t> P2PSessionRequest;
-
         public static void callbackInit()
         {
             if (SteamManager.Initialized)
@@ -45,8 +41,6 @@ namespace MultiplayerDeck.Network
                 SteamCallbacks.GameLobbyJoinRequested = Callback<GameLobbyJoinRequested_t>.Create(new Callback<GameLobbyJoinRequested_t>.DispatchDelegate(SteamCallbacks.onGameLobbyJoinRequested));
                 SteamCallbacks.AvatarImageLoaded = Callback<AvatarImageLoaded_t>.Create(new Callback<AvatarImageLoaded_t>.DispatchDelegate(SteamCallbacks.onAvatarImageLoaded));
                 SteamCallbacks.PersonaStateChange = Callback<PersonaStateChange_t>.Create(new Callback<PersonaStateChange_t>.DispatchDelegate(SteamCallbacks.onPersonaStateChange));
-                SteamCallbacks.P2PSessionConnectFail = Callback<P2PSessionConnectFail_t>.Create(new Callback<P2PSessionConnectFail_t>.DispatchDelegate(SteamCallbacks.onP2PSessionConnectFail));
-                SteamCallbacks.P2PSessionRequest = Callback<P2PSessionRequest_t>.Create(new Callback<P2PSessionRequest_t>.DispatchDelegate(SteamCallbacks.onP2PSessionRequest));
             }
         }
 
@@ -93,10 +87,9 @@ namespace MultiplayerDeck.Network
 
         private static void onLobbyDataUpdate(ulong lobby, ulong playerUpdated, byte success)
         {
-            if (success != 0)
-            {
-                Debug.Log("Lobby Data Updated for some damn reason");
-            }
+            var current = TogetherManager.currentLobby;
+            if (success != 0 && playerUpdated == lobby && current?.steamID.m_SteamID == lobby)
+                current.ApplyDisbanded();
         }
 
         public static void onLobbyDataUpdate(LobbyDataUpdate_t callback)
@@ -108,6 +101,7 @@ namespace MultiplayerDeck.Network
         {
             var current = TogetherManager.currentLobby;
             if (current == null || current.GetID() != lobby) return;
+            if (current.ApplyDisbanded()) return;
             if ((even & EChatMemberStateChange.k_EChatMemberStateChangeEntered) != 0)
             {
                 NetworkHelper.AddPlayer(new RemotePlayer(targetPlayer));
@@ -121,6 +115,7 @@ namespace MultiplayerDeck.Network
             if ((even & departures) != 0)
             {
                 MultiLucySkelController.CleanupRemotePlayer(targetPlayer.m_SteamID);
+                NetworkHelper.steam.Depart(targetPlayer.m_SteamID);
                 NetworkHelper.RemovePlayer(SteamIntegration.GetPlayer(targetPlayer));
             }
             if (TogetherManager.currentLobby == null)
@@ -227,27 +222,6 @@ namespace MultiplayerDeck.Network
         public static void onPersonaStateChange(PersonaStateChange_t callback)
         {
             onPersonaStateChange(callback.m_ulSteamID, callback.m_nChangeFlags);
-        }
-
-        public static void onP2PSessionConnectFail(CSteamID paramSteamID, byte paramP2PSessionError)
-        {
-            Debug.Log("onP2PSessionConnectFail");
-        }
-
-        public static void onP2PSessionConnectFail(P2PSessionConnectFail_t callback)
-        {
-            onP2PSessionConnectFail(callback.m_steamIDRemote, callback.m_eP2PSessionError);
-        }
-
-        public static void onP2PSessionRequest(CSteamID paramSteamID)
-        {
-            Debug.Log("onP2PSessionRequest");
-            SteamNetworking.AcceptP2PSessionWithUser(paramSteamID);
-        }
-
-        public static void onP2PSessionRequest(P2PSessionRequest_t callback)
-        {
-            onP2PSessionRequest(callback.m_steamIDRemote);
         }
     }
 }

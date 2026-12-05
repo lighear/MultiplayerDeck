@@ -25,13 +25,17 @@ namespace MultiplayerDeck.Network.Messages
         {
             if (TogetherManager.ActiveLobby != null
                 && TogetherManager.ActiveLobby.steamID.m_SteamID == LobbyId && sender != null && sender.IsUser(TogetherManager.ActiveLobby.ownerID))
-            {
-                Debug.Log("[MultiplayerDeck] Lobby closed by owner: " + Reason);
-                RoomPresence.Closed(Loc.Text("MD_LobbyClosedMessage_Closed"));
-                MultiLucySkelController.CleanupAllRemotePlayers();
-                TogetherManager.ClearMultiplayerData();
-                VoteManager.Instance.AbortAllVotes();
-            }
+                Close(Reason);
+        }
+
+        internal static void Close(string reason)
+        {
+            Debug.Log("[MultiplayerDeck] Lobby closed by owner: " + reason);
+            TogetherManager.currentLobby?.LeaveLobby();
+            RoomPresence.Closed(Loc.Text("MD_LobbyClosedMessage_Closed"));
+            MultiLucySkelController.CleanupAllRemotePlayers();
+            TogetherManager.ClearMultiplayerData();
+            VoteManager.Instance.AbortAllVotes();
         }
     }
 }

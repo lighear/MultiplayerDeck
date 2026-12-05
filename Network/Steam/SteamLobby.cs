@@ -139,10 +139,20 @@ namespace MultiplayerDeck.Network
 
 		public void LeaveLobby()
 		{
+			service?.CloseRoom();
 			SteamMatchmaking.LeaveLobby(steamID);
 		}
 
 		internal bool CloseAdmission() => SteamMatchmaking.SetLobbyJoinable(steamID, false);
+
+		internal void MarkDisbanded() => SteamMatchmaking.SetLobbyData(steamID, "MD_disbanded", "1");
+
+		internal bool ApplyDisbanded()
+		{
+			if (GetMetadata("MD_disbanded") != "1") return false;
+			Messages.LobbyClosedMessage.Close("Owner disbanded lobby");
+			return true;
+		}
 
 		public void SetJoinable(bool toggle)
 		{

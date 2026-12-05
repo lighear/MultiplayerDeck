@@ -491,6 +491,8 @@
     <Compile Include="Network\Messages\VoteStartMessage.cs" />
     <Compile Include="Network\Steam\SteamCallbacks.cs" />
     <Compile Include="Network\Steam\SteamIntegration.cs" />
+    <Compile Include="Network\Steam\SteamMessagesApi.cs" />
+    <Compile Include="Network\Steam\SteamMessageLink.cs" />
     <Compile Include="Network\Steam\SteamLobby.cs" />
     <Compile Include="Patches\BattlePatches.cs" />
     <Compile Include="Patches\EnemyBuffCasterStats.cs" />
