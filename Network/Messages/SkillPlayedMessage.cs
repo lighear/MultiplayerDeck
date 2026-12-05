@@ -7,6 +7,7 @@ namespace MultiplayerDeck.Network.Messages
     public class SkillPlayedMessage : NetworkMessage
     {
         public string SkillName;
+        internal bool FollowUp;
         private string skillKey;
         private string battleKey;
         private List<BattleTarget> targets = new List<BattleTarget>();
@@ -28,6 +29,7 @@ namespace MultiplayerDeck.Network.Messages
             writer.Write(skillKey ?? "");
             writer.Write(battleKey ?? "");
             BattleTarget.Write(writer, targets);
+            if (FollowUp) writer.Write(true);
         }
 
         public override void Deserialize(BinaryReader reader)
@@ -37,6 +39,7 @@ namespace MultiplayerDeck.Network.Messages
             skillKey = reader.ReadString();
             battleKey = reader.ReadString();
             targets = BattleTarget.Read(reader);
+            FollowUp = reader.BaseStream.Position < reader.BaseStream.Length && reader.ReadBoolean();
         }
 
         public override void Handle(RemotePlayer sender)
@@ -44,7 +47,8 @@ namespace MultiplayerDeck.Network.Messages
             var battle = BattleSystem.instance;
             if (battle == null || (battleKey != null && battleKey != (battle.MainQueueData?.Key ?? ""))) return;
             BattleSyncManager.Instance.ApplyRemoteSkillName(SkillName);
-            TeammateCastRow.Show(battle.ActWindow, sender, SkillName, skillKey);
+            if (!FollowUp && !string.IsNullOrWhiteSpace(SkillName))
+                TeammateCastRow.Show(battle.ActWindow, sender, SkillName, skillKey);
             if (!string.IsNullOrEmpty(skillKey)) RemoteSkillVisual.Play(battle, skillKey, targets);
         }
     }

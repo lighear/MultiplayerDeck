@@ -2,6 +2,8 @@ using MultiplayerDeck.Network.Messages;
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Reflection;
+using HarmonyLib;
 
 namespace MultiplayerDeck
 {
@@ -22,9 +24,31 @@ namespace MultiplayerDeck
 
         public IEnumerator ParticleOut_After_Global(Skill SkillD, List<BattleChar> Targets)
         {
+            // The native callback is queued. Capture the parent/child relationship
+            // now, while the parent-aware ParticleOut overload is still on the stack.
+            return Announce(SkillD, Targets, SkillD == ChildParticle.Current);
+        }
+
+        [HarmonyPatch]
+        private static class ChildParticle
+        {
+            internal static Skill Current;
+            private static IEnumerable<MethodBase> TargetMethods()
+            {
+                foreach (var target in new[] { typeof(BattleChar), typeof(List<BattleChar>) })
+                    yield return AccessTools.Method(typeof(BattleChar), "ParticleOut", new[] { typeof(Skill), typeof(Skill), target });
+            }
+            private static void Prefix(Skill skill, out Skill __state) { __state = Current; Current = skill; }
+            private static void Finalizer(Skill __state) => Current = __state;
+        }
+
+        private static IEnumerator Announce(Skill SkillD, List<BattleChar> Targets, bool followUp)
+        {
             if (SkillD.Master.Info.Ally)
             {
-                MessageDispatcher.Send(SkillPlayedMessage.Capture(SkillD, Targets));
+                var message = SkillPlayedMessage.Capture(SkillD, Targets);
+                message.FollowUp = followUp;
+                MessageDispatcher.Send(message);
             }
             yield break;
         }
