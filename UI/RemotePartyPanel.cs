@@ -317,7 +317,8 @@ namespace MultiplayerDeck
             float margin = gap;
             if (count > 1) gap += 14f * HudScale * Mathf.SmoothStep(0, 1, aim);
             float width = count * size + (count - 1) * gap;
-            return new Rect(Mathf.Clamp(anchor.xMax - width, margin, Screen.width - margin - width),
+            float right = Mathf.Min(anchor.xMax, Screen.width) - 16f * HudScale;
+            return new Rect(Mathf.Max(margin, right - width),
                 Mathf.Clamp(anchor.yMin - margin - size, margin, Screen.height - size - margin), width, size);
         }
 

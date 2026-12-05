@@ -131,10 +131,13 @@ namespace MultiplayerDeck
             if (unfold <= 0 || rows == null || rows.Length == 0) return Rect.zero;
             float scale = HudScale, gap = 4 * scale;
             float faceHeight = 30 * scale, barHeight = 39 * scale;
-            float column = Mathf.Min(58 * scale, (Screen.width - 2 * gap) / rows.Length);
+            float column = Mathf.Min(58 * scale, (rail.xMax - gap) / rows.Length);
             float width = rows.Length * column;
             float height = barHeight + faceHeight + 3 * gap;
-            float left = Mathf.Clamp(avatar.center.x - width / 2, gap, Screen.width - width - gap);
+            // Align the visible portrait border, not the extra hit area around the last column.
+            var frame = new Rect(gap, barHeight + 2 * gap, column - 2 * gap, faceHeight);
+            Rect last = InvestigatorImage(rows[rows.Length - 1].Key, frame, out _);
+            float left = rail.xMax - (rows.Length - 1) * column - last.xMax - 2;
             float top = rail.yMin - height - gap * 2;
             if (top < gap) top = rail.yMax + gap * 2;
             var tray = new Rect(left, top, width, height);
@@ -146,10 +149,8 @@ namespace MultiplayerDeck
             {
                 var row = rows[i];
                 var hit = new Rect(tray.x + i * column, tray.y, column, tray.height);
-                var frame = new Rect(hit.x + gap, tray.y + barHeight + 2 * gap, column - 2 * gap, faceHeight);
-                LoadPortrait(row.Key);
-                portraits.TryGetValue(row.Key, out var portrait);
-                var image = portrait?.Sprite == null ? frame : PortraitRect(frame, portrait.Sprite);
+                var image = InvestigatorImage(row.Key, frame, out var portrait);
+                image.position += hit.position;
                 float stagger = rows.Length > 1 ? .075f * i / (rows.Length - 1) : 0f;
                 float flight = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(stagger, .55f + stagger, unfold));
                 if (flight <= 0) continue;
@@ -185,6 +186,13 @@ namespace MultiplayerDeck
                 }
             }
             return tray;
+        }
+
+        private Rect InvestigatorImage(string key, Rect frame, out CardPortrait portrait)
+        {
+            LoadPortrait(key);
+            portraits.TryGetValue(key, out portrait);
+            return portrait?.Sprite == null ? frame : PortraitRect(frame, portrait.Sprite);
         }
 
         private static void DrawInvestigatorHealth(float x, float bottom, float height, AllyCastTarget row, float scale)

@@ -21,6 +21,13 @@
             "InitValue": true
         },
         {
+            "SettingType": "ToggleSetting",
+            "SettingKey": "AllowAllyCasting",
+            "DisplayName": "MD_AllowAllyCasting_Name",
+            "Description": "MD_AllowAllyCasting_Description",
+            "InitValue": false
+        },
+        {
             "SettingType": "SliderSetting",
             "SettingKey": "EventWeight.MultiplayerDeck.SkillFusion",
             "DisplayName": "MD_EventWeight_Fusion",

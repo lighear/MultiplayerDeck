@@ -13,6 +13,7 @@ namespace MultiplayerDeck
         private readonly HashSet<ulong> ready = new HashSet<ulong>();
         private List<SkillNetworkDTO> personal, combined;
         internal bool Combined { get; private set; }
+        internal bool AllowAllyCasting { get; private set; }
         internal bool Prepared { get; private set; }
         private BloodMistMessage openingMist;
         internal BarrelRelics Barrels { get; private set; }
@@ -40,6 +41,7 @@ namespace MultiplayerDeck
             SharedItemEffects.Reset();
             host = lobby.IsOwner() ? client : "";
             Combined = lobby.IsOwner() && MultiplayerDeck_Plugin.Setting("DeckCombine");
+            AllowAllyCasting = lobby.IsOwner() && MultiplayerDeck_Plugin.Setting("AllowAllyCasting");
             personal = null;
             contributions.Clear();
             reportedEntered = 1;
@@ -77,7 +79,7 @@ namespace MultiplayerDeck
             var peers = TogetherManager.players.Where(p => !p.IsUser(lobby.ownerID)).ToList();
             if (!Prepared && peers.Any(p => !contributions.ContainsKey(p.steamUser.m_SteamID)))
             {
-                MessageDispatcher.Send(new RequestForBattleStartDeckMessage { Battle = host, Queue = Queue, Combined = Combined, Entered = Entered });
+                MessageDispatcher.Send(new RequestForBattleStartDeckMessage { Battle = host, Queue = Queue, Combined = Combined, Entered = Entered, AllowAllyCasting = AllowAllyCasting });
                 return;
             }
             if (!Prepared)
@@ -100,13 +102,14 @@ namespace MultiplayerDeck
                 if (deckReceived || !ready.Contains(peer.steamUser.m_SteamID)) Reply(contributions[peer.steamUser.m_SteamID].Client);
         }
 
-        internal void Request(RemotePlayer sender, string battleId, string queue, bool merge, int entered)
+        internal void Request(RemotePlayer sender, string battleId, string queue, bool merge, int entered, bool allowAllyCasting)
         {
             if (!Waiting || lobby.IsOwner() || sender == null || !sender.IsUser(lobby.ownerID) || queue != Queue ||
                 !Guid.TryParseExact(battleId, "N", out _)) return;
             if (Prepared && host != battleId) return;
             reportedEntered = Math.Max(reportedEntered, Math.Min(Expected, Math.Max(2, entered)));
             Combined = merge;
+            AllowAllyCasting = allowAllyCasting;
             host = battleId;
             Contribute();
         }

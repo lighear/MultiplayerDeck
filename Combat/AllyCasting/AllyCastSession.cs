@@ -33,7 +33,7 @@ namespace MultiplayerDeck
 
         private static bool InBattle()
         {
-            var id = BattlePartyStatusMessage.CurrentBattle;
+            var id = BattleSyncManager.Instance.battleStartDeckManager.AllowAllyCasting ? BattlePartyStatusMessage.CurrentBattle : null;
             if (id == battleId) return id != null;
             bool restore = Locked && battle == BattleSystem.instance && !battle.ClearEnabled;
             var old = battle;

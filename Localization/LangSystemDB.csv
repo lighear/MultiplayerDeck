@@ -216,3 +216,5 @@ MD_DeckCombine_Name,Text,,덱 통합,Combine Decks,デッキ統合,卡组合并,
 MD_DeckCombine_Description,Text,,모든 플레이어가 덱과 버려진 덱을 공유합니다.,All players share one draw pile and one discard pile.,全プレイヤーがデッキと捨てられたデッキを共有する。,所有玩家共享抽牌堆、弃牌堆。,所有玩家共用牌庫與棄牌庫。
 MD_ReplaceInitialLucy_Name,Text,,시작 루시 스킬 교체,Replace Starting Lucy Skill,ルシーの初期スキルを変更,替换初始露西技能,替換初始露西技能
 MD_ReplaceInitialLucy_Description,Text,,시작 루시 스킬을 「팀워크」로 교체합니다.,Replace the starting Lucy Skill with Teamwork.,ルシーの初期スキルを「チームワーク」に変更する。,将初始露西技能替换为“团队协作”。,將初始露西技能替換為「團隊協作」。
+MD_AllowAllyCasting_Name,Text,,팀원에게 스킬 사용 (실험적 기능),Target Teammates with Skills (Experimental),味方プレイヤーへのスキル指定（試験機能）,技能指向队友（实验性功能）,技能指向隊友（實驗性功能）
+MD_AllowAllyCasting_Description,Text,,방장이 켜면 모든 플레이어가 다른 팀의 조사관을 스킬 대상으로 선택할 수 있습니다.,Enable as host to let everyone target investigators on other teams with eligible skills.,ホストが有効にすると全員が対応スキルの対象に他チームの調査団員を選べます。,房主开启后，所有玩家都可以用支持的技能指向其他队伍的调查员。,房主開啟後，所有玩家都可以用支援的技能指向其他隊伍的調查員。
