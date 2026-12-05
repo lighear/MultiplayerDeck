@@ -78,7 +78,7 @@ namespace MultiplayerDeck
             }
         }
 
-        private static bool HandLocked => IsMultiplayer && VoteManager.Instance.HasLocalPlayerVotedYes(VoteManager.VoteTheme.TurnEnd);
+        private static bool HandLocked => IsMultiplayer && (AllyCastSession.Locked || VoteManager.Instance.HasLocalPlayerVotedYes(VoteManager.VoteTheme.TurnEnd));
 
         // Same decision as SkillButton's trash icon and its redraw branch.
         private static bool DiscardOnly(Skill skill) => skill.IsWaste || skill.isExcept || skill.Master.GetStat.Stun;

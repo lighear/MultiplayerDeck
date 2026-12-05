@@ -530,6 +530,11 @@
     <Compile Include="Skill\Characters\TW_Blue.cs" />
     <Compile Include="Skill\Characters\TW_Red.cs" />
     <Compile Include="SyncManager\BattleStartDeckManager.cs" />
+    <Compile Include="Combat\AllyCasting\AllyCastExecution.cs" />
+    <Compile Include="Combat\AllyCasting\AllyCastOffer.cs" />
+    <Compile Include="Combat\AllyCasting\AllyCastSession.cs" />
+    <Compile Include="Network\Messages\AllyCastMessage.cs" />
+    <Compile Include="UI\AllyCastPicker.cs" />
     <Compile Include="SyncManager\BattleSyncManager.cs" />
     <Compile Include="SyncManager\BuffSyncManager.cs" />
     <Compile Include="SyncManager\FieldBattleLaunch.cs" />

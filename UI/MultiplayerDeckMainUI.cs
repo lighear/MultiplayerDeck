@@ -67,6 +67,7 @@ namespace MultiplayerDeck
                 gameplayRoom = null;
             }
             NetworkHelper.Update();
+            AllyCastSession.Tick();
             FieldBattleLaunch.ReleaseMovementIfFinished();
             RoomPresence.Tick();
             if (returningToReconnect)
@@ -264,7 +265,7 @@ namespace MultiplayerDeck
                 }
                 DrawMapPartyTarget(entry);
                 var avatars = DrawBattleAvatars();
-                if (Event.current.type == EventType.Repaint) shield?.Place(entry, avatars);
+                if (Event.current.type == EventType.Repaint) shield?.Place(entry, avatars, flyout: investigatorBounds);
                 return;
             }
 

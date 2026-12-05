@@ -30,6 +30,7 @@ namespace MultiplayerDeck
         {
             public Sprite Sprite;
             public Vector2 Size, Pivot;
+            public string Name;
         }
         private readonly Dictionary<string, CardPortrait> portraits = new Dictionary<string, CardPortrait>();
 
@@ -39,6 +40,7 @@ namespace MultiplayerDeck
             var portrait = new CardPortrait();
             portraits.Add(key, portrait);
             var data = key == "Lucy" ? null : new GDECharacterData(key);
+            portrait.Name = data?.name;
             string path = key == "Lucy" ? "Image/Character/SkillButton/Small/58 Lucy_Default" : data.Face_SmallButton_Path;
             var life = AddressableLoadManager.ManageType.Battle;
             if (!string.IsNullOrEmpty(path))
@@ -74,6 +76,18 @@ namespace MultiplayerDeck
             DrawSprite(new Rect(face.width / 2 - size.x * portrait.Pivot.x,
                 face.height / 2 - size.y * (1 - portrait.Pivot.y), size.x, size.y), portrait.Sprite);
             GUI.EndGroup();
+        }
+
+        private static Rect PortraitRect(Rect frame, Sprite sprite)
+        {
+            // The portrait may occupy only part of an atlas. Fit the pixels we actually sample.
+            var uv = UnityEngine.Sprites.DataUtility.GetOuterUV(sprite);
+            float width = (uv.z - uv.x) * sprite.texture.width;
+            float height = (uv.w - uv.y) * sprite.texture.height;
+            if (width <= 0 || height <= 0) return Rect.zero;
+            float scale = Mathf.Min(frame.width / width, frame.height / height);
+            var size = new Vector2(width * scale, height * scale);
+            return new Rect(frame.center - size * .5f, size);
         }
 
         private static bool CanInspectMap => BattleSystem.instance == null && FieldSystem.instance != null &&
@@ -305,30 +319,6 @@ namespace MultiplayerDeck
                 Mathf.Clamp(anchor.yMin - gap - size, gap, Screen.height - size - gap), width, size);
         }
 
-        private Rect DrawBattleAvatars()
-        {
-            var bounds = BattleAvatarBounds(out float size, out float gap);
-            if (bounds.width == 0) return bounds;
-            float x = bounds.x, y = bounds.y;
-            foreach (var peer in TogetherManager.players)
-            {
-                if (peer == null || peer.IsUser(TogetherManager.currentUser.steamUser)) continue;
-                var hit = new Rect(x, y, size, size);
-                Fill(hit, edge, 4);
-                var face = new Rect(x + 2, y + 2, size - 4, size - 4);
-                if (peer.pixmap != null) GUI.DrawTexture(face, peer.pixmap, ScaleMode.ScaleToFit);
-                else
-                {
-                    Fill(face, surface, 3);
-                    GUI.Label(face, string.IsNullOrEmpty(peer.userName) ? "?" : System.Globalization.StringInfo.GetNextTextElement(peer.userName), avatarStyle);
-                }
-                if (hit.Contains(Event.current.mousePosition))
-                    GUI.Box(new Rect(Mathf.Min(x, Screen.width - 190), y - 25, 190, 24), Loc.Format("MD_RemotePartyPanel_ViewTeam", peer.userName));
-                if (GUI.Button(hit, GUIContent.none, GUIStyle.none)) selectedAvatar = peer;
-                x += size + gap;
-            }
-            return bounds;
-        }
         private void DrawMapPartyTarget(Rect voteArea)
         {
             var mouse = Event.current.mousePosition;

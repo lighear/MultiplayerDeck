@@ -10,6 +10,7 @@ namespace MultiplayerDeck
         private readonly RectTransform entry;
         private readonly Image backdrop;
         private readonly RectTransform panel;
+        private readonly RectTransform targets;
         private readonly Button dismiss;
 
         internal OverlayInputShield(Transform owner, UnityEngine.Events.UnityAction closeParty)
@@ -27,6 +28,8 @@ namespace MultiplayerDeck
             dismiss.onClick.AddListener(closeParty);
             dismiss.enabled = false;
             panel = MakeTarget(root.transform, "Open panel");
+            targets = MakeTarget(root.transform, "Investigator portraits");
+            SetRect(targets, Rect.zero);
         }
 
         private static RectTransform MakeTarget(Transform parent, string name)
@@ -39,12 +42,13 @@ namespace MultiplayerDeck
             return rect;
         }
 
-        internal void Place(Rect button, Rect content, bool dimBackground = false, bool dismissOnClick = false)
+        internal void Place(Rect button, Rect content, bool dimBackground = false, bool dismissOnClick = false, Rect flyout = default)
         {
             dismiss.enabled = dismissOnClick;
             backdrop.color = dimBackground ? new Color(.02f, .04f, .08f, .54f) : Color.clear;
             SetRect(entry, button);
             SetRect(panel, content);
+            SetRect(targets, flyout);
         }
 
         private static void SetRect(RectTransform target, Rect bounds)

@@ -60,7 +60,19 @@ namespace MultiplayerDeck
             if (Event.current.type != EventType.Repaint) return;
             string title = RoomDeparture.Status, detail = RoomDeparture.StatusDetail;
             Color accent = mint;
-            if (FieldBattleLaunch.WaitingForChoice)
+            if (AllyCastSession.CastFailed)
+            {
+                title = Loc.Text("MD_AllyCast_Failed");
+                detail = null;
+                accent = amber;
+            }
+            else if (AllyCastSession.Locked || AllyCastSession.Picking && AllyCastSession.Rejected)
+            {
+                title = Loc.Text(AllyCastSession.Locked ? "MD_AllyCast_Wait" : "MD_AllyCast_Changed");
+                detail = null;
+                accent = amber;
+            }
+            else if (FieldBattleLaunch.WaitingForChoice)
             {
                 title = Loc.Text("MD_RoomStyles_BattleInvite");
                 detail = Loc.Text("MD_RoomStyles_AfterChoice");

@@ -158,6 +158,7 @@ namespace MultiplayerDeck
 
         public void Vote(VoteTheme voteTheme, bool cancel = false)
         {
+            if (voteTheme == VoteTheme.TurnEnd && AllyCastSession.Locked && !cancel) return;
             VoteSession session = GetVote(voteTheme);
             if (session == null)
             {

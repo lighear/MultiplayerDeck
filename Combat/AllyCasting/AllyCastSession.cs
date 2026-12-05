@@ -1,0 +1,283 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using MultiplayerDeck.Network.Messages;
+using UnityEngine;
+
+namespace MultiplayerDeck
+{
+    internal static class AllyCastSession
+    {
+        private static string battleId, selection;
+        private static BattleSystem battle;
+        private static Skill selected, reservedSkill;
+        private static BattleChar reservedTarget;
+        private static AllyCastMessage outgoing, reservation;
+        private static ulong senderId;
+        private static bool spentAction;
+        private static float pollAt, retryAt, expiresAt, noticeUntil;
+        private static readonly Dictionary<ulong, AllyCastOffer> offers = new Dictionary<ulong, AllyCastOffer>();
+        private static readonly Dictionary<ulong, AllyCastTarget[]> previews = new Dictionary<ulong, AllyCastTarget[]>();
+        private static readonly Dictionary<(ulong, string), AllyCastMessage> finished = new Dictionary<(ulong, string), AllyCastMessage>();
+
+        internal static bool Locked => (outgoing != null || reservation != null) && battle != null && battle == BattleSystem.instance;
+        internal static bool Picking => selected != null && battle != null && battle.TargetSelecting && battle.SelectedSkill == selected;
+        internal static bool GroupTarget => Picking && (selected.TargetTypeKey == GameDataEditor.GDEItemKeys.s_targettype_all_ally ||
+            selected.TargetTypeKey == GameDataEditor.GDEItemKeys.s_targettype_all);
+        internal static bool Rejected => Time.unscaledTime < noticeUntil;
+        private static float failedUntil;
+        internal static bool CastFailed => battleId != null && Time.unscaledTime < failedUntil;
+        internal static AllyCastTarget[] Targets(ulong player) => previews.TryGetValue(player, out var rows) ? rows : null;
+        private static void Send(AllyCastMessage m) => MessageDispatcher.SendTo(m, m.Recipient);
+        private static bool Unvoted => !VoteManager.Instance.HasLocalPlayerVotedYes(VoteManager.VoteTheme.TurnEnd);
+
+        private static bool InBattle()
+        {
+            var id = BattlePartyStatusMessage.CurrentBattle;
+            if (id == battleId) return id != null;
+            bool restore = Locked && battle == BattleSystem.instance && !battle.ClearEnabled;
+            var old = battle;
+            outgoing = reservation = null;
+            reservedSkill = selected = null; reservedTarget = null;
+            offers.Clear(); previews.Clear(); finished.Clear();
+            selection = null; noticeUntil = failedUntil = 0;
+            battleId = id;
+            battle = id == null ? null : BattleSystem.instance;
+            if (restore && old.ActWindow != null) old.ActWindow.On = true;
+            return id != null;
+        }
+
+        internal static void Tick()
+        {
+            if (!InBattle()) return;
+            float now = Time.unscaledTime;
+            if (Locked)
+            {
+                ulong other = outgoing?.Recipient ?? senderId;
+                if (!TogetherManager.players.Any(p => p.steamUser.m_SteamID == other))
+                {
+                    if (outgoing != null)
+                    {
+                        bool committed = outgoing.Step == AllyCastStep.Commit;
+                        if (committed) failedUntil = now + 5f;
+                        EndOutgoing(committed);
+                    }
+                    else { ClearReservation(); if (!battle.ClearEnabled) battle.ActWindow.On = true; }
+                }
+                else if (now > expiresAt)
+                {
+                    if (outgoing != null)
+                    {
+                        bool committed = outgoing.Step == AllyCastStep.Commit;
+                        if (committed) failedUntil = now + 5f;
+                        else Send(outgoing.Reply(other, AllyCastStep.Cancel));
+                        EndOutgoing(committed);
+                    }
+                    else
+                    {
+                        var rejected = reservation.Reply(senderId, AllyCastStep.Rejected);
+                        finished[(senderId, reservation.Attempt)] = rejected;
+                        ClearReservation();
+                        if (!battle.ClearEnabled) battle.ActWindow.On = true;
+                        Send(rejected);
+                    }
+                }
+                else if (now >= retryAt)
+                {
+                    retryAt = now + .7f;
+                    Send(outgoing ?? reservation.Reply(senderId, AllyCastStep.Ready));
+                }
+                return;
+            }
+            var card = battle.TargetSelecting && battle.ActWindow.On && !battle.ClearEnabled && !battle.DelayWait &&
+                Unvoted && AllyCastOffer.Supports(battle.SelectedSkill) && AllyCastExecution.OwnsCard(battle, battle.SelectedSkill)
+                ? battle.SelectedSkill : null;
+            if (selected != card)
+            {
+                selected = card; previews.Clear(); pollAt = 0; noticeUntil = 0;
+                selection = card == null ? null : Guid.NewGuid().ToString("N");
+            }
+            if (card == null || now < pollAt) return;
+            pollAt = now + 1.25f;
+            var record = card.CharinfoSkilldata;
+            var dto = new SkillNetworkDTO { SkillKey = BattleSyncManager.GetSkillKey(card), MasterKey = card.Master.IsLucy ? "Lucy" : card.Master.Info.KeyData,
+                Seed = record?.Seed ?? 0, ExtendedKey = record?.SKillExtended?.Data?.Key ?? "" };
+            foreach (var peer in ExchangeRecipientPicker.Teammates())
+                Send(new AllyCastMessage { Battle = battleId, Selection = selection, Recipient = peer.steamUser.m_SteamID,
+                    Step = AllyCastStep.Inspect, Card = dto, Basic = card.BasicSkill, Free = card.FreeUse });
+        }
+
+        internal static bool Choose(ulong peer, AllyCastTarget row)
+        {
+            if (!Picking || Locked || !battle.ActWindow.On || row.CasterSlot == -1 ||
+                Targets(peer)?.Any(t => t.Slot == row.Slot && t.Ticket == row.Ticket) != true || !CanPay()) return false;
+            outgoing = new AllyCastMessage { Battle = battleId, Selection = selection, Attempt = Guid.NewGuid().ToString("N"),
+                Recipient = peer, Step = AllyCastStep.Prepare, Slot = row.Slot, CasterSlot = row.CasterSlot, Ticket = row.Ticket,
+                Cost = Mathf.Max(0, selected.FreeUse ? 0 : selected.AP) };
+            expiresAt = Time.unscaledTime + 8f;
+            retryAt = Time.unscaledTime + .7f;
+            battle.ActWindow.On = false;
+            Send(outgoing);
+            return true;
+        }
+
+        private static bool CanPay()
+        {
+            var hand = selected?.OriginalSelectSkill ?? selected;
+            return Picking && !battle.ClearEnabled && !battle.DelayWait && Unvoted && AllyCastExecution.OwnsCard(battle, selected) &&
+                !hand.Master.IsDead && !hand.Master.GetStat.Vanish && (!hand.Master.GetStat.Stun || hand.CanUseStun) && !hand.NotAvailable &&
+                (selected.FreeUse || selected.AP <= battle.AllyTeam.AP) &&
+                hand.AllExtendeds.All(e => e.Terms() && e.ButtonSelectTerms());
+        }
+
+        internal static void Receive(ulong peer, AllyCastMessage m)
+        {
+            if (!InBattle() || m.Battle != battleId) return;
+            switch (m.Step)
+            {
+                case AllyCastStep.Inspect:
+                    if (m.Card == null || string.IsNullOrEmpty(m.Card.SkillKey)) return;
+                    var reply = m.Reply(peer, AllyCastStep.Targets);
+                    try
+                    {
+                        if (!offers.TryGetValue(peer, out var offer) || offer.Selection != m.Selection)
+                            offers[peer] = offer = new AllyCastOffer(m);
+                        reply.Targets = offer.Describe();
+                    }
+                    catch (Exception ex)
+                    {
+                        Debug.LogWarning($"[AllyCast] Cannot preview {m.Card.SkillKey}: {ex.Message}");
+                        reply.Targets = Array.Empty<AllyCastTarget>();
+                    }
+                    Send(reply); return;
+                case AllyCastStep.Targets:
+                    if (m.Selection == selection && Picking) previews[peer] = m.Targets;
+                    return;
+                case AllyCastStep.Prepare:
+                case AllyCastStep.Cancel:
+                case AllyCastStep.Commit:
+                    ReceiveRequest(peer, m); return;
+                case AllyCastStep.Ready:
+                    if (!MatchesOutgoing(peer, m)) { Send(m.Reply(peer, AllyCastStep.Cancel)); return; }
+                    if (outgoing.Step == AllyCastStep.Prepare)
+                    {
+                        if (!CanPay() || outgoing.Cost != (selected.FreeUse ? 0 : selected.AP))
+                        {
+                            Send(m.Reply(peer, AllyCastStep.Cancel)); EndOutgoing(false); return;
+                        }
+                        try { spentAction = AllyCastExecution.Pay(battle, selected, outgoing.Cost); }
+                        catch (Exception ex)
+                        {
+                            Debug.LogException(ex);
+                            Send(m.Reply(peer, AllyCastStep.Cancel));
+                            failedUntil = Time.unscaledTime + 5f;
+                            EndOutgoing(true);
+                            return;
+                        }
+                        outgoing.Step = AllyCastStep.Commit;
+                        expiresAt = Time.unscaledTime + 30f;
+                    }
+                    Send(outgoing); return;
+                case AllyCastStep.Done:
+                case AllyCastStep.Failed:
+                    if (MatchesOutgoing(peer, m) && outgoing.Step == AllyCastStep.Commit)
+                    {
+                        if (m.Step == AllyCastStep.Failed) failedUntil = Time.unscaledTime + 5f;
+                        spentAction |= m.ExtraAction;
+                        EndOutgoing(true);
+                    }
+                    return;
+                case AllyCastStep.Rejected:
+                    if (MatchesOutgoing(peer, m))
+                    {
+                        bool committed = outgoing.Step == AllyCastStep.Commit;
+                        if (committed) failedUntil = Time.unscaledTime + 5f;
+                        EndOutgoing(committed);
+                    }
+                    return;
+            }
+        }
+
+        private static bool MatchesOutgoing(ulong peer, AllyCastMessage m) =>
+            outgoing != null && outgoing.Recipient == peer && outgoing.Attempt == m.Attempt && outgoing.Selection == m.Selection;
+
+        private static void EndOutgoing(bool paid)
+        {
+            outgoing = null;
+            if (paid)
+            {
+                selected = null; previews.Clear();
+                if (!battle.ClearEnabled) battle.StartCoroutine(spentAction ? battle.EnemyTurn(false) : battle.ActAfter());
+            }
+            else
+            {
+                noticeUntil = Time.unscaledTime + 3f;
+                pollAt = 0;
+                if (!battle.ClearEnabled) battle.ActWindow.On = true;
+            }
+            spentAction = false;
+        }
+
+        private static void ReceiveRequest(ulong peer, AllyCastMessage m)
+        {
+            var key = (peer, m.Attempt);
+            if (finished.TryGetValue(key, out var prior)) { Send(prior); return; }
+            bool reserved = reservation?.Attempt == m.Attempt && reservation.Selection == m.Selection && senderId == peer;
+            if (m.Step == AllyCastStep.Prepare)
+            {
+                if (!reserved)
+                {
+                    if (Locked || battle.ClearEnabled || battle.DelayWait || battle.ListWait || !battle.ActWindow.On ||
+                        battle.TargetSelecting || !Unvoted || !offers.TryGetValue(peer, out var offer) ||
+                        offer.Selection != m.Selection || !Resolve(offer, m))
+                    {
+                        Send(finished[key] = m.Reply(peer, AllyCastStep.Rejected)); return;
+                    }
+                    reservation = m; senderId = peer; retryAt = Time.unscaledTime + .7f;
+                    expiresAt = Time.unscaledTime + 30f;
+                    battle.ActWindow.On = false;
+                }
+                Send(m.Reply(peer, AllyCastStep.Ready)); return;
+            }
+            if (m.Step == AllyCastStep.Cancel)
+            {
+                finished[key] = m.Reply(peer, AllyCastStep.Rejected);
+                if (reserved) { ClearReservation(); battle.ActWindow.On = true; }
+                return;
+            }
+            if (!reserved) return;
+            var result = m.Reply(peer, AllyCastStep.Done);
+            finished[key] = result; // claim the attempt before any script or callback runs
+            var skill = reservedSkill;
+            var target = reservedTarget;
+            int cost = reservation.Cost;
+            ClearReservation();
+            try
+            {
+                if (battle.ClearEnabled || skill.Master.IsDead || target == null || !BattleSystem.IsSelect(target, skill))
+                {
+                    result.Step = AllyCastStep.Failed;
+                    if (!battle.ClearEnabled) battle.ActWindow.On = true;
+                    return;
+                }
+                Debug.Log($"[AllyCast] {m.Attempt} {BattleSyncManager.GetSkillKey(skill)} caster={skill.Master.Info.KeyData} target={target.Info.KeyData}");
+                result.ExtraAction = AllyCastExecution.Cast(battle, skill, target, cost);
+            }
+            catch (Exception ex) { result.Step = AllyCastStep.Failed; Debug.LogException(ex); }
+            finally { Send(result); }
+        }
+
+        private static bool Resolve(AllyCastOffer offer, AllyCastMessage request)
+        {
+            try { return offer.Resolve(request, out reservedSkill, out reservedTarget); }
+            catch (Exception ex)
+            {
+                Debug.LogException(ex);
+                reservedSkill = null; reservedTarget = null;
+                return false;
+            }
+        }
+
+        private static void ClearReservation() { reservation = null; reservedTarget = null; reservedSkill = null; }
+    }
+}

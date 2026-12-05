@@ -197,12 +197,7 @@ namespace MultiplayerDeck
 
                 // Follow Skill.CharToSkills so both the live extension and the persistent slot
                 // are initialized, including native enforce flags and caster references.
-                var record = new CharInfoSkillData(new Data_Skill { SkillKey = dto.SkillKey, Seed = dto.Seed, ExtendedKey = dto.ExtendedKey });
-                var original = new Skill();
-                original.Init(record, master, master.MyTeam);
-                skill = original.CloneSkill(false, null, original.AllExtendeds);
-                record.SkillInfo = skill.MySkill;
-                skill.CharinfoSkilldata = record;
+                skill = RebuildFor(dto, master);
             }
 
             if (skill != null)
@@ -210,6 +205,17 @@ namespace MultiplayerDeck
                 Remember(skill.CharinfoSkilldata, dto);
                 SharedItemEffects.Restore(skill);
             }
+            return skill;
+        }
+
+        internal static Skill RebuildFor(SkillNetworkDTO dto, BattleChar master)
+        {
+            var record = new CharInfoSkillData(new Data_Skill { SkillKey = dto.SkillKey, Seed = dto.Seed, ExtendedKey = dto.ExtendedKey });
+            var original = new Skill();
+            original.Init(record, master, master.MyTeam);
+            var skill = original.CloneSkill(false, null, original.AllExtendeds);
+            record.SkillInfo = skill.MySkill;
+            skill.CharinfoSkilldata = record;
             return skill;
         }
 
