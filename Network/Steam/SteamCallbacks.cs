@@ -17,10 +17,6 @@ namespace MultiplayerDeck.Network
 
         protected static Callback<LobbyChatMsg_t> LobbyChatMsg;
 
-        protected static Callback<LobbyMatchList_t> LobbyMatchList;
-
-        protected static Callback<LobbyCreated_t> LobbyCreated;
-
         protected static Callback<GameLobbyJoinRequested_t> GameLobbyJoinRequested;
 
         protected static Callback<AvatarImageLoaded_t> AvatarImageLoaded;
@@ -36,8 +32,6 @@ namespace MultiplayerDeck.Network
                 SteamCallbacks.LobbyDataUpdate = Callback<LobbyDataUpdate_t>.Create(new Callback<LobbyDataUpdate_t>.DispatchDelegate(SteamCallbacks.onLobbyDataUpdate));
                 SteamCallbacks.LobbyChatUpdate = Callback<LobbyChatUpdate_t>.Create(new Callback<LobbyChatUpdate_t>.DispatchDelegate(SteamCallbacks.onLobbyChatUpdate));
                 SteamCallbacks.LobbyChatMsg = Callback<LobbyChatMsg_t>.Create(new Callback<LobbyChatMsg_t>.DispatchDelegate(SteamCallbacks.onLobbyChatMessage));
-                SteamCallbacks.LobbyMatchList = Callback<LobbyMatchList_t>.Create(new Callback<LobbyMatchList_t>.DispatchDelegate(SteamCallbacks.onLobbyMatchList));
-                SteamCallbacks.LobbyCreated = Callback<LobbyCreated_t>.Create(new Callback<LobbyCreated_t>.DispatchDelegate(SteamCallbacks.onLobbyCreated));
                 SteamCallbacks.GameLobbyJoinRequested = Callback<GameLobbyJoinRequested_t>.Create(new Callback<GameLobbyJoinRequested_t>.DispatchDelegate(SteamCallbacks.onGameLobbyJoinRequested));
                 SteamCallbacks.AvatarImageLoaded = Callback<AvatarImageLoaded_t>.Create(new Callback<AvatarImageLoaded_t>.DispatchDelegate(SteamCallbacks.onAvatarImageLoaded));
                 SteamCallbacks.PersonaStateChange = Callback<PersonaStateChange_t>.Create(new Callback<PersonaStateChange_t>.DispatchDelegate(SteamCallbacks.onPersonaStateChange));
@@ -151,7 +145,9 @@ namespace MultiplayerDeck.Network
             Debug.Log("Lobby Match List: " + lobbiesMatching);
             for (int i = 0; i < lobbiesMatching; i++)
             {
-                NetworkHelper.lobbies.Add(new SteamLobby(NetworkHelper.steam, SteamMatchmaking.GetLobbyByIndex(i)));
+                var id = SteamMatchmaking.GetLobbyByIndex(i);
+                if (SteamMatchmaking.GetLobbyData(id, SteamIntegration.LobbyModKey) == SteamIntegration.LobbyModValue)
+                    NetworkHelper.lobbies.Add(new SteamLobby(NetworkHelper.steam, id));
             }
         }
 
@@ -162,6 +158,9 @@ namespace MultiplayerDeck.Network
 
         public static void onLobbyCreated(EResult result, ulong lobby)
         {
+            if (result != EResult.k_EResultOK) return;
+            if (!SteamMatchmaking.SetLobbyData(new CSteamID(lobby), SteamIntegration.LobbyModKey, SteamIntegration.LobbyModValue))
+                Debug.LogWarning("[Steam] Could not publish MultiplayerDeck lobby marker: " + lobby);
             Debug.Log(string.Concat(new string[]
             {
                 "Lobby Created: ",

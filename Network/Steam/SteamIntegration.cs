@@ -18,12 +18,30 @@ namespace MultiplayerDeck.Network
 
         public static RemotePlayer GetPlayer(CSteamID steamID) => TogetherManager.players.FirstOrDefault(p => p.IsUser(steamID));
         public RemotePlayer MakeCurrentUser() => new RemotePlayer(SteamUser.GetSteamID());
-        public void CreateLobby() => SteamMatchmaking.CreateLobby((ELobbyType)2, 4);
+        internal const string LobbyModKey = "MD_mod";
+        internal const string LobbyModValue = "MultiplayerDeck";
+        private CallResult<LobbyCreated_t> createResult;
+        private CallResult<LobbyMatchList_t> searchResult;
+
+        public void CreateLobby()
+        {
+            if (createResult == null) createResult = CallResult<LobbyCreated_t>.Create((result, failed) =>
+            {
+                if (!failed && result.m_eResult == EResult.k_EResultOK) SteamCallbacks.onLobbyCreated(result);
+                else Debug.LogWarning("[Steam] Lobby creation failed: " + result.m_eResult);
+            });
+            if (!createResult.IsActive()) createResult.Set(SteamMatchmaking.CreateLobby(ELobbyType.k_ELobbyTypePublic, 4));
+        }
         public void SetLobbyPrivate(bool priv) => SteamMatchmaking.SetLobbyType(TogetherManager.currentLobby.GetID(), (ELobbyType)(priv ? 1 : 2));
         public void GetLobbies()
         {
-            SteamMatchmaking.AddRequestLobbyListDistanceFilter((ELobbyDistanceFilter)3);
-            SteamMatchmaking.RequestLobbyList();
+            if (searchResult == null) searchResult = CallResult<LobbyMatchList_t>.Create((result, failed) =>
+            {
+                if (!failed) SteamCallbacks.onLobbyMatchList(result);
+            });
+            SteamMatchmaking.AddRequestLobbyListStringFilter(LobbyModKey, LobbyModValue, ELobbyComparison.k_ELobbyComparisonEqual);
+            SteamMatchmaking.AddRequestLobbyListDistanceFilter(ELobbyDistanceFilter.k_ELobbyDistanceFilterWorldwide);
+            searchResult.Set(SteamMatchmaking.RequestLobbyList());
         }
 
         internal void CloseRoom()

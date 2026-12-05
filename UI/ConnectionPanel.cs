@@ -12,6 +12,7 @@ namespace MultiplayerDeck
         private string connectionNotice;
         private string inviteAddress;
         private bool manualAddress;
+        private bool friendsOnly;
         private LanManager Lan => NetworkHelper.lan ?? (NetworkHelper.lan = new LanManager());
         private string InviteAddress
         {
@@ -62,10 +63,15 @@ namespace MultiplayerDeck
                 connectionNotice = Loc.Text("MD_ConnectionPanel_JoinHint");
             }
             GUILayout.EndHorizontal();
-            foreach (var room in NetworkHelper.lobbies)
+            friendsOnly = GUILayout.Toggle(friendsOnly, Loc.Text("MD_ConnectionPanel_FriendsOnly"));
+            foreach (var room in VisibleSteamRooms())
                 if (GUILayout.Button(Loc.Format("MD_ConnectionPanel_JoinSteam", room.owner, room.GetMemberCount(), room.GetCapacity()), entryStyle))
                     room.Join();
         }
+
+        private System.Collections.Generic.IEnumerable<SteamLobby> VisibleSteamRooms() => friendsOnly
+            ? NetworkHelper.lobbies.Where(room => Steamworks.SteamFriends.HasFriend(room.ownerID, Steamworks.EFriendFlags.k_EFriendFlagImmediate))
+            : NetworkHelper.lobbies;
 
         private void DrawLan()
         {

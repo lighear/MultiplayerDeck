@@ -72,7 +72,8 @@ MD_Joey_HealingFormula,Text,,(치유력의 15% + 1),(15% of Healing Power + 1),�
 MD_Leryn_HealingFormula,Text,,(레린 치유력의 80%),(80% of Leryn's Healing Power),（レーリンの治癒力の80%）,（蕾琳治疗力的80%）,（蕾琳治療力的80%）
 MD_Momori_MaxHealthFormula,Text,,(자신의 최대 체력),(Max HP),（自身の最大HP）,（自身最大生命值）,（自身最大生命值）
 MD_ShadowPriest_AttackFormula,Text,,(공격력의 35% + 5),(35% of Attack Power + 5),（攻撃力の35%＋5）,（攻击力的35%＋5）,（攻擊力的35%＋5）
-MD_ConnectionPanel_SteamFriends,Text,,Steam 친구,Steam Friends,Steamフレンド,Steam 好友,Steam 好友
+MD_ConnectionPanel_SteamFriends,Text,,Steam,Steam,Steam,Steam,Steam
+MD_ConnectionPanel_FriendsOnly,Text,,친구의 방만 표시,Only show friends' lobbies,フレンドのルームのみ表示,仅显示好友房间,僅顯示好友房間
 MD_ConnectionPanel_Lan,Text,,LAN,LAN,LAN,局域网,區域網路
 MD_ConnectionPanel_SteamUnavailable,Text,,Steam을 이용할 수 없습니다. 같은 네트워크에서는 LAN으로 플레이할 수 있습니다.,Steam is unavailable. Players on the same network can use LAN.,Steamが利用できません。同じネットワークのプレイヤーはLANで接続できます。,Steam 尚未就绪。同一网络的玩家可以使用局域网。,Steam 尚未就緒。同一網路下的玩家可透過區域網路連線。
 MD_ConnectionPanel_SwitchLan,Text,,LAN으로 전환,Switch to LAN,LANに切り替え,切换到局域网,切換至區域網路
