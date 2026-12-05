@@ -68,15 +68,28 @@ namespace MultiplayerDeck
             }
             else if (FieldBattleLaunch.WaitingAtNode)
             {
-                title = Loc.Text("MD_RoomStyles_WaitForHost");
+                title = Loc.Text(FieldBattleLaunch.NodeNotice ?? "MD_RoomStyles_ConfirmNode");
                 detail = null;
                 accent = amber;
             }
             else if (BattleSyncManager.Instance.battleStartDeckManager.Waiting)
             {
                 var opening = BattleSyncManager.Instance.battleStartDeckManager;
-                title = Loc.Format("MD_RoomStyles_BattleReady", opening.Entered, opening.Expected);
-                detail = Loc.Text("MD_RoomStyles_AfterEvent");
+                if (FieldBattleLaunch.InNodeBattle && string.IsNullOrEmpty(opening.BattleId))
+                {
+                    title = Loc.Text(FieldBattleLaunch.NodeNotice ?? "MD_RoomStyles_HostJoining");
+                    detail = FieldBattleLaunch.NodeNotice == null ? null : Loc.Text("MD_RoomStyles_HostJoining");
+                }
+                else
+                {
+                    title = Loc.Format("MD_RoomStyles_BattleReady", opening.Entered, opening.Expected);
+                    detail = Loc.Text(FieldBattleLaunch.NodeNotice ?? "MD_RoomStyles_AfterEvent");
+                }
+            }
+            else if (FieldBattleLaunch.NodeNotice != null)
+            {
+                title = Loc.Text(FieldBattleLaunch.NodeNotice);
+                detail = null;
             }
             else if (SharedProphecy.WaitingForParty)
             {

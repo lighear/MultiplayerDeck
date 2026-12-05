@@ -17,7 +17,12 @@ namespace MultiplayerDeck
         private static bool queued, receiving;
         private static string starting;
         private static BattleStartMessage proposal;
-        private static string localNodeRequest;
+        private static BattleStartMessage lastConfirmedNode;
+        private static string PreviousNodeId => lastConfirmedNode != null && OnEncounterMap(lastConfirmedNode) ? lastConfirmedNode.Id : null;
+        private static Vector2? stepFrom;
+        private static MapTile proposalOrigin;
+        private static string nodeNotice;
+        private static float noticeUntil;
         private static Rigidbody2D heldBody;
         private static RigidbodyConstraints2D heldAxes;
         private static string acceptedProposal;
@@ -28,8 +33,21 @@ namespace MultiplayerDeck
         private static bool returningFromNode;
 
         internal static bool WaitingForChoice => pending != null && ChoiceOpen(enteringEvent);
-        internal static bool WaitingAtNode => localNodeRequest != null && lobby == TogetherManager.ActiveLobby &&
-            lobby != null && !lobby.IsOwner() && (proposal?.Id == localNodeRequest || pending?.Id == localNodeRequest);
+        internal static bool WaitingAtNode => lobby != null && lobby == TogetherManager.ActiveLobby && !lobby.IsOwner() &&
+            (proposal?.NodeX >= 0 || pending?.NodeX >= 0);
+        internal static string NodeNotice => lobby == TogetherManager.ActiveLobby && Time.unscaledTime < noticeUntil ? nodeNotice : null;
+        internal static bool InNodeBattle => nodeBattleMap != null;
+        internal static bool ReservedNode(Vector2 pos) => pending?.NodeX >= 0 && pending.NodeX == pos.x && pending.NodeY == pos.y && OnEncounterMap(pending);
+
+        private static void HoldMovement()
+        {
+            var body = FieldSystem.instance?.Playercontrol?.rigiedbody;
+            if (body == null || heldBody != null) return;
+            heldBody = body;
+            heldAxes = RigidbodyConstraints2D.FreezePosition & ~body.constraints;
+            body.velocity = Vector2.zero;
+            body.constraints |= heldAxes;
+        }
 
         internal static void ReleaseMovementIfFinished()
         {
@@ -55,13 +73,26 @@ namespace MultiplayerDeck
         {
             if (lobby == TogetherManager.ActiveLobby) return;
             lobby = TogetherManager.ActiveLobby;
-            outgoing = pending = proposal = null;
+            outgoing = pending = proposal = lastConfirmedNode = null;
             proposedEvent = enteringEvent = null;
             acceptedProposal = null;
-            localNodeRequest = null;
+            proposalOrigin = null;
+            nodeNotice = null;
             starting = null;
             queued = false;
             seen.Clear();
+        }
+
+        // PlayerCollider assigns the new hex before it calls UpdateMove.
+        [HarmonyPatch(typeof(StageSystem), nameof(StageSystem.PlayerCollider))]
+        private static class TrackStep
+        {
+            private static void Prefix(StageSystem __instance)
+            {
+                if (TogetherManager.ActiveLobby == null || MultiplayerDeck_Plugin.IsLobbyOwner) return;
+                stepFrom = __instance.PlayerPos;
+            }
+            private static void Postfix() => stepFrom = null;
         }
 
         // Vanilla turns the touched tile into a road as soon as BattleStart returns,
@@ -185,7 +216,8 @@ namespace MultiplayerDeck
         private static bool Propose(BattleStartMessage request)
         {
             CheckLobby();
-            if (lobby == null || lobby.IsOwner() || receiving) return true;
+            if (lobby == null || receiving) return true;
+            if (lobby.IsOwner()) return !(pending?.NodeX >= 0);
             if (proposal == null && pending == null && starting == null && !FieldSystem.instance.BattleStartFlag)
             {
                 request.Id = Guid.NewGuid().ToString("N");
@@ -193,18 +225,13 @@ namespace MultiplayerDeck
                 request.StageKey = StageSystem.instance?.Map?.StageData?.Key;
                 request.MapGeneration = StageMapTransfer.CurrentGeneration;
                 SetNode(request);
-                localNodeRequest = request.NodeX >= 0 ? request.Id : null;
                 proposal = request;
-                if (localNodeRequest != null)
+                if (request.NodeX >= 0)
                 {
-                    var body = FieldSystem.instance.Playercontrol?.rigiedbody;
-                    if (body != null && heldBody == null)
-                    {
-                        heldBody = body;
-                        heldAxes = RigidbodyConstraints2D.FreezePosition & ~body.constraints;
-                        body.velocity = Vector2.zero;
-                        body.constraints |= heldAxes;
-                    }
+                    request.PreviousNodeId = PreviousNodeId;
+                    proposalOrigin = stepFrom.HasValue && stepFrom.Value != sourceNode.Pos
+                        ? sourceNode.MyMap.MapObject[(int)stepFrom.Value.x, (int)stepFrom.Value.y] : null;
+                    HoldMovement();
                 }
                 var parent = FieldSystem.instance.RandomEventUITrans;
                 proposedEvent = UIManager.AllUI.OfType<RandomEventUI>()
@@ -215,6 +242,61 @@ namespace MultiplayerDeck
                          (ui.MainScript is RE_GrandCasino && request.QueueData == GDEItemKeys.EnemyQueue_Casino_Queue)));
             }
             return false;
+        }
+
+        // BattleStart_MapEnemy rolls the queue and starts loading the scene in one call.
+        // Use its enemy pools, RNG stream and bounded rerolls before anyone loads.
+        private static BattleStartMessage ReserveNode(MapTile tile, BattleStartMessage request)
+        {
+            var monster = (TileTypes.Monster)tile.Info.Type;
+            var stage = tile.MyMap.StageData;
+            var save = PlayData.TSavedata;
+            var history = save.EnemyQueueList.ToList();
+            int count = save.StageBattleNum;
+            var queue = monster.Queue;
+            bool random = queue == null;
+            if (random)
+            {
+                var pool = save.StageBattleNum >= stage.StrongEnemyNum && stage.EventEnemy.Count > 0
+                    ? stage.EventEnemy : stage.FieldEnemy;
+                queue = pool.Random(RandomClassKey.Enemy);
+                for (int i = 0; i < 10; i++)
+                {
+                    queue = pool.Random(RandomClassKey.Enemy);
+                    if (history.Contains(queue.Key)) continue;
+                    history.Add(queue.Key);
+                    break;
+                }
+                count++;
+            }
+            var encounter = new BattleStartMessage {
+                Id = request.Id, Stage = request.Stage, StageKey = request.StageKey, MapGeneration = request.MapGeneration,
+                NodeX = request.NodeX, NodeY = request.NodeY, QueueData = queue.Key, Map = stage.BattleMap.Key,
+                // StageSystem passes the tile flag as BattleStart's third argument for fixed queues.
+                NormalBattle = random || tile.Info.Cursed, Cursed = random && tile.Info.Cursed, RewardKey = "", Preset = "",
+                Mist = BloodMistMessage.Capture(), EncounterCount = count, EncounterHistory = history.ToArray()
+            };
+            Debug.Log($"[FieldBattle] Reserved id={encounter.Id} node={tile.Pos} queue={queue.Key} count={count}");
+            return encounter;
+        }
+
+        private static void AcceptNode(BattleStartMessage message)
+        {
+            bool conflict = proposal?.NodeX >= 0 && (proposal.NodeX != message.NodeX || proposal.NodeY != message.NodeY);
+            if (conflict && proposalOrigin != null && proposalOrigin.MyMap == StageSystem.instance.Map)
+            {
+                var stage = StageSystem.instance;
+                var center = proposalOrigin.HexTileComponent.PosEnter.bounds.center;
+                var body = FieldSystem.instance.Playercontrol.rigiedbody;
+                body.velocity = Vector2.zero;
+                stage.Player.transform.position = new Vector3(center.x, center.y, stage.Player.transform.position.z);
+                body.position = center;
+                stage.PlayerPos = proposalOrigin.Pos;
+                Debug.Log($"[FieldBattle] Retained node=({proposal.NodeX},{proposal.NodeY}) returned={stage.PlayerPos} accepted={message.Id}");
+            }
+            nodeNotice = conflict ? "MD_RoomStyles_NodeRetained" : proposal?.Id == message.Id ? null : "MD_RoomStyles_BattleInvite";
+            noticeUntil = Time.unscaledTime + 5f;
+            HoldMovement();
         }
 
         internal static void Announce(BattleStartMessage message)
@@ -240,6 +322,7 @@ namespace MultiplayerDeck
             {
                 message.EncounterCount = PlayData.TSavedata.StageBattleNum;
                 message.EncounterHistory = PlayData.TSavedata.EnemyQueueList.ToArray();
+                if (message.NodeX >= 0) lastConfirmedNode = message;
             }
             outgoing = message;
             MessageDispatcher.Send(message);
@@ -268,19 +351,20 @@ namespace MultiplayerDeck
             if (!TogetherManager.players.Any(p => p.IsUser(player.steamUser))) return;
             if (!lobby.IsOwner())
             {
-                if (!player.IsUser(lobby.ownerID) || message.RollOnHost || seen.Contains(message.Id)) return;
-                enteringEvent = proposal?.Id == message.Id ? proposedEvent : null;
-                proposal = null;
+                if (!player.IsUser(lobby.ownerID) || message.RollOnHost) return;
             }
-            else if (player.IsUser(lobby.ownerID) || pending != null || starting != null || BattleSystem.instance != null) return;
-            if (lobby.IsOwner() && message.NodeX >= 0 && !(FindNode(message)?.Info.Type is TileTypes.Monster))
+            else if (player.IsUser(lobby.ownerID)) return;
+            else if (pending != null || starting != null || BattleSystem.instance != null || FieldSystem.instance?.BattleStartFlag == true) return;
+            if (seen.Contains(message.Id)) return;
+            // A delayed proposal from before A must not start B after everyone returns.
+            if (lobby.IsOwner() && message.NodeX >= 0 &&
+                (message.PreviousNodeId != PreviousNodeId || !(FindNode(message)?.Info.Type is TileTypes.Monster)))
             {
                 MessageDispatcher.SendTo(new NodeRequestCancelled { Id = message.Id }, player.steamUser.m_SteamID);
                 return;
             }
-            if (seen.Contains(message.Id)) return;
             var battle = BattleSystem.instance;
-            if (!message.RollOnHost && (starting == message.QueueData || (battle != null && !battle.ClearEnabled &&
+            if (message.NodeX < 0 && !message.RollOnHost && (starting == message.QueueData || (battle != null && !battle.ClearEnabled &&
                 battle.MainQueueData?.Key == message.QueueData)))
             {
                 if (!lobby.IsOwner()) message.Mist?.Apply(true);
@@ -288,7 +372,20 @@ namespace MultiplayerDeck
             }
             // A peer may still be settling the previous boss when the host rolls the blood mist encounter.
             seen.Add(message.Id);
-            pending = message;
+            if (!lobby.IsOwner())
+            {
+                if (message.NodeX >= 0) AcceptNode(message);
+                enteringEvent = proposal?.Id == message.Id ? proposedEvent : null;
+                proposal = null;
+                proposalOrigin = null;
+            }
+            pending = lobby.IsOwner() && message.NodeX >= 0 ? ReserveNode(FindNode(message), message) : message;
+            if (pending.NodeX >= 0) lastConfirmedNode = pending;
+            if (lobby.IsOwner() && pending.NodeX >= 0)
+            {
+                MessageDispatcher.Send(pending);
+                retryAt = Time.unscaledTime + 1f;
+            }
             Tick();
         }
 
@@ -304,6 +401,11 @@ namespace MultiplayerDeck
             if (proposal != null && (!OnEncounterMap(proposal) ||
                 (proposal.NodeX >= 0 && !(FindNode(proposal)?.Info.Type is TileTypes.Monster)))) proposal = null;
             if (pending != null && !OnEncounterMap(pending)) pending = null;
+            if (pending?.NodeX >= 0 && lobby.IsOwner() && Time.unscaledTime >= retryAt)
+            {
+                retryAt = Time.unscaledTime + 1f;
+                MessageDispatcher.Send(pending);
+            }
             if (proposal != null && Time.unscaledTime >= retryAt)
             {
                 retryAt = Time.unscaledTime + 1f;
@@ -334,15 +436,11 @@ namespace MultiplayerDeck
                 try
                 {
                     sourceNode = FindNode(request);
-                    if (room.IsOwner() && request.NodeX >= 0)
-                    {
-                        if (sourceNode?.Info.Type is TileTypes.Monster) StartNode(sourceNode);
-                    }
-                    else if (room.IsOwner() && request.RollOnHost)
+                    if (room.IsOwner() && request.RollOnHost)
                         FieldSystem.instance.BattleStart_MapEnemy(request.Map, request.Cursed, request.RewardKey, request.Preset);
                     else
                     {
-                        if (!room.IsOwner() && request.EncounterHistory != null)
+                        if (request.EncounterHistory != null && (!room.IsOwner() || request.NodeX >= 0))
                         {
                             PlayData.TSavedata.StageBattleNum = request.EncounterCount;
                             PlayData.TSavedata.EnemyQueueList.Clear();

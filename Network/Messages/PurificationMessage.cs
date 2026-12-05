@@ -50,9 +50,16 @@ namespace MultiplayerDeck.Network.Messages
 
         // The original method clears eligible tiles and rolls one local reward bundle.
         private static Vector2 Center(StageSystem system) => remoteCenter ?? system.PlayerPos;
+        private static List<Vector2> AvailableTiles(List<Vector2> tiles)
+        {
+            // A host can still be on the map while teammates are loading this encounter.
+            if (Clearing) tiles.RemoveAll(FieldBattleLaunch.ReservedNode);
+            return tiles;
+        }
         private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
         {
             var field = AccessTools.Field(typeof(StageSystem), nameof(StageSystem.PlayerPos));
+            var range = AccessTools.Method(typeof(MapTile), nameof(MapTile.MapRange), new[] { typeof(Vector3), typeof(int), typeof(Vector2) });
             foreach (var instruction in instructions)
             {
                 if (instruction.LoadsField(field))
@@ -61,6 +68,8 @@ namespace MultiplayerDeck.Network.Messages
                     instruction.operand = AccessTools.Method(typeof(PurificationMessage), nameof(Center));
                 }
                 yield return instruction;
+                if (instruction.Calls(range))
+                    yield return new CodeInstruction(OpCodes.Call, AccessTools.Method(typeof(PurificationMessage), nameof(AvailableTiles)));
             }
         }
     }

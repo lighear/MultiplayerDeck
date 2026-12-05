@@ -147,7 +147,9 @@ MD_RoomMembers_Yes,Text,,동의함,Agreed,同意済み,已同意,已同意
 MD_RoomMembers_Host,Text,,방장,Host,ホスト,房主,房主
 MD_RoomMembers_Member,Text,,방원,Member,メンバー,成员,成員
 MD_RoomMembers_Self,Text,,{0} · 나,{0} · You,{0}・自分,{0} · 你,{0}・你
-MD_RoomStyles_WaitForHost,Text,,호스트가 준비되면 전투에 진입합니다,Waiting for the host to be free to enter battle,ホストの操作が終わるまで戦闘開始を待っています,等待主机空闲后进入战斗,等待主機空閒後進入戰鬥
+MD_RoomStyles_ConfirmNode,Text,,호스트가 전투를 확정할 때까지 기다리는 중,Waiting for the host to confirm the encounter,ホストが戦闘を確定するまでお待ちください,等待主机确认战斗,等待主機確認戰鬥
+MD_RoomStyles_HostJoining,Text,,호스트가 현재 작업을 마치고 참가할 때까지 기다리는 중,Waiting for the host to finish and join the battle,ホストが操作を終えて戦闘に参加するまでお待ちください,等待主机结束当前操作并进入战斗,等待主機結束目前操作並進入戰鬥
+MD_RoomStyles_NodeRetained,Text,,다른 곳에서 팀원이 전투를 시작했습니다. 이곳의 적은 그대로 남습니다.,A teammate triggered a battle elsewhere. Your encounter is still on the map.,仲間が別の場所で戦闘を開始しました。ここにいる敵はマップに残ります。,队友已在另一处触发战斗，此处节点已保留,隊友已在另一處觸發戰鬥，此處節點已保留
 MD_RoomStyles_BattleInvite,Text,,팀원이 전투를 시작했습니다,A teammate started a battle,仲間が戦闘を開始しました,队友已发起战斗,隊友已發起戰鬥
 MD_RoomStyles_AfterChoice,Text,,현재 화면을 닫으면 자동으로 참가합니다,Close this screen to join automatically,この画面を閉じると自動で参加します,退出当前界面后自动加入,離開目前畫面後自動加入
 MD_RoomStyles_BattleReady,Text,,팀원 입장 대기 중  {0}/{1},Waiting for teammates to enter  {0}/{1},仲間の参戦待ち  {0}/{1},等待队友入场  {0}/{1},等待隊友進場  {0}/{1}

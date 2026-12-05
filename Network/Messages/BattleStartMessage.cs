@@ -29,6 +29,7 @@ namespace MultiplayerDeck.Network.Messages
         internal int EncounterCount;
         internal string[] EncounterHistory;
         internal int NodeX = -1, NodeY = -1;
+        internal string PreviousNodeId;
 
         public override void Serialize(BinaryWriter bw)
         {
@@ -48,7 +49,11 @@ namespace MultiplayerDeck.Network.Messages
             if (EncounterHistory != null)
                 foreach (string key in EncounterHistory) bw.Write(key);
             bw.Write(RegionBoss);
-            if (NodeX >= 0) { bw.Write(NodeX); bw.Write(NodeY); }
+            if (NodeX >= 0)
+            {
+                bw.Write(NodeX); bw.Write(NodeY);
+                if (!string.IsNullOrEmpty(PreviousNodeId)) bw.Write(PreviousNodeId);
+            }
         }
 
         public override void Deserialize(BinaryReader br)
@@ -71,6 +76,7 @@ namespace MultiplayerDeck.Network.Messages
             for (int i = 0; i < count; i++) EncounterHistory[i] = br.ReadString();
             if (br.BaseStream.Position < br.BaseStream.Length) RegionBoss = br.ReadBoolean();
             if (br.BaseStream.Position < br.BaseStream.Length) { NodeX = br.ReadInt32(); NodeY = br.ReadInt32(); }
+            if (NodeX >= 0 && br.BaseStream.Position < br.BaseStream.Length) PreviousNodeId = br.ReadString();
         }
 
         public override void Handle(RemotePlayer sender) => FieldBattleLaunch.Receive(sender, this);
