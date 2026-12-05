@@ -10,6 +10,40 @@ namespace MultiplayerDeck
 {
     internal static class EnemyCombatPatches
     {
+        [HarmonyPatch(typeof(P_DorchiX), nameof(P_DorchiX.DorchiX3After))]
+        private static class ForestSwordSummon
+        {
+            internal static readonly System.Runtime.CompilerServices.ConditionalWeakTable<BattleChar, P_DorchiX> Waiting =
+                new System.Runtime.CompilerServices.ConditionalWeakTable<BattleChar, P_DorchiX>();
+
+            private static void Postfix(P_DorchiX __instance, ref System.Collections.IEnumerator __result)
+            {
+                if (EnemyCombatSession.Current == null) return;
+                Waiting.Remove(__instance.BChar);
+                Waiting.Add(__instance.BChar, __instance);
+                __result = Complete(__instance.BChar, __result);
+            }
+
+            private static System.Collections.IEnumerator Complete(BattleChar boss, System.Collections.IEnumerator native)
+            {
+                try { while (native.MoveNext()) yield return native.Current; }
+                finally { Waiting.Remove(boss); (native as IDisposable)?.Dispose(); }
+            }
+        }
+
+        [HarmonyPatch]
+        private static class ForestSwordBarrier
+        {
+            private static IEnumerable<MethodBase> TargetMethods()
+            {
+                yield return AccessTools.Method(typeof(B_DorchiX_Barrier), nameof(B_DorchiX_Barrier.TurnEnd));
+                yield return typeof(B_DorchiX_Barrier).GetInterfaceMap(typeof(IP_PlayerTurn)).TargetMethods.Single();
+            }
+            // The boss is temporarily alone between scheduling and creating its swords.
+            private static bool Prefix(B_DorchiX_Barrier __instance) =>
+                !ForestSwordSummon.Waiting.TryGetValue(__instance.BChar, out _);
+        }
+
         [HarmonyPatch(typeof(EItem.MirrorShield), nameof(EItem.MirrorShield.EnemyAwake))]
         private static class PeerMirrorShield
         {
@@ -255,12 +289,14 @@ namespace MultiplayerDeck
         {
             private static void Postfix(BattleSystem __instance, bool ___isStarting, ref bool __result)
             {
-                var confirmed = EnemyCombatSession.Current?.HostVictory;
+                var session = EnemyCombatSession.Current;
+                var confirmed = session?.HostVictory;
                 if (!confirmed.HasValue) return;
-                // Wave previews and counters follow the local timeline. Once the host has won,
-                // a stale preview alone must not require another turn to release the room.
+                // The owner has already run its native victory check. A stale local wave preview
+                // or a survivor rejected by the final roster must not prevent our victory report.
                 __result = confirmed.Value && (__result || (___isStarting && !__instance.ClearEnabled &&
-                    __instance.EnemyTeam.AliveChars_Vanish.Count == 0 && !__instance.Particles.Any(p => p.NonEffect)));
+                    (session.HostRosterDefeated || __instance.EnemyTeam.AliveChars_Vanish.Count == 0) &&
+                    !__instance.Particles.Any(p => p != null && p.NonEffect)));
             }
         }
 
@@ -300,6 +336,14 @@ namespace MultiplayerDeck
         {
             private static void Prefix(BattleChar __instance, ref int __0)
             {
+                // A late peer hit writes HP directly, bypassing invincibility. The
+                // phase passive can enqueue Dead() before the barrier's HP callback.
+                if (__0 <= 0 && __instance is BattleEnemy && __instance.Info?.KeyData == GDEItemKeys.Enemy_S1_BossDorchiX &&
+                    MultiplayerDeck_Plugin.IsMultiplayer && __instance.BuffFind(GDEItemKeys.Buff_B_DorchiX_Barrier, false))
+                {
+                    var combat = EnemyCombatSession.Current;
+                    if (combat != null && (combat.IsHost || !combat.Applying)) __0 = 1;
+                }
                 if (!(__instance is BattleEnemy) || !MultiplayerDeck_Plugin.IsMultiplayer || MultiplayerDeck_Plugin.IsLobbyOwner ||
                     !__instance.BuffFind(ModItemKeys.Buff_B_MultiplayerDeck_LifeLink, false)) return;
                 var session = EnemyCombatSession.Current;

@@ -18,6 +18,7 @@ namespace MultiplayerDeck
         private readonly EnemyRoster roster;
         internal readonly EnemySpawnSync Spawns;
         private bool hostCleared;
+        internal bool HostRosterDefeated { get; private set; }
         internal bool? HostVictory => !lobby.IsOwner() && SharedBattleEnding.Coordinates(battle) ? hostCleared : (bool?)null;
         internal bool IsHost => lobby.IsOwner();
         internal bool Acknowledged(int request) => acknowledged >= request;
@@ -318,6 +319,7 @@ namespace MultiplayerDeck
             revision = snapshot.Revision;
             Spawns.ReceiveOpening(snapshot.OpeningCurses);
             hostCleared = snapshot.HostCleared;
+            HostRosterDefeated = hostCleared && snapshot.Enemies.Count > 0 && snapshot.Enemies.All(s => s.Hp <= 0);
             (P_Hein Passive, SkillParticle Particle) kill = default;
             if (pending.Count > 0 && snapshot.Accepted == acknowledged + 1)
             {
