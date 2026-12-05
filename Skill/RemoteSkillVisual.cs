@@ -39,6 +39,10 @@ namespace MultiplayerDeck
             };
         }
 
+        // These visual components create their sprite materials when enabled.
+        private static bool CreatesSpriteMaterial(Behaviour component) =>
+            component is _2dxFX_BlurHQ || component is _2dxFX_Pixel;
+
         private static void PlayAt(BattleSystem battle, GameObject prefab, BattleEnemy target, SkillParticle controller, bool allHit)
         {
             // SkillParticle.Awake registers live attacks. Strip scripts before the clone can enter the scene.
@@ -73,12 +77,12 @@ namespace MultiplayerDeck
                 else hit.localPosition = new Vector3(0, target.GetTopPos().y, 0);
             }
             foreach (var script in effect.GetComponentsInChildren<MonoBehaviour>(true))
-                if (script != null && !(script is _2dxFX_BlurHQ)) Object.DestroyImmediate(script);
+                if (script != null && !CreatesSpriteMaterial(script)) Object.DestroyImmediate(script);
 
-            if (effect.GetComponentsInChildren<MonoBehaviour>(true).Any(s => s != null && !(s is _2dxFX_BlurHQ))) return;
+            if (effect.GetComponentsInChildren<MonoBehaviour>(true).Any(s => s != null && !CreatesSpriteMaterial(s))) return;
             foreach (var behaviour in effect.GetComponentsInChildren<Behaviour>(true))
             {
-                if (behaviour == null || behaviour is _2dxFX_BlurHQ) continue;
+                if (behaviour == null || CreatesSpriteMaterial(behaviour)) continue;
                 if (behaviour is Animator animator && animator.runtimeAnimatorController != null &&
                     animator.GetBehaviours<StateMachineBehaviour>().Length == 0)
                 {
