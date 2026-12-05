@@ -67,6 +67,7 @@ namespace MultiplayerDeck
                 gameplayRoom = null;
             }
             NetworkHelper.Update();
+            FieldBattleLaunch.ReleaseMovementIfFinished();
             RoomPresence.Tick();
             if (returningToReconnect)
             {

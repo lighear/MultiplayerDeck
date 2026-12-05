@@ -66,6 +66,12 @@ namespace MultiplayerDeck
                 detail = Loc.Text("MD_RoomStyles_AfterChoice");
                 accent = amber;
             }
+            else if (FieldBattleLaunch.WaitingAtNode)
+            {
+                title = Loc.Text("MD_RoomStyles_WaitForHost");
+                detail = null;
+                accent = amber;
+            }
             else if (BattleSyncManager.Instance.battleStartDeckManager.Waiting)
             {
                 var opening = BattleSyncManager.Instance.battleStartDeckManager;
@@ -85,7 +91,7 @@ namespace MultiplayerDeck
             noticeDetail.fontSize = Mathf.RoundToInt(14f * scale);
             float width = Mathf.Min(Screen.width - 12f, Mathf.Max(noticeTitle.CalcSize(new GUIContent(title)).x,
                 noticeDetail.CalcSize(new GUIContent(detail)).x) + 48f * scale);
-            float height = 58f * scale;
+            float height = (detail == null ? 37f : 58f) * scale;
             var card = new Rect((Screen.width - width) / 2f, 8f * scale, width, height);
             Fill(new Rect(card.x, card.y + 2, width, height), new Color(.03f, .05f, .1f, .48f), 7f);
             Fill(card, Color.Lerp(ink, accent, .48f), 7f);
@@ -94,7 +100,7 @@ namespace MultiplayerDeck
             float x = card.x + 23f * scale;
             noticeTitle.normal.textColor = accent;
             GUI.Label(new Rect(x, card.y + 5f * scale, width - 28f * scale, 27f * scale), title, noticeTitle);
-            GUI.Label(new Rect(x, card.y + 32f * scale, width - 28f * scale, 21f * scale), detail, noticeDetail);
+            if (detail != null) GUI.Label(new Rect(x, card.y + 32f * scale, width - 28f * scale, 21f * scale), detail, noticeDetail);
         }
 
         private void EnsureGuiResources()

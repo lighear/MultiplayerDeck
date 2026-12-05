@@ -106,7 +106,15 @@ namespace MultiplayerDeck
         [HarmonyPostfix]
         private static void PC_Update_Postfix(PlayerController __instance)
         {
-            if (IsLocalPlayer(__instance)) return;
+            if (IsLocalPlayer(__instance))
+            {
+                if (FieldBattleLaunch.WaitingAtNode && __instance == FieldSystem.instance?.Playercontrol)
+                {
+                    __instance.Movevec = Vector2.zero;
+                    if (__instance.Spinedata?.AnimationName == "walking") __instance.Spinedata.AnimationName = "standing";
+                }
+                return;
+            }
 
             ulong steamId = GetRemotePlayerSteamId(__instance);
             if (steamId == 0) return;
@@ -140,7 +148,13 @@ namespace MultiplayerDeck
         [HarmonyPrefix]
         private static bool PC_FixedUpdate_Prefix(PlayerController __instance)
         {
-            if (IsLocalPlayer(__instance)) return true;
+            if (IsLocalPlayer(__instance))
+            {
+                if (!FieldBattleLaunch.WaitingAtNode || __instance != FieldSystem.instance?.Playercontrol) return true;
+                __instance.Movevec = Vector2.zero;
+                __instance.rigiedbody.velocity = Vector2.zero;
+                return false;
+            }
 
             ulong steamId = GetRemotePlayerSteamId(__instance);
             if (steamId == 0) return true;

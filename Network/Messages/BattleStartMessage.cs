@@ -3,6 +3,14 @@ using UnityEngine;
 
 namespace MultiplayerDeck.Network.Messages
 {
+    internal sealed class NodeRequestCancelled : NetworkMessage
+    {
+        internal string Id;
+        public override void Serialize(BinaryWriter writer) => writer.Write(Id);
+        public override void Deserialize(BinaryReader reader) => Id = reader.ReadString();
+        public override void Handle(RemotePlayer sender) => FieldBattleLaunch.CancelNodeRequest(sender, Id);
+    }
+
     /// <summary>战斗开始消息。</summary>
     public class BattleStartMessage : NetworkMessage
     {

@@ -17,6 +17,9 @@ namespace MultiplayerDeck
         private static bool queued, receiving;
         private static string starting;
         private static BattleStartMessage proposal;
+        private static string localNodeRequest;
+        private static Rigidbody2D heldBody;
+        private static RigidbodyConstraints2D heldAxes;
         private static string acceptedProposal;
         private static RandomEventUI proposedEvent, enteringEvent;
         private static float retryAt;
@@ -25,6 +28,15 @@ namespace MultiplayerDeck
         private static bool returningFromNode;
 
         internal static bool WaitingForChoice => pending != null && ChoiceOpen(enteringEvent);
+        internal static bool WaitingAtNode => localNodeRequest != null && lobby == TogetherManager.ActiveLobby &&
+            lobby != null && !lobby.IsOwner() && (proposal?.Id == localNodeRequest || pending?.Id == localNodeRequest);
+
+        internal static void ReleaseMovementIfFinished()
+        {
+            if (heldBody == null || WaitingAtNode) return;
+            heldBody.constraints &= ~heldAxes;
+            heldBody = null;
+        }
 
         internal static bool ChoiceOpen(RandomEventUI originatingEvent = null)
         {
@@ -46,6 +58,7 @@ namespace MultiplayerDeck
             outgoing = pending = proposal = null;
             proposedEvent = enteringEvent = null;
             acceptedProposal = null;
+            localNodeRequest = null;
             starting = null;
             queued = false;
             seen.Clear();
@@ -180,7 +193,19 @@ namespace MultiplayerDeck
                 request.StageKey = StageSystem.instance?.Map?.StageData?.Key;
                 request.MapGeneration = StageMapTransfer.CurrentGeneration;
                 SetNode(request);
+                localNodeRequest = request.NodeX >= 0 ? request.Id : null;
                 proposal = request;
+                if (localNodeRequest != null)
+                {
+                    var body = FieldSystem.instance.Playercontrol?.rigiedbody;
+                    if (body != null && heldBody == null)
+                    {
+                        heldBody = body;
+                        heldAxes = RigidbodyConstraints2D.FreezePosition & ~body.constraints;
+                        body.velocity = Vector2.zero;
+                        body.constraints |= heldAxes;
+                    }
+                }
                 var parent = FieldSystem.instance.RandomEventUITrans;
                 proposedEvent = UIManager.AllUI.OfType<RandomEventUI>()
                     .Concat(parent == null ? Array.Empty<RandomEventUI>() : parent.GetComponentsInChildren<RandomEventUI>(true))
@@ -239,16 +264,21 @@ namespace MultiplayerDeck
         {
             CheckLobby();
             if (lobby == null || player == null || !OnEncounterMap(message) ||
-                !Guid.TryParseExact(message.Id, "N", out _) || seen.Contains(message.Id)) return;
+                !Guid.TryParseExact(message.Id, "N", out _)) return;
             if (!TogetherManager.players.Any(p => p.IsUser(player.steamUser))) return;
             if (!lobby.IsOwner())
             {
-                if (!player.IsUser(lobby.ownerID) || message.RollOnHost) return;
+                if (!player.IsUser(lobby.ownerID) || message.RollOnHost || seen.Contains(message.Id)) return;
                 enteringEvent = proposal?.Id == message.Id ? proposedEvent : null;
                 proposal = null;
             }
             else if (player.IsUser(lobby.ownerID) || pending != null || starting != null || BattleSystem.instance != null) return;
-            if (lobby.IsOwner() && message.NodeX >= 0 && !(FindNode(message)?.Info.Type is TileTypes.Monster)) return;
+            if (lobby.IsOwner() && message.NodeX >= 0 && !(FindNode(message)?.Info.Type is TileTypes.Monster))
+            {
+                MessageDispatcher.SendTo(new NodeRequestCancelled { Id = message.Id }, player.steamUser.m_SteamID);
+                return;
+            }
+            if (seen.Contains(message.Id)) return;
             var battle = BattleSystem.instance;
             if (!message.RollOnHost && (starting == message.QueueData || (battle != null && !battle.ClearEnabled &&
                 battle.MainQueueData?.Key == message.QueueData)))
@@ -260,6 +290,12 @@ namespace MultiplayerDeck
             seen.Add(message.Id);
             pending = message;
             Tick();
+        }
+
+        internal static void CancelNodeRequest(RemotePlayer sender, string id)
+        {
+            if (WaitingAtNode && sender != null && sender.IsUser(lobby.ownerID) && proposal?.Id == id)
+                proposal = null;
         }
 
         internal static void Tick()
@@ -289,6 +325,7 @@ namespace MultiplayerDeck
                 if (!OnEncounterMap(request) || BattleSystem.instance != null || FieldSystem.instance == null || FieldSystem.instance.BattleStartFlag || ChoiceOpen(enteringEvent)) yield break;
                 pending = null;
                 enteringEvent = null;
+                ReleaseMovementIfFinished();
                 Debug.Log("[FieldBattle] Entering " + request.QueueData + " on " + request.StageKey);
                 if (!room.IsOwner()) request.Mist?.Apply(true);
                 receiving = true;
