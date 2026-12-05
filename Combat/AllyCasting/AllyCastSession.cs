@@ -100,7 +100,7 @@ namespace MultiplayerDeck
             if (card == null || now < pollAt) return;
             pollAt = now + 1.25f;
             var record = card.CharinfoSkilldata;
-            var dto = new SkillNetworkDTO { SkillKey = BattleSyncManager.GetSkillKey(card), MasterKey = card.Master.IsLucy ? "Lucy" : card.Master.Info.KeyData,
+            var dto = new SkillNetworkDTO { SkillKey = BattleSyncManager.GetSkillKey(card), MasterKey = card.Master.IsLucy || card.MySkill.User == "Lucy" ? "Lucy" : card.Master.Info.KeyData,
                 Seed = record?.Seed ?? 0, ExtendedKey = record?.SKillExtended?.Data?.Key ?? "" };
             foreach (var peer in ExchangeRecipientPicker.Teammates())
                 Send(new AllyCastMessage { Battle = battleId, Selection = selection, Recipient = peer.steamUser.m_SteamID,
@@ -260,7 +260,8 @@ namespace MultiplayerDeck
                     if (!battle.ClearEnabled) battle.ActWindow.On = true;
                     return;
                 }
-                Debug.Log($"[AllyCast] {m.Attempt} {BattleSyncManager.GetSkillKey(skill)} caster={skill.Master.Info.KeyData} target={target.Info.KeyData}");
+                var caster = skill.Master.IsLucy ? "Lucy" : skill.Master.Info.KeyData;
+                Debug.Log($"[AllyCast] {m.Attempt} {BattleSyncManager.GetSkillKey(skill)} caster={caster} target={target.Info.KeyData}");
                 result.ExtraAction = AllyCastExecution.Cast(battle, skill, target, cost);
             }
             catch (Exception ex) { result.Step = AllyCastStep.Failed; Debug.LogException(ex); }

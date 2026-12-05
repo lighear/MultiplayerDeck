@@ -535,6 +535,7 @@
     <Compile Include="Combat\AllyCasting\AllyCastSession.cs" />
     <Compile Include="Network\Messages\AllyCastMessage.cs" />
     <Compile Include="UI\AllyCastPicker.cs" />
+    <Compile Include="UI\AllyTargetArrows.cs" />
     <Compile Include="SyncManager\BattleSyncManager.cs" />
     <Compile Include="SyncManager\BuffSyncManager.cs" />
     <Compile Include="SyncManager\FieldBattleLaunch.cs" />

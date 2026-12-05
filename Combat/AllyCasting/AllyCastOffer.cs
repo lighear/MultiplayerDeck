@@ -19,12 +19,7 @@ namespace MultiplayerDeck
         {
             Selection = inquiry.Selection;
             var dto = inquiry.Card;
-            var original = dto.MasterKey;
-            var actors = original == "Lucy" ? new[] { team.LucyAlly }.AsEnumerable() : team.Chars.AsEnumerable();
-            var role = original == "Lucy" ? null : new GDECharacterData(original).Role?.Key;
-            foreach (var actor in actors.Where(a => a != null && a.Info != null)
-                .OrderBy(a => a.Info.KeyData == original ? 0 : a.Info.GetData.Role?.Key == role ? 1 : 2)
-                .ThenBy(a => Guid.NewGuid()))
+            foreach (var actor in Casters(dto.MasterKey))
             {
                 var skill = SkillSerializer.RebuildFor(dto, actor);
                 skill.BasicSkill = inquiry.Basic;
@@ -33,9 +28,26 @@ namespace MultiplayerDeck
             }
         }
 
+        private IEnumerable<BattleChar> Casters(string original)
+        {
+            // Battle Lucy has a team and a skill owner, but no investigator data or role.
+            if (original == "Lucy")
+            {
+                if (team.LucyAlly?.Info != null) yield return team.LucyAlly;
+                yield break;
+            }
+            var role = new GDECharacterData(original).Role?.Key;
+            foreach (var actor in team.Chars.Where(a => a?.Info != null)
+                .OrderBy(a => a.Info.KeyData == original ? 0 : role != null && a.Info.GetData?.Role?.Key == role ? 1 : 2)
+                .ThenBy(a => Guid.NewGuid()))
+                yield return actor;
+        }
+
         internal static bool Supports(Skill skill)
         {
             if (skill?.MySkill == null) return false;
+            var card = BattleSyncManager.GetSkillKey(skill);
+            if (card == MultiplayerSkills.Teamwork || card == MultiplayerSkills.TeamworkPlus) return false;
             var key = skill.TargetTypeKey;
             return key == GDEItemKeys.s_targettype_ally || key == GDEItemKeys.s_targettype_otherally ||
                 key == GDEItemKeys.s_targettype_all_ally || key == GDEItemKeys.s_targettype_all ||

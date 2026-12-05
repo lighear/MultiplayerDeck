@@ -314,9 +314,11 @@ namespace MultiplayerDeck
             var rect = label == null ? null : label.transform as RectTransform;
             var canvas = rect == null ? null : rect.GetComponentInParent<Canvas>();
             var anchor = canvas == null ? new Rect(Screen.width, Screen.height * .22f, 0, 0) : BoundsOnScreen(rect, canvas);
+            float margin = gap;
+            if (count > 1) gap += 14f * HudScale * Mathf.SmoothStep(0, 1, aim);
             float width = count * size + (count - 1) * gap;
-            return new Rect(Mathf.Clamp(anchor.xMax - width, gap, Screen.width - gap - width),
-                Mathf.Clamp(anchor.yMin - gap - size, gap, Screen.height - size - gap), width, size);
+            return new Rect(Mathf.Clamp(anchor.xMax - width, margin, Screen.width - margin - width),
+                Mathf.Clamp(anchor.yMin - margin - size, margin, Screen.height - size - margin), width, size);
         }
 
         private void DrawMapPartyTarget(Rect voteArea)

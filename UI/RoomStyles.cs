@@ -217,6 +217,7 @@ namespace MultiplayerDeck
 
         private void OnDestroy()
         {
+            localTargetArrows.Restore();
             CloseParty();
             foreach (var texture in roomTextures) Destroy(texture);
         }
