@@ -154,6 +154,7 @@ namespace MultiplayerDeck
             "B_S4_King_P2_Last",
             "B_ShadowPriest_0_T_0",
             "B_ShadowPriest_0_T_1",
+            "B_ShadowPriest_7_T",
             "B_Shiranui_2_T",
             "B_Shotgun_0_T",
             "B_SilverStein_11_T",

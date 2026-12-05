@@ -495,6 +495,7 @@
     <Compile Include="Patches\BattlePatches.cs" />
     <Compile Include="Patches\EnemyBuffCasterStats.cs" />
     <Compile Include="Patches\EnemyCombatPatches.cs" />
+    <Compile Include="Combat\SharedSoulStigma.cs" />
     <Compile Include="Patches\EnemyMaximumHealth.cs" />
     <Compile Include="Patches\MultiplayerSkillPatches.cs" />
     <Compile Include="Patches\SharedPoisonTiming.cs" />

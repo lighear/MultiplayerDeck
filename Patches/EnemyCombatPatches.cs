@@ -176,6 +176,7 @@ namespace MultiplayerDeck
             if (buff.StackNum == 0) return;
             string[] ids = kind == EnemyChangeKind.Remove ? session.Buffs.DispelledLayers(buff) : session.Buffs.LayerIds(selected);
             if (buff is B_ShadowPriest_4_T) session.Buffs.ForgetSacrifice(buff.BChar, ids);
+            if (buff is B_ShadowPriest_7_T) session.Buffs.ForgetSoulMark(buff.BChar, ids);
             if (ids.Length > 0) session.Report(buff.BChar, new EnemyChange { Kind = kind, Key = buff.BuffData.Key, Removed = ids });
         }
 

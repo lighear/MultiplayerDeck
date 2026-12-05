@@ -203,10 +203,12 @@ namespace MultiplayerDeck
                         if (change.Amount < 0 && actor.IsDead) lastKillingHit[request.Client] = request.Sequence;
                     }
                     else if (change.Kind == EnemyChangeKind.SacrificeHit) EnemyCombatPatches.ResolveSacrifice(actor, change);
+                    else if (change.Kind == EnemyChangeKind.SoulPulse) SharedSoulStigma.Pulse(this, actor, change);
                     // Native EnemyAwake depends only on the enemy. Let the host run it
                     // once per accepted shield trigger and replicate the resulting buffs.
                     else if (change.Kind == EnemyChangeKind.MirrorShield) new EItem.MirrorShield().EnemyAwake(actor);
-                    else if (EnemyBuffReplica.Supports(change.Key) && string.IsNullOrEmpty(change.SourceEnemy))
+                    else if ((change.Kind == EnemyChangeKind.Apply || change.Kind == EnemyChangeKind.Remove || change.Kind == EnemyChangeKind.RemoveStacks) &&
+                        EnemyBuffReplica.Supports(change.Key) && string.IsNullOrEmpty(change.SourceEnemy))
                     {
                         change.AppliedBy = client.Item1;
                         ApplyBuff(actor, change);
@@ -352,6 +354,8 @@ namespace MultiplayerDeck
                     if (target != null && !target.IsDead)
                     {
                         if (item.Change.Kind == EnemyChangeKind.SacrificeHit) EnemyCombatPatches.ResolveSacrifice(target, item.Change);
+                        else if (item.Change.Kind == EnemyChangeKind.SoulProgress || item.Change.Kind == EnemyChangeKind.SoulBurst)
+                            SharedSoulStigma.Receive(this, target, item.Change);
                         else if (item.Origin != nonce) ApplyBuff(target, item.Change);
                         else Buffs.ConfirmLocal(target, item.Change, roster);
                     }

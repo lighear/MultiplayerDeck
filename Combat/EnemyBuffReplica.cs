@@ -9,6 +9,7 @@ namespace MultiplayerDeck
     internal sealed class EnemyBuffReplica
     {
         internal const string DummyEnemySource = "DummyCharEnemy";
+        internal readonly Dictionary<BattleChar, SharedSoulStigma> SoulMarks = new Dictionary<BattleChar, SharedSoulStigma>();
         private readonly Dictionary<Buff,float> defense = new Dictionary<Buff,float>();
         private readonly System.Runtime.CompilerServices.ConditionalWeakTable<StackBuff, EnemyChange> layers =
             new System.Runtime.CompilerServices.ConditionalWeakTable<StackBuff, EnemyChange>();
@@ -20,6 +21,8 @@ namespace MultiplayerDeck
         private void TrackLayer(Buff buff, StackBuff layer, EnemyChange change)
         {
             layers.Add(layer, change);
+            if (buff is B_ShadowPriest_7_T stigma)
+                SoulMarks[buff.BChar] = new SharedSoulStigma(stigma, layer.UseState, change);
             if (buff is B_ShadowPriest_4_T)
             {
                 sacrifice[buff.BChar] = layer;
@@ -102,6 +105,7 @@ namespace MultiplayerDeck
         internal Buff ApplyCommand(BattleChar target, EnemyChange change, EnemyRoster roster)
         {
             if (!Supports(change.Key)) return null;
+            if (change.Removed != null) ForgetSoulMark(target, change.Removed);
             if (change.Key == GDEItemKeys.Buff_B_ShadowPriest_4_T && change.Removed != null)
                 ForgetSacrifice(target, change.Removed);
             var buff = target.BuffReturn(change.Key, false);
@@ -152,6 +156,12 @@ namespace MultiplayerDeck
                 target.Info.GetStatUpdate();
             }
             return null;
+        }
+
+        internal void ForgetSoulMark(BattleChar target, string[] removed)
+        {
+            if (SoulMarks.TryGetValue(target, out var mark) && removed.Contains(mark.Layer.Layer))
+                SoulMarks.Remove(target);
         }
     }
 }
