@@ -71,12 +71,15 @@ namespace MultiplayerDeck
         private const float SendInterval = 0.05f;
 
         private static float _lastSendTime = 0f;
+        private static (Vector2 Position, float Jump, bool Moving, bool Right, string Skin, string Map) lastPose;
+        private static float lastPoseBroadcast;
         #endregion
 
         #region 状态数据结构
         private struct SyncPacket
         {
             public float Timestamp;
+            public float ReceivedAt;
             public Vector2 WorldPosition;
             public float JumpLocalY;
             public bool IsMoving;
@@ -179,6 +182,10 @@ namespace MultiplayerDeck
                 bool facingRight = __instance.Spinedata != null && __instance.Spinedata.transform.localScale.x > 0;
                 if (__instance != FieldSystem.instance?.Playercontrol) return;
                 string skinName = __instance.Spinedata?.Skeleton?.Skin?.Name ?? __instance.Spinedata?.initialSkinName;
+                var pose = ((Vector2)__instance.transform.position, jumpY, isMoving, facingRight, skinName, PlayData.TSavedata?.NowStageMapKey);
+                if (pose.Equals(lastPose) && Time.unscaledTime - lastPoseBroadcast < 1f) return;
+                lastPose = pose;
+                lastPoseBroadcast = Time.unscaledTime;
                 MessageDispatcher.Send(new PlayerPositionMessage { X = __instance.transform.position.x, Y = __instance.transform.position.y, JumpY = jumpY, Timestamp = Time.time, IsMoving = isMoving, FacingRight = facingRight, SkinName = skinName });
             }
         }
@@ -528,7 +535,9 @@ namespace MultiplayerDeck
             if (buffer == null || buffer.Count == 0) return null;
             if (buffer.Count < 2) return buffer[buffer.Count - 1];
 
-            float targetTime = currentTime - InterpolationDelay;
+            // Sender and receiver Time.time start at different application launches.
+            var newest = buffer[buffer.Count - 1];
+            float targetTime = newest.Timestamp + (currentTime - newest.ReceivedAt) - InterpolationDelay;
             SyncPacket a = buffer[0], b = buffer[1];
             bool found = false;
 
@@ -576,7 +585,7 @@ namespace MultiplayerDeck
             if (_playerControllers.TryGetValue(steamId, out var visual) && visual != null)
                 visual.GetComponent<TeammateMapMarker>()?.Observe(sameMap);
 
-            list.Add(new SyncPacket { Timestamp = timestamp, WorldPosition = pos, JumpLocalY = jumpY, IsMoving = isMoving, FacingRight = facingRight });
+            list.Add(new SyncPacket { Timestamp = timestamp, ReceivedAt = Time.time, WorldPosition = pos, JumpLocalY = jumpY, IsMoving = isMoving, FacingRight = facingRight });
             if (list.Count > MaxBufferSize) list.RemoveRange(0, list.Count - MaxBufferSize);
 
             if (!string.IsNullOrEmpty(skinName))

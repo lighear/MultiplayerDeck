@@ -145,7 +145,7 @@ namespace MultiplayerDeck
             if (lastFinished != null && lastFinished != active && request.Battle == lastFinished.nonce && sender != null &&
                 lastFinished.accepted.ContainsKey((sender.steamUser.m_SteamID, request.Client)))
             {
-                lastFinished.SendSnapshot(request.Client, lastFinished.accepted[(sender.steamUser.m_SteamID, request.Client)], lastFinished.finalState, (request.BuffCursor, request.PainCursor));
+                lastFinished.SendSnapshot(sender.steamUser.m_SteamID, request.Client, lastFinished.accepted[(sender.steamUser.m_SteamID, request.Client)], lastFinished.finalState, (request.BuffCursor, request.PainCursor));
                 return;
             }
             active?.Answer(sender, request);
@@ -158,7 +158,7 @@ namespace MultiplayerDeck
             if (!lobby.IsOwner() || !roster.TryIdentify(enemy, out _) || !enemy.IsDead) return;
             var state = Capture();
             if (state.All(s => s.Hp <= 0)) { finalState = state; lastFinished = this; }
-            foreach (var client in accepted) SendSnapshot(client.Key.Item2, client.Value, state, clientCursors[client.Key.Item2]);
+            foreach (var client in accepted) SendSnapshot(client.Key.Item1, client.Key.Item2, client.Value, state, clientCursors[client.Key.Item2]);
         }
 
         private void Answer(RemotePlayer sender, EnemyCombatRequest request)
@@ -215,7 +215,7 @@ namespace MultiplayerDeck
                 }
                 accepted[client] = ++ack;
             }
-            SendSnapshot(request.Client, ack, Capture(), cursors);
+            SendSnapshot(client.Item1, request.Client, ack, Capture(), cursors);
         }
 
         // True lets vanilla resolve a locally owned mark. Remote marks get a ticket
@@ -297,15 +297,15 @@ namespace MultiplayerDeck
             }
         }
 
-        private void SendSnapshot(string client, int ack, List<EnemyState> state, (int Buffs, int Pain) cursors)
+        private void SendSnapshot(ulong recipient, string client, int ack, List<EnemyState> state, (int Buffs, int Pain) cursors)
         {
             lastKillingHit.TryGetValue(client, out int killingHit);
-            MessageDispatcher.Send(new EnemyCombatSnapshot {
+            MessageDispatcher.SendTo(new EnemyCombatSnapshot {
                 Client = client, Battle = nonce, Revision = ++revision, Accepted = ack, KillingHit = killingHit,
                 Events = buffEvents.Skip(Math.Max(0, cursors.Buffs)).Take(16).ToList(), Enemies = state,
                 PainNumbers = painNumbers.Skip(Math.Max(0, cursors.Pain)).ToList(),
                 HostCleared = SharedBattleEnding.ClearedLocally(battle), OpeningCurses = Spawns.OpeningCurses
-            });
+            }, recipient);
         }
 
         internal void Receive(RemotePlayer sender, EnemyCombatSnapshot snapshot)

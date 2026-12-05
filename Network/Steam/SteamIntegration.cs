@@ -53,6 +53,7 @@ namespace MultiplayerDeck.Network
 		// Reliable broadcasts travel through the room owner. The envelope binds each
 		// packet to its lobby and keeps the original sender across the second hop.
 		private const int HeaderSize = sizeof(ulong) * 2;
+		private static readonly int combatRequestId = MessageHash.Compute(typeof(Messages.EnemyCombatRequest).FullName);
 
 		public void GetPacket(Packet packet)
 		{
@@ -73,7 +74,7 @@ namespace MultiplayerDeck.Network
 				var sender = GetPlayer(origin);
 				if (sender == null) continue;
 
-				if (host) BroadcastFromHost(frame, origin);
+				if (host && BitConverter.ToInt32(frame, HeaderSize) != combatRequestId) BroadcastFromHost(frame, origin);
 				var data = new byte[read - HeaderSize];
 				Buffer.BlockCopy(frame, HeaderSize, data, 0, data.Length);
 				packet.Set(sender, data);
@@ -81,7 +82,9 @@ namespace MultiplayerDeck.Network
 			}
 		}
 
-		public void SendPacket(byte[] data)
+		public void SendPacket(byte[] data) => SendPacketTo(data, 0);
+
+		internal void SendPacketTo(byte[] data, ulong recipient)
 		{
 			var lobby = TogetherManager.currentLobby;
 			var local = TogetherManager.currentUser.steamUser;
@@ -89,7 +92,8 @@ namespace MultiplayerDeck.Network
 			Buffer.BlockCopy(BitConverter.GetBytes(lobby.steamID.m_SteamID), 0, frame, 0, sizeof(ulong));
 			Buffer.BlockCopy(BitConverter.GetBytes(local.m_SteamID), 0, frame, sizeof(ulong), sizeof(ulong));
 			Buffer.BlockCopy(data, 0, frame, HeaderSize, data.Length);
-			if (local == lobby.ownerID) BroadcastFromHost(frame, local);
+			if (local == lobby.ownerID && recipient != 0) SendTo(new CSteamID(recipient), frame);
+			else if (local == lobby.ownerID) BroadcastFromHost(frame, local);
 			else SendTo(lobby.ownerID, frame);
 		}
 

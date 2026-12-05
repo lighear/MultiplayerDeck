@@ -94,7 +94,9 @@ namespace MultiplayerDeck.Network.Messages
         /// 序列化并广播一条消息到所有其他玩家。
         /// 消息的 MessageId 自动写入数据流头部。
         /// </summary>
-        public static void Send(NetworkMessage message)
+        public static void Send(NetworkMessage message) => SendTo(message, 0);
+
+        internal static void SendTo(NetworkMessage message, ulong recipient)
         {
             if (message == null) return;
 
@@ -113,7 +115,10 @@ namespace MultiplayerDeck.Network.Messages
                 bw.Write(msgId);
                 message.Serialize(bw);
             }
-            NetworkHelper.SendToAll(ms.ToArray());
+            var data = ms.ToArray();
+            var steam = recipient == 0 ? null : NetworkHelper.Service();
+            if (steam != null) steam.SendPacketTo(data, recipient);
+            else NetworkHelper.SendToAll(data);
         }
 
        
