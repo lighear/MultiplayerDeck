@@ -85,12 +85,15 @@ namespace MultiplayerDeck.Network
             // Query the failure before AutoRestartBrokenSession resets its diagnostic state.
             int flags = control ? 9 : 8;
             var result = send(api, ref peer, bytes, (uint)bytes.Length, flags, Channel);
-            if (result != EResult.k_EResultNoConnection) return result;
+            if (result != EResult.k_EResultNoConnection && result != EResult.k_EResultConnectFailed) return result;
             float now = Time.realtimeSinceStartup;
             if (restartAfter.TryGetValue(user, out float deadline) && now < deadline) return result;
             restartAfter[user] = now + 1;
-            Debug.LogWarning("[SteamMessages] restarting peer=" + user + " state=" + State(user));
-            return send(api, ref peer, bytes, (uint)bytes.Length, flags | 32, Channel);
+            string failedState = State(user);
+            var retry = send(api, ref peer, bytes, (uint)bytes.Length, flags | 32, Channel);
+            Debug.LogWarning("[SteamMessages] restarting peer=" + user + " cause=" + result +
+                " state=" + failedState + " retry=" + retry);
+            return retry;
         }
 
         internal void Accept(ulong user) { var peer = new Identity(user); accept(api, ref peer); }
