@@ -20,6 +20,9 @@ namespace MultiplayerDeck
         private static string acceptedProposal;
         private static RandomEventUI proposedEvent, enteringEvent;
         private static float retryAt;
+        private static MapTile sourceNode;
+        private static HexMap nodeBattleMap;
+        private static bool returningFromNode;
 
         internal static bool WaitingForChoice => pending != null && ChoiceOpen(enteringEvent);
 
@@ -46,6 +49,99 @@ namespace MultiplayerDeck
             starting = null;
             queued = false;
             seen.Clear();
+        }
+
+        // Vanilla turns the touched tile into a road as soon as BattleStart returns,
+        // even if the peer only proposed the encounter. Consume it on acceptance instead.
+        [HarmonyPatch(typeof(StageSystem), nameof(StageSystem.UpdateMove))]
+        private static class TouchNode
+        {
+            private static bool Prefix(StageSystem __instance, bool ___peacemode)
+            {
+                if (TogetherManager.ActiveLobby == null || ___peacemode) return true;
+                var pos = __instance.PlayerPos;
+                var tile = __instance.Map.MapObject[(int)pos.x, (int)pos.y];
+                if (!(tile.Info.Type is TileTypes.Monster)) return true;
+                __instance.SightView(pos);
+                tile.Info.Open = true;
+                if (!returningFromNode && BattleSystem.instance == null) StartNode(tile);
+                return false;
+            }
+        }
+
+        private static void StartNode(MapTile tile)
+        {
+            var monster = (TileTypes.Monster)tile.Info.Type;
+            var map = tile.MyMap.StageData.BattleMap.Key;
+            var previous = sourceNode;
+            sourceNode = tile;
+            try
+            {
+                if (monster.Queue == null) FieldSystem.instance.BattleStart_MapEnemy(map, tile.Info.Cursed);
+                else FieldSystem.instance.BattleStart(monster.Queue, map, tile.Info.Cursed);
+            }
+            finally { sourceNode = previous; }
+        }
+
+        private static void SetNode(BattleStartMessage message)
+        {
+            if (sourceNode == null) return;
+            message.NodeX = (int)sourceNode.Pos.x;
+            message.NodeY = (int)sourceNode.Pos.y;
+        }
+
+        private static MapTile FindNode(BattleStartMessage message)
+        {
+            var tiles = StageSystem.instance?.Map?.MapObject;
+            return tiles != null && message.NodeX >= 0 && message.NodeX < tiles.GetLength(0) &&
+                message.NodeY >= 0 && message.NodeY < tiles.GetLength(1) ? tiles[message.NodeX, message.NodeY] : null;
+        }
+
+        private static void ConsumeNode(MapTile tile)
+        {
+            if (!(tile.Info.Type is TileTypes.Monster) && !(tile.Info.Type is TileTypes.Road)) return;
+            tile.Info.Type = new TileTypes.Road();
+            tile.Info.Cursed = false;
+            tile.MyMap.EventTileList.Remove(tile);
+            if (tile.MonsterEffect != null) UnityEngine.Object.Destroy(tile.MonsterEffect);
+            tile.MonsterEffect = null;
+        }
+
+        [HarmonyPatch]
+        private static class ReturnToField
+        {
+            // Vanilla deletes the monster at each player's feet and checks that tile
+            // for a new encounter. Only movement after returning should trigger another node.
+            private static System.Reflection.MethodBase TargetMethod() =>
+                AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(FieldSystem), nameof(FieldSystem.BattleEnd)));
+
+            private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+            {
+                var delete = AccessTools.Method(typeof(StageSystem), nameof(StageSystem.MonsterTileDelete));
+                var update = AccessTools.Method(typeof(StageSystem), nameof(StageSystem.UpdateMove));
+                foreach (var op in instructions)
+                {
+                    if (op.Calls(delete) || op.Calls(update))
+                    {
+                        op.operand = AccessTools.Method(typeof(ReturnToField), op.Calls(delete) ? nameof(Delete) : nameof(Refresh));
+                        op.opcode = System.Reflection.Emit.OpCodes.Call;
+                    }
+                    yield return op;
+                }
+            }
+
+            private static void Delete(StageSystem stage, Vector2 pos)
+            {
+                if (nodeBattleMap == null || nodeBattleMap != stage.Map) stage.MonsterTileDelete(pos);
+            }
+
+            private static void Refresh(StageSystem stage)
+            {
+                returningFromNode = nodeBattleMap != null && nodeBattleMap == stage.Map;
+                nodeBattleMap = null;
+                try { stage.UpdateMove(); }
+                finally { returningFromNode = false; }
+            }
         }
 
         [HarmonyPatch(typeof(FieldSystem), "BattleStart")]
@@ -83,6 +179,7 @@ namespace MultiplayerDeck
                 request.Stage = PlayData.TSavedata.StageNum;
                 request.StageKey = StageSystem.instance?.Map?.StageData?.Key;
                 request.MapGeneration = StageMapTransfer.CurrentGeneration;
+                SetNode(request);
                 proposal = request;
                 var parent = FieldSystem.instance.RandomEventUITrans;
                 proposedEvent = UIManager.AllUI.OfType<RandomEventUI>()
@@ -100,6 +197,15 @@ namespace MultiplayerDeck
             CheckLobby();
             SharedBossEvents.EncounterStarted(message.QueueData);
             starting = message.QueueData;
+            nodeBattleMap = sourceNode?.MyMap;
+            SetNode(message);
+            if (sourceNode != null)
+            {
+                ConsumeNode(sourceNode);
+                Debug.Log("[FieldBattle] Consumed node=" + sourceNode.Pos + " stage=" +
+                    sourceNode.MyMap.StageData.Key + " queue=" + message.QueueData);
+            }
+            if (lobby.IsOwner()) pending = null;
             if (receiving && !lobby.IsOwner()) { outgoing = null; return; }
             message.Id = acceptedProposal ?? Guid.NewGuid().ToString("N");
             message.Stage = PlayData.TSavedata.StageNum;
@@ -142,6 +248,7 @@ namespace MultiplayerDeck
                 proposal = null;
             }
             else if (player.IsUser(lobby.ownerID) || pending != null || starting != null || BattleSystem.instance != null) return;
+            if (lobby.IsOwner() && message.NodeX >= 0 && !(FindNode(message)?.Info.Type is TileTypes.Monster)) return;
             var battle = BattleSystem.instance;
             if (!message.RollOnHost && (starting == message.QueueData || (battle != null && !battle.ClearEnabled &&
                 battle.MainQueueData?.Key == message.QueueData)))
@@ -158,7 +265,8 @@ namespace MultiplayerDeck
         internal static void Tick()
         {
             CheckLobby();
-            if (proposal != null && !OnEncounterMap(proposal)) proposal = null;
+            if (proposal != null && (!OnEncounterMap(proposal) ||
+                (proposal.NodeX >= 0 && !(FindNode(proposal)?.Info.Type is TileTypes.Monster)))) proposal = null;
             if (pending != null && !OnEncounterMap(pending)) pending = null;
             if (proposal != null && Time.unscaledTime >= retryAt)
             {
@@ -184,10 +292,16 @@ namespace MultiplayerDeck
                 Debug.Log("[FieldBattle] Entering " + request.QueueData + " on " + request.StageKey);
                 if (!room.IsOwner()) request.Mist?.Apply(true);
                 receiving = true;
+                var previousNode = sourceNode;
                 acceptedProposal = room.IsOwner() ? request.Id : null;
                 try
                 {
-                    if (room.IsOwner() && request.RollOnHost)
+                    sourceNode = FindNode(request);
+                    if (room.IsOwner() && request.NodeX >= 0)
+                    {
+                        if (sourceNode?.Info.Type is TileTypes.Monster) StartNode(sourceNode);
+                    }
+                    else if (room.IsOwner() && request.RollOnHost)
                         FieldSystem.instance.BattleStart_MapEnemy(request.Map, request.Cursed, request.RewardKey, request.Preset);
                     else
                     {
@@ -202,7 +316,7 @@ namespace MultiplayerDeck
                             request.Map, request.NormalBattle, request.Cursed, request.RewardKey, request.Preset, request.NoGameover);
                     }
                 }
-                finally { receiving = false; acceptedProposal = null; }
+                finally { sourceNode = previousNode; receiving = false; acceptedProposal = null; }
             }
         }
     }
