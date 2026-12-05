@@ -34,7 +34,7 @@ namespace MultiplayerDeck
 
     public sealed class RelayRoulette : NetworkEventPanel
     {
-        private static readonly int[] Chances = { 100, 80, 65, 50, 35, 20 };
+        private static readonly int[] Chances = { 100, 90, 75, 60, 40, 20 };
         // 60 is divisible by each pool size (3, 4 or 5), even for a single percentage point.
         internal const int Circle = 100 * 60;
         internal const float IntroDuration = 5f;
