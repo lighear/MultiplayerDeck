@@ -11,7 +11,7 @@
             "SettingKey": "DeckCombine",
             "DisplayName": "MD_DeckCombine_Name",
             "Description": "MD_DeckCombine_Description",
-            "InitValue": true
+            "InitValue": false
         },
         {
             "SettingType": "ToggleSetting",
@@ -25,7 +25,7 @@
             "SettingKey": "AllowAllyCasting",
             "DisplayName": "MD_AllowAllyCasting_Name",
             "Description": "MD_AllowAllyCasting_Description",
-            "InitValue": false
+            "InitValue": true
         },
         {
             "SettingType": "SliderSetting",
