@@ -19,6 +19,7 @@ namespace MultiplayerDeck
         private float localSpinStart, shownTime, closeTime, pressedAt;
         private int displayedTick, requestedTick = -1;
         private bool spinner, fastMotion, closing;
+        private GameObject spectatorCanvas;
         private TextMeshProUGUI title;
         private string heading, levelLabel, resultLabel;
 
@@ -26,9 +27,32 @@ namespace MultiplayerDeck
         {
             if (current != null && current.tile == NetworkEventSession.Tile && current.round == state.Round) return;
             if (current != null) Destroy(current.gameObject);
+            GameObject overlay = null;
+            Transform parent = UIManager.inst.ActiveSlot.transform;
+            if (state.Spinner != NetworkEventSession.Self)
+            {
+                // ActiveSlot marks its children as modal even if their raycasts are disabled.
+                overlay = new GameObject("Relay spectator", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
+                var canvas = overlay.GetComponent<Canvas>();
+                canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+                canvas.sortingOrder = 500;
+                var scaler = overlay.GetComponent<CanvasScaler>();
+                scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+                scaler.referenceResolution = new Vector2(1920, 1080);
+                scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+                var corner = new GameObject("Wheel inset", typeof(RectTransform)).GetComponent<RectTransform>();
+                corner.SetParent(overlay.transform, false);
+                corner.anchorMin = corner.anchorMax = Vector2.right;
+                corner.pivot = Vector2.right;
+                corner.sizeDelta = new Vector2(1200, 1080);
+                corner.localScale = Vector3.one * .26f;
+                corner.anchoredPosition = new Vector2(-12, 12);
+                parent = corner;
+            }
             var go = AddressableLoadManager.Instantiate(UIManager.inst.AR_RouletteUI,
-                AddressableLoadManager.ManageType.Stage, UIManager.inst.ActiveSlot.transform);
+                AddressableLoadManager.ManageType.Stage, parent);
             var view = go.AddComponent<RelayWheelView>();
+            view.spectatorCanvas = overlay;
             current = view;
             view.Init(state);
         }
@@ -61,8 +85,20 @@ namespace MultiplayerDeck
             wheel.StopBtn.onClick = new Button.ButtonClickedEvent();
             wheel.StopBtn.onClick.AddListener(StopWheel);
             wheel.StopBtn.gameObject.SetActive(spinner);
-            GetComponent<Image>().raycastTarget = true;
+            GetComponent<Image>().raycastTarget = spinner;
+            if (!spinner)
+            {
+                GetComponent<Image>().enabled = false;
+                foreach (var selectable in GetComponentsInChildren<Selectable>(true)) selectable.interactable = false;
+                foreach (var graphic in GetComponentsInChildren<Graphic>(true)) graphic.raycastTarget = false;
+                foreach (var raycaster in GetComponentsInChildren<GraphicRaycaster>(true)) raycaster.enabled = false;
+            }
             Draw(state);
+        }
+
+        private void OnDestroy()
+        {
+            if (spectatorCanvas != null) Destroy(spectatorCanvas);
         }
 
         private void BuildFace(RelayRouletteState state)

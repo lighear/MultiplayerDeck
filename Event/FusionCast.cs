@@ -4,12 +4,79 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using GameDataEditor;
+using HarmonyLib;
 using MultiplayerDeck.Network;
 using MultiplayerDeck.Network.Messages;
 using UnityEngine;
 
 namespace MultiplayerDeck
 {
+    [Serializable]
+    public sealed class FusionTraits
+    {
+        public bool Quick, Disposable, Fatal, IgnoreTaunt, Track, NoExchange, Basic, Except;
+        public bool NoBasicSkill, NODOD, TeamAttack;
+        public int Counting, AutoDelete;
+        public string[] Keywords;
+
+        internal static FusionTraits Read(GDESkillData data, Skill skill = null) => new FusionTraits
+        {
+            Quick = skill?.NotCount ?? data.NotCount, Disposable = skill?.Disposable ?? data.Disposable,
+            Fatal = skill?.Fatal ?? data.Fatal, Except = skill?.isExcept ?? data.Except,
+            NoExchange = skill?.NoExchange ?? data.NotChuck, Basic = skill?.BasicOption ?? data.Basic,
+            IgnoreTaunt = data.IgnoreTaunt || skill?._IgnoreTaunt == true || skill?.AllExtendeds.Any(e => e.IgnoreTaunt) == true,
+            Track = data.Track || skill?.AllExtendeds.Any(e => e.Traking) == true,
+            NoBasicSkill = data.NoBasicSkill, NODOD = data.NODOD,
+            TeamAttack = skill?.TeamAttack == true,
+            Counting = skill?.Counting ?? data.Counting, AutoDelete = skill?.AutoDelete ?? data.AutoDelete,
+            Keywords = data.PlusKeyWords?.Select(k => k.Key).ToArray()
+        };
+    }
+
+    [HarmonyPatch(typeof(Skill), nameof(Skill.initField))]
+    internal static class FusionCardTraits
+    {
+        private static void Postfix(Skill __instance)
+        {
+            var card = __instance;
+            var key = card.MySkill.KeyID;
+            if (key == null || !key.StartsWith(SkillFusion.Prefix, StringComparison.Ordinal)) return;
+            var recipe = FusionBook.Find(key);
+            if (recipe == null) return;
+
+            // GDE property setters persist changes globally. Keep recipe-specific data on this card.
+            var data = card.MySkill = card.MySkill.ShallowClone();
+            var keywords = new HashSet<string>();
+            data.PlusKeyWords = new List<GDESkillKeywordData>();
+            foreach (var part in recipe.Parts)
+            {
+                var traits = part.Traits ?? FusionTraits.Read(new GDESkillData(part.Key));
+                if (traits.Quick) card.NotCount = true;
+                if (traits.Disposable) card.Disposable = true;
+                if (traits.Fatal) card.Fatal = true;
+                if (traits.IgnoreTaunt) card.IgnoreTaunt = true;
+                if (traits.Track)
+                {
+                    card.Track = true;
+                    AccessTools.Field(typeof(GDESkillData), "_Track").SetValue(data, true);
+                }
+                if (traits.NoExchange) card.NoExchange = true;
+                if (traits.Basic) card.BasicOption = true;
+                if (traits.Except) card.isExcept = true;
+                if (traits.TeamAttack) card.TeamAttack = true;
+                if (traits.NoBasicSkill) AccessTools.Field(typeof(GDESkillData), "_NoBasicSkill").SetValue(data, true);
+                if (traits.NODOD) AccessTools.Field(typeof(GDESkillData), "_NODOD").SetValue(data, true);
+                card.Counting = Math.Max(card._Counting, traits.Counting);
+                if (traits.AutoDelete > 0 && (card.AutoDelete <= 0 || traits.AutoDelete < card.AutoDelete))
+                    card.AutoDelete = traits.AutoDelete;
+                if (traits.Keywords == null) continue;
+                foreach (string term in traits.Keywords)
+                    if (!string.IsNullOrEmpty(term) && term != GDEItemKeys.SkillKeyword_KeyWord_ChainHeal && keywords.Add(term))
+                        data.PlusKeyWords.Add(new GDESkillKeywordData(term));
+            }
+        }
+    }
+
     public sealed class FusionSkill : Skill_Extended
     {
         public override string DescExtended(string desc)
@@ -68,13 +135,13 @@ namespace MultiplayerDeck
             return true;
         }
 
-        internal static void Start(FusionRecipe recipe)
+        internal static Coroutine Start(FusionRecipe recipe)
         {
             var battle = BattlePartyStatusMessage.CurrentBattle;
-            if (!InBattle(battle)) return;
+            if (!InBattle(battle)) return null;
             var cast = new FusionCast(Guid.NewGuid().ToString("N"), recipe, Self);
             casts.Add(cast.id, cast);
-            BattleSystem.instance.StartCoroutine(cast.Conduct(battle));
+            return BattleSystem.instance.StartCoroutine(cast.Conduct(battle));
         }
 
         private FusionSignal Signal(int step, bool ack) => new FusionSignal { Battle = battleId, Cast = id,
@@ -124,7 +191,8 @@ namespace MultiplayerDeck
             else if (cast.working < signal.Step)
             {
                 cast.working = signal.Step;
-                if (signal.Step == -1) BattleSystem.instance.StartCoroutine(cast.Perform(signal.Step));
+                if (signal.Step == -1 || SkillFusion.IsCombination(cast.recipe.Parts[signal.Step].Key))
+                    BattleSystem.instance.StartCoroutine(cast.Perform(signal.Step));
                 else BattleSystem.DelayInput(cast.Perform(signal.Step));
             }
         }
@@ -132,6 +200,12 @@ namespace MultiplayerDeck
         private IEnumerator Perform(int step)
         {
             if (step == -1) yield return FusionCutIn.Show(recipe.Parts);
+            else if (SkillFusion.IsCombination(recipe.Parts[step].Key))
+            {
+                // Wait outside the battle input queue so this client's inner skills can take their turns.
+                var inner = SkillFusion.EarlierRecipe(recipe.Parts[step].Key, recipe.Card);
+                if (inner != null) yield return Start(inner);
+            }
             else
             {
                 var p = recipe.Parts[step];

@@ -198,11 +198,11 @@ MD_EventWeight_RelayRoulette,Text,,릴레이 룰렛 등장 가중치,Relay Roule
 MD_EventWeight_Description,Text,,방장이 맵을 생성할 때 각 이벤트가 가중치에 비례한 확률로 등장합니다. 0으로 설정한 이벤트는 등장하지 않습니다. 모두 0이면 멀티플레이 이벤트가 등장하지 않습니다.,"When the host generates a map, each event's chance is proportional to its weight. Set a weight to 0 to disable that event. If all weights are 0, no multiplayer events will appear.",ホストがマップを生成する際、各イベントは比重に応じた確率で選ばれる。0にしたイベントは出現せず、全て0にするとマルチプレイイベントは出現しない。,房主生成地图时按各事件的权重比例抽取。设为0可关闭该事件，全部为0则不生成联机事件。,房主產生地圖時，各事件會依權重比例出現。設為0可關閉該事件，全部設為0則不會出現連線事件。
 MD_EventWeight_Fusion,Text,,스킬 융합 의식 등장 가중치,Skill Fusion Ritual spawn weight,スキル融合の儀式の出現比重,技能融合术式出现权重,技能融合術式出現權重
 MD_Fusion_Rules,Text,,"플레이어마다 융합할 스킬을 1개 선택합니다. 선택한 스킬은 잊습니다.
-융합을 확정하면 방장이 특수 루시 스킬을 배웁니다. 이 스킬을 시전하면 모든 플레이어가 융합 순서대로 각자 선택한 스킬을 시전합니다.","Each player chooses one skill to fuse. The chosen skills are forgotten.
-Once the fusion is confirmed, the host learns a special Lucy skill. When it is cast, each player casts their chosen skill in fusion order.","各プレイヤーは融合するスキルを1個選び、そのスキルを忘れる。
-融合を確定すると、ホストが特別なルシーのスキルを習得する。使用すると、融合時に決めた順番で各プレイヤーが選んだスキルを発動する。","所有玩家分别选择一个技能融合，选择的技能将被遗忘。
-确认融合后，房主学习一个特殊的露西技能：释放后，按照融合时的顺序所有玩家依次释放融合的技能。","所有玩家各自選擇1個技能進行融合，所選技能將被遺忘。
-確認融合後，房主習得1個特殊的露西技能。釋放時，所有玩家依融合順序輪流釋放各自選擇的技能。"
+융합을 확정하면 방장이 융합에 사용한 모든 스킬의 키워드를 이어받은 특수 루시 스킬을 배웁니다. 이 스킬을 시전하면 모든 플레이어가 융합 순서대로 각자 선택한 스킬을 시전합니다.","Each player chooses one skill to fuse. The chosen skills are forgotten.
+Once the fusion is confirmed, the host learns a special Lucy skill that inherits the keywords of all the skills used in the fusion. When it is cast, each player casts their chosen skill in fusion order.","各プレイヤーは融合するスキルを1個選び、そのスキルを忘れる。
+融合を確定すると、ホストが融合に使ったすべてのスキルのキーワードを引き継いだ、特別なルシーのスキルを習得する。使用すると、融合時に決めた順番で各プレイヤーが選んだスキルを発動する。","所有玩家分别选择一个技能融合，选择的技能将被遗忘。
+确认融合后，房主学习一个特殊的露西技能：该技能获得所有融合的技能的词条，释放后按照融合时的顺序所有玩家依次释放融合的技能。","所有玩家各自選擇1個技能進行融合，所選技能將被遺忘。
+確認融合後，房主習得1個特殊的露西技能，繼承所有參與融合技能的詞條。釋放時，所有玩家依融合順序輪流釋放各自選擇的技能。"
 MD_Fusion_Row,Text,,{0}. {1} 「{2}」,{0}. {1} — {2},{0}. {1}「{2}」,{0}. {1}「{2}」,{0}. {1}「{2}」
 MD_Fusion_Pick,Text,,융합할 스킬 선택,Choose a skill to fuse,融合するスキルを選択,选择融合的技能,選擇要融合的技能
 MD_Fusion_Order,Text,,순서 변경,Change order,順番を変更,调整顺序,調整順序

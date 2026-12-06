@@ -14,6 +14,7 @@ namespace MultiplayerDeck
         public ulong Player;
         public string Master, Key, Upgrade, Skin, PlayerName, ArtworkVariant;
         public int Seed;
+        public FusionTraits Traits;
         [JsonIgnore]
         public string SkillName => new GDESkillData(Key).Name;
 
@@ -125,24 +126,32 @@ namespace MultiplayerDeck
         private void Pick()
         {
             var cards = PlayData.Battleallys.SelectMany(a => a.Skills)
-                .Where(s => s?.Master?.Info != null && CanFuse(s.Master.Info.KeyData, s.MySkill)).ToList();
+                .Where(s => s?.Master?.Info != null && s.Master != PlayData.BattleLucy).ToList();
+            foreach (var key in PlayData.TSavedata.LucySkills)
+                if (CanFuse(key)) cards.Add(Skill.TempSkill(key, PlayData.BattleLucy, PlayData.TempBattleTeam));
             SelectSkillList.NewSelectSkillList(true, Loc.Text("MD_Fusion_Pick"), cards, b =>
             {
                 var skill = b.Myskill;
                 var part = new FusionPart { Key = BattleSyncManager.GetSkillKey(skill),
-                    Master = skill.Master.Info.KeyData,
+                    Master = skill.Master == PlayData.BattleLucy ? "Lucy" : skill.Master.Info.KeyData,
                     Seed = skill.CharinfoSkilldata.Seed, Upgrade = skill.CharinfoSkilldata.SKillExtended?.Data?.Key,
                     Skin = CharacterSkinData.GetLucySkinData().Key };
+                part.Traits = FusionTraits.Read(skill.MySkill, skill);
                 part.ArtworkVariant = CharacterSkinData.GetVFXSkillData(part.Master, part.Key, out _)?.Key;
-                if (!Pending && Owner(part)?.SkillDatas.Any(part.Matches) == true)
+                bool owned = part.Master == "Lucy" ? PlayData.TSavedata.LucySkills.Contains(part.Key) :
+                    Owner(part)?.SkillDatas.Any(part.Matches) == true;
+                if (!Pending && owned && CanFuse(part.Key))
                     Submit("confirm", JsonConvert.SerializeObject(part));
             });
         }
 
         private static Character Owner(FusionPart part) => PlayData.TSavedata.Party.Find(c => c.KeyData == part.Master);
-        private static bool CanFuse(string master, GDESkillData data) =>
-            !string.IsNullOrEmpty(master) && master != "Lucy" && data != null &&
-            data.User != "Lucy" && data.Category?.Key != "LucySkill";
+        internal static bool IsCombination(string key) => key?.StartsWith(Prefix, StringComparison.Ordinal) == true;
+        // Each fusion event owns one stage-specific card. Only earlier stages can be ingredients.
+        internal static FusionRecipe EarlierRecipe(string key, string outer) =>
+            string.CompareOrdinal(key, outer) < 0 ? FusionBook.Find(key) : null;
+        private static bool CanFuse(string key) => !string.IsNullOrEmpty(key) &&
+            (!IsCombination(key) || EarlierRecipe(key, Prefix + StageSystem.instance.Map.StageData.Key) != null);
 
         public override bool Transact(EventState shared, ulong player, EventRequest request, EventReceipt receipt)
         {
@@ -154,7 +163,7 @@ namespace MultiplayerDeck
                 case "confirm":
                     if (own != null) return false;
                     var part = JsonConvert.DeserializeObject<FusionPart>(request.Key);
-                    if (string.IsNullOrEmpty(part?.Key) || !CanFuse(part.Master, new GDESkillData(part.Key))) return false;
+                    if (!CanFuse(part?.Key) || string.IsNullOrEmpty(part.Master)) return false;
                     part.Player = player;
                     part.PlayerName = RelayRoulette.PlayerName(player);
                     state.Parts.Add(part);
