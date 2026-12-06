@@ -204,10 +204,11 @@ namespace MultiplayerDeck
 
         private static void ReportRemoval(Buff buff, IEnumerable<StackBuff> selected, EnemyChangeKind kind)
         {
-            if (Expiry.Current == buff || !Shared(buff) || buff.BChar.IsDead || buff.BChar.HP <= 0) return;
+            if ((Expiry.Current == buff && !(buff is B_DuelistWill_0)) || !Shared(buff) || buff.BChar.IsDead || buff.BChar.HP <= 0) return;
             var session = EnemyCombatSession.Current;
             if (session.ApplyingBuff) return;
-            if (buff.StackNum == 0) return;
+            // TurnUpdate removes the last timed layer before calling SelfDestroy.
+            if (buff.StackNum == 0 && !(buff is B_DuelistWill_0)) return;
             string[] ids = kind == EnemyChangeKind.Remove ? session.Buffs.DispelledLayers(buff) : session.Buffs.LayerIds(selected);
             if (buff is B_ShadowPriest_4_T) session.Buffs.ForgetSacrifice(buff.BChar, ids);
             if (buff is B_ShadowPriest_7_T) session.Buffs.ForgetSoulMark(buff.BChar, ids);
@@ -269,6 +270,28 @@ namespace MultiplayerDeck
         private static class TemporaryProtection
         {
             private static bool Prefix(B_Hein_8 __instance) => !(__instance.BChar is BattleEnemy) || EnemyCombatSession.Current?.Applying != true;
+        }
+
+        // The host decides whether a lethal hit consumed a guard. A death snapshot
+        // can arrive before the corresponding removal event on a busy connection.
+        [HarmonyPatch]
+        private static class EnemyEndurance
+        {
+            private static IEnumerable<MethodBase> TargetMethods()
+            {
+                yield return AccessTools.Method(typeof(B_LastResistance), nameof(B_LastResistance.HPChange));
+                yield return AccessTools.Method(typeof(B_DuelistWill), nameof(B_DuelistWill.HPChange));
+                yield return AccessTools.Method(typeof(B_DuelistWill_0), nameof(B_DuelistWill_0.HPChange));
+            }
+            private static bool Prefix(Buff __instance) =>
+                !(__instance.BChar is BattleEnemy) || EnemyCombatSession.Current?.IsHost != false;
+        }
+
+        [HarmonyPatch(typeof(Buff), nameof(Buff.TurnUpdate))]
+        private static class EnduranceDuration
+        {
+            private static bool Prefix(Buff __instance) =>
+                !(__instance is B_DuelistWill_0) || !(__instance.BChar is BattleEnemy) || EnemyCombatSession.Current?.IsHost != false;
         }
 
         // Prediction stops at one HP until the host has ordered this hit against other clients' hits.

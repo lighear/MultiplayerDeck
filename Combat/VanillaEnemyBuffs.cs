@@ -8,6 +8,10 @@ namespace MultiplayerDeck
         internal static readonly HashSet<string> Effects = new HashSet<string>(System.StringComparer.Ordinal)
         {
             "B_Animatronics_T_0",
+            "B_Armor_P_1",
+            "B_LastResistance",
+            "B_DuelistWill",
+            "B_DuelistWill_0",
             "B_Azar_T_6",
             "B_BlueChip_CasinoDLC",
             "B_BombClown_1_T",
@@ -251,6 +255,10 @@ namespace MultiplayerDeck
         // Enemy AI also runs on peers. Relay the host roll for these ordinary combat effects.
         internal static readonly HashSet<string> EnemyCasts = new HashSet<string>(System.StringComparer.Ordinal)
         {
+            "B_Armor_P_1",
+            "B_LastResistance",
+            "B_DuelistWill",
+            "B_DuelistWill_0",
             "B_EnemyTaunt",
             "B_EnAddDebuff",
             "B_EnAddPain",
