@@ -23,6 +23,8 @@ namespace MultiplayerDeck
             public Dictionary<ulong, bool> playerVotes = new Dictionary<ulong, bool>();
             public Action onVoteComplete;
             public bool isActive;
+            internal string ReminderFrom;
+            internal float ReminderUntil;
 
             public bool IsCompleted
             {

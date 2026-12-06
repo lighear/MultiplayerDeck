@@ -57,15 +57,15 @@ namespace MultiplayerDeck
                 var hit = new Rect(bounds.x + i * (size + gap), playerBounds.y, size, playerBounds.height);
                 if (hit.Contains(mouse)) hovered = peers[i].steamUser.m_SteamID;
             }
-            if (picking && hovered != 0) { wantedTeam = hovered; hoveredAt = now; }
-            else if (picking && wantedTeam != 0 && InPortraitFlyout(mouse)) hoveredAt = now;
-            else if (!picking || now - hoveredAt > .065f) wantedTeam = 0;
+            if (hovered != 0) { wantedTeam = hovered; hoveredAt = now; }
+            else if (wantedTeam != 0 && InPortraitFlyout(mouse)) hoveredAt = now;
+            else if (now - hoveredAt > .065f) wantedTeam = 0;
 
             if (advance)
             {
                 float dt = Time.unscaledDeltaTime;
                 if (unfold == 0 && openTeam != wantedTeam) { openTeam = wantedTeam; displayedRows = null; }
-                var snapshot = AllyCastSession.Targets(openTeam);
+                var snapshot = picking ? AllyCastSession.Targets(openTeam) : RoomPresence.HealthRows(openTeam);
                 if (snapshot != null) displayedRows = snapshot;
                 bool show = openTeam != 0 && openTeam == wantedTeam && snapshot?.Length > 0;
                 float duration = show ? .30f : wantedTeam == 0 ? .22f : .14f;
@@ -162,14 +162,14 @@ namespace MultiplayerDeck
                 image.center = center;
                 var face = Rect.MinMaxRect(image.xMin - 2, image.yMin - 2, image.xMax + 2, image.yMax + 2);
                 bool over = hit.Contains(Event.current.mousePosition);
-                bool legal = group ? canSelectGroup : row.CasterSlot != -1;
+                bool legal = !AllyCastSession.Picking || (group ? canSelectGroup : row.CasterSlot != -1);
                 GUI.color = new Color(tint.r, tint.g, tint.b, tint.a * flight * (legal ? 1f : .45f));
                 Fill(face, over && legal && interactive ? goldRim : edge, 3);
                 Fill(image, surface, 2);
                 if (portrait?.Sprite != null) DrawSprite(image, portrait.Sprite);
                 if (liquid > 0) DrawInvestigatorHealth(hit.center.x, tray.y + gap + barHeight, barHeight * liquid, row, scale);
                 GUI.color = tint;
-                if (!over || !interactive || flight < .92f) continue;
+                if (!over || flight < .92f) continue;
                 if (Event.current.type == EventType.Repaint)
                 {
                     string name = string.IsNullOrEmpty(portrait?.Name) ? row.Name : portrait.Name;
@@ -179,7 +179,7 @@ namespace MultiplayerDeck
                         new Rect(Mathf.Clamp(face.center.x - w / 2, 0, Screen.width - w), top < rail.y ? Mathf.Max(0, tray.y - 25) : tray.yMax, w, 24);
                     GUI.Box(tip, label);
                 }
-                if (legal && ClickReleased())
+                if (interactive && legal && ClickReleased())
                 {
                     if (group) SelectGroup(openTeam);
                     else if (AllyCastSession.Choose(openTeam, row)) Event.current.Use();

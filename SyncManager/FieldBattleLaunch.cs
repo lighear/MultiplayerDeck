@@ -69,6 +69,29 @@ namespace MultiplayerDeck
                 (UIManager.inst?.TextDialogue != null && UIManager.GetIsdialogue);
         }
 
+        internal static string LocationReason()
+        {
+            var field = FieldSystem.instance;
+            if (field == null) return "Loading";
+            string WindowReason(UI ui)
+            {
+                if (ui == null || ui.Destoryed || !ui.gameObject.activeInHierarchy) return null;
+                if (ui is RewardInven) return "Reward";
+                if (ui is SelectItemUI) return "Items";
+                if (ui is StoreUIMain || ui is BuyWindow) return "Shop";
+                if (ui is CharStatV4 || ui is ArkUpgrade || ui is SelectSkillList) return "Upgrade";
+                return null;
+            }
+            // A reward inventory can remain open above the event after NowActiveUI is cleared.
+            string reason = WindowReason(UIManager.NowActiveUI) ?? UIManager.AllUI.Select(WindowReason).LastOrDefault(r => r != null);
+            if (reason != null) return reason;
+            if (UIManager.NowActiveUI is RandomEventUI || NetworkEventPanel.Visible ||
+                (UIManager.inst?.TextDialogue != null && UIManager.GetIsdialogue) ||
+                field.RandomEventUITrans?.GetComponentInChildren<RandomEventUI>() != null) return "Event";
+            if (ChoiceOpen(enteringEvent)) return "Choice";
+            return field.BattleStartFlag || pending != null || starting != null ? "Loading" : "Map";
+        }
+
         private static void CheckLobby()
         {
             if (lobby == TogetherManager.ActiveLobby) return;

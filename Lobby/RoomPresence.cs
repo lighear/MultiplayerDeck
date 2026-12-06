@@ -9,9 +9,38 @@ namespace MultiplayerDeck
 {
     internal sealed class RoomHeartbeat : NetworkMessage
     {
-        public override void Serialize(BinaryWriter writer) { }
-        public override void Deserialize(BinaryReader reader) { }
-        public override void Handle(RemotePlayer sender) => RoomPresence.Heard(sender);
+        internal string Reason, Queue, Battle;
+        internal AllyCastTarget[] Members;
+        public override void Serialize(BinaryWriter writer)
+        {
+            writer.Write(Reason);
+            writer.Write(Queue ?? "");
+            writer.Write(Battle ?? "");
+            writer.Write(Members?.Length ?? 0);
+            if (Members == null) return;
+            foreach (var member in Members)
+            {
+                writer.Write(member.Key ?? "");
+                writer.Write(member.Name ?? "");
+                writer.Write(member.HP);
+                writer.Write(member.MaxHP);
+                writer.Write(member.Recovery);
+            }
+        }
+        public override void Deserialize(BinaryReader reader)
+        {
+            if (reader.BaseStream.Position == reader.BaseStream.Length) return;
+            Reason = reader.ReadString();
+            Queue = reader.ReadString();
+            Battle = reader.ReadString();
+            int count = reader.ReadInt32();
+            if (count < 0 || count > 128) throw new InvalidDataException();
+            Members = new AllyCastTarget[count];
+            for (int i = 0; i < count; i++)
+                Members[i] = new AllyCastTarget { Key = reader.ReadString(), Name = reader.ReadString(), HP = reader.ReadInt32(),
+                    MaxHP = reader.ReadInt32(), Recovery = reader.ReadInt32(), CasterSlot = -1 };
+        }
+        public override void Handle(RemotePlayer sender) => RoomPresence.Heard(sender, this);
     }
 
     internal static class RoomPresence
@@ -20,7 +49,9 @@ namespace MultiplayerDeck
         {
             internal string Name;
             internal float LastSeen;
+            internal float LastReport;
             internal bool Silent;
+            internal RoomHeartbeat Status;
         }
 
         private static ILobby room;
@@ -34,10 +65,21 @@ namespace MultiplayerDeck
             notices.Clear();
         }
 
-        internal static void Heard(RemotePlayer player)
+        internal static RoomHeartbeat Recent(ulong id) =>
+            room == TogetherManager.ActiveLobby && peers.TryGetValue(id, out var peer) &&
+            Time.realtimeSinceStartup - peer.LastReport < 7f ? peer.Status : null;
+
+        internal static AllyCastTarget[] HealthRows(ulong player)
+        {
+            var status = Recent(player);
+            return status != null && status.Battle == BattlePartyStatusMessage.CurrentBattle ? status.Members : null;
+        }
+
+        internal static void Heard(RemotePlayer player, RoomHeartbeat status)
         {
             if (room != TogetherManager.ActiveLobby || player == null || !peers.TryGetValue(player.steamUser.m_SteamID, out var peer)) return;
-            peer.LastSeen = Time.realtimeSinceStartup;
+            peer.LastReport = peer.LastSeen = Time.realtimeSinceStartup;
+            peer.Status = status;
             if (peer.Silent) notices.Remove(player.steamUser.m_SteamID);
             peer.Silent = false;
         }
@@ -92,7 +134,18 @@ namespace MultiplayerDeck
                     notices[id] = Loc.Format("MD_RoomPresence_TimedOut", peer.Name);
                 }
             }
-            if (peers.Count != 0) MessageDispatcher.Send(new RoomHeartbeat());
+            if (peers.Count != 0)
+            {
+                var battle = BattleSystem.instance;
+                string id = BattlePartyStatusMessage.CurrentBattle;
+                MessageDispatcher.Send(new RoomHeartbeat {
+                    Reason = battle != null ? "Battle" : FieldBattleLaunch.LocationReason(),
+                    Queue = battle?.MainQueueData?.Key, Battle = id,
+                    Members = id == null ? null : battle.AllyTeam.Chars.Where(c => c?.Info != null).Select(c =>
+                        new AllyCastTarget { Key = c.Info.KeyData, Name = c.Info.Name, HP = c.HP,
+                            MaxHP = c.GetStat.maxhp, Recovery = c.Recovery }).ToArray()
+                });
+            }
         }
     }
 }

@@ -3,7 +3,7 @@ using System.Linq;
 
 namespace MultiplayerDeck.Network.Messages
 {
-    internal enum AllyCastStep : byte { Inspect, Targets, Prepare, Ready, Commit, Cancel, Rejected, Done, Failed }
+    internal enum AllyCastStep : byte { Inspect, Targets, Prepare, Ready, Commit, Cancel, Rejected, Done, Failed, Busy }
 
     internal sealed class AllyCastTarget
     {

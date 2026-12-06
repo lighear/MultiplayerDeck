@@ -299,8 +299,26 @@ namespace MultiplayerDeck
             var uv = UnityEngine.Sprites.DataUtility.GetOuterUV(sprite);
             var tex = sprite.texture;
             float width = uv.z - uv.x, height = uv.w - uv.y;
-            float shown = crop ? Mathf.Min(height, width * tex.width * rect.height / (rect.width * tex.height)) : height;
-            GUI.DrawTextureWithTexCoords(rect, tex, new Rect(uv.x, uv.y + (height - shown) / 2, width, shown));
+            var region = new Rect(uv.x, uv.y, width, height);
+            if (crop)
+            {
+                // Native hand buttons use the sprite mesh. The atlas bounds alone lose its orientation.
+                float shown = Mathf.Min(height, width * tex.width * rect.height / (rect.width * tex.height));
+                region.y += (height - shown) / 2;
+                region.height = shown;
+                var rotation = sprite.packed ? sprite.packingRotation : SpritePackingRotation.None;
+                if (rotation == SpritePackingRotation.Rotate180 || rotation == SpritePackingRotation.FlipHorizontal)
+                {
+                    region.x += region.width;
+                    region.width = -region.width;
+                }
+                if (rotation == SpritePackingRotation.Rotate180 || rotation == SpritePackingRotation.FlipVertical)
+                {
+                    region.y += region.height;
+                    region.height = -region.height;
+                }
+            }
+            GUI.DrawTextureWithTexCoords(rect, tex, region);
         }
 
         private Rect BattleAvatarBounds(out float size, out float gap)

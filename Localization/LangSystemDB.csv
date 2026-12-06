@@ -1,5 +1,20 @@
 Key,Type,Desc,Korean,English,Japanese,Chinese,Chinese-TW [zh-tw]
 MD_AllyCast_HP,Text,,{0}  {1}/{2},{0}  {1}/{2},{0}  {1}/{2},{0}  {1}/{2},{0}  {1}/{2}
+MD_AllyCast_CancelWait,Text,,팀원의 조작이 끝나면 시전합니다. 우클릭으로 취소,Casts when your teammate is ready. Right-click to cancel.,味方の操作後に発動します。右クリックで取消,队友操作结束后施放，右键取消,隊友操作結束後施放，右鍵取消
+MD_Vote_Remind,Text,,투표 재촉,Remind teammates,投票を促す,催促投票,催促投票
+MD_Vote_Reminded,Text,,{0}의 알림 · {1},{0} asks you to vote · {1},{0}から投票のお願い · {1},{0} 提醒你投票 · {1},{0} 提醒你投票 · {1}
+MD_Entry_Player,Text,,{0} · {1},{0} · {1},{0} · {1},{0} · {1},{0} · {1}
+MD_Entry_Unknown,Text,,상태 응답 대기 중,Awaiting status update,状況の応答待ち,尚未收到近期状态,尚未收到近期狀態
+MD_Entry_Loading,Text,,이동 또는 로딩 중,Changing scenes or loading,移動・読み込み中,正在切换场景或加载,正在切換場景或載入
+MD_Entry_Reward,Text,,보상 수령 중,Collecting rewards,報酬を受取中,正在领取奖励,正在領取獎勵
+MD_Entry_Items,Text,,아이템 선택 중,Choosing an item,アイテム選択中,正在选择物品,正在選擇物品
+MD_Entry_Shop,Text,,상점 이용 중,In the shop,ショップを利用中,正在商店中,正在商店中
+MD_Entry_Upgrade,Text,,캐릭터 또는 스킬 확인 중,Managing characters or skills,キャラクター・スキル選択中,正在查看角色、升级或选技能,正在查看角色、升級或選技能
+MD_Entry_Event,Text,,이벤트 또는 대화 진행 중,Resolving an event or dialogue,イベント・会話中,正在处理事件或对话,正在處理事件或對話
+MD_Entry_Choice,Text,,다른 창에서 선택 중,Choosing in another window,別の画面で選択中,正在其他界面操作,正在其他介面操作
+MD_Entry_Map,Text,,지도에 있음,On the map,マップに滞在中,仍在地图上,仍在地圖上
+MD_Entry_Battle,Text,,다른 전투 또는 전투 로딩 중,In another encounter or loading battle,別の戦闘中または読み込み中,正在其他遭遇中或加载战斗,正在其他遭遇中或載入戰鬥
+MD_Entry_Sync,Text,,전투 준비 응답 대기 중,Waiting for battle preparation to be confirmed,戦闘準備の確認待ち,正在等待战斗准备确认,正在等待戰鬥準備確認
 MD_AllyCast_Wait,Text,,팀원의 응답 대기 중,Waiting for teammate,仲間の応答を待っています,等待队友确认,等待隊友確認
 MD_AllyCast_Changed,Text,,지금은 사용할 수 없습니다. 다시 선택하세요.,Unavailable. Select again.,現在使用できません。選び直してください,暂时无法施放，请重新选择,暫時無法施放，請重新選擇
 MD_AllyCast_Failed,Text,,지원 카드 사용 후 효과를 확인할 수 없습니다.,The support card was spent. Its effect could not be confirmed.,支援カードを消費しましたが効果を確認できませんでした。,支援牌已使用，未能确认效果,支援牌已使用，未能確認效果

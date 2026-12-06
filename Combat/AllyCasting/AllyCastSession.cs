@@ -29,6 +29,7 @@ namespace MultiplayerDeck
         internal static bool GroupTarget => Picking && (selected.TargetTypeKey == GameDataEditor.GDEItemKeys.s_targettype_all_ally ||
             selected.TargetTypeKey == GameDataEditor.GDEItemKeys.s_targettype_all);
         internal static bool Rejected => Time.unscaledTime < noticeUntil;
+        internal static bool WaitingToCast => outgoing?.Step == AllyCastStep.Prepare;
         private static float failedUntil;
         internal static bool CastFailed => battleId != null && Time.unscaledTime < failedUntil;
         internal static AllyCastTarget[] Targets(ulong player) => previews.TryGetValue(player, out var rows) ? rows : null;
@@ -59,7 +60,13 @@ namespace MultiplayerDeck
             if (Locked)
             {
                 ulong other = outgoing?.Recipient ?? senderId;
-                if (!TogetherManager.players.Any(p => p.steamUser.m_SteamID == other))
+                if (WaitingToCast && (!Picking || Input.GetMouseButtonDown(1)))
+                {
+                    Send(outgoing.Reply(other, AllyCastStep.Cancel));
+                    EndOutgoing(false);
+                    noticeUntil = 0;
+                }
+                else if (!TogetherManager.players.Any(p => p.steamUser.m_SteamID == other))
                 {
                     if (outgoing != null)
                     {
@@ -183,6 +190,9 @@ namespace MultiplayerDeck
                         expiresAt = Time.unscaledTime + 30f;
                     }
                     Send(outgoing); return;
+                case AllyCastStep.Busy:
+                    if (MatchesOutgoing(peer, m) && WaitingToCast) expiresAt = Time.unscaledTime + 8f;
+                    return;
                 case AllyCastStep.Done:
                 case AllyCastStep.Failed:
                     if (MatchesOutgoing(peer, m) && outgoing.Step == AllyCastStep.Commit)
@@ -232,9 +242,18 @@ namespace MultiplayerDeck
             {
                 if (!reserved)
                 {
-                    if (Locked || battle.ClearEnabled || battle.DelayWait || battle.ListWait || !battle.ActWindow.On ||
-                        battle.TargetSelecting || !Unvoted || !offers.TryGetValue(peer, out var offer) ||
-                        offer.Selection != m.Selection || !Resolve(offer, m))
+                    if (battle.ClearEnabled || WaitingToCast || !offers.TryGetValue(peer, out var offer) ||
+                        offer.Selection != m.Selection)
+                    {
+                        Send(finished[key] = m.Reply(peer, AllyCastStep.Rejected)); return;
+                    }
+                    // A yes vote deliberately closes the hand. It can stay closed throughout a remote cast.
+                    // Leave an active choice untouched. The sender retries this same unpaid request.
+                    if (Locked || ReceiverBusy() || (!battle.ActWindow.On && Unvoted))
+                    {
+                        Send(m.Reply(peer, AllyCastStep.Busy)); return;
+                    }
+                    if (!Resolve(offer, m))
                     {
                         Send(finished[key] = m.Reply(peer, AllyCastStep.Rejected)); return;
                     }
@@ -251,6 +270,7 @@ namespace MultiplayerDeck
                 return;
             }
             if (!reserved) return;
+            if (!battle.ClearEnabled && ReceiverBusy()) return; // Commit is retried if a native prompt opened after Ready.
             var result = m.Reply(peer, AllyCastStep.Done);
             finished[key] = result; // claim the attempt before any script or callback runs
             var skill = reservedSkill;
@@ -272,6 +292,10 @@ namespace MultiplayerDeck
             catch (Exception ex) { result.Step = AllyCastStep.Failed; Debug.LogException(ex); }
             finally { Send(result); }
         }
+
+        private static bool ReceiverBusy() =>
+            battle.DelayWait || battle.ListWait || battle.TargetSelecting || battle.EnemyCheck || battle.ActWindow.Cast ||
+            battle.ActWindow.TurnEndFlag || UIManager.NowActiveUI?.isActiveAndEnabled == true || battle.Particles.Count != 0;
 
         private static bool Resolve(AllyCastOffer offer, AllyCastMessage request)
         {

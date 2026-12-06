@@ -17,6 +17,9 @@ namespace MultiplayerDeck
             yield return AccessTools.Method(typeof(B_TW_Red_3_T), "Buffadded");
             var iterator = typeof(B_Trisha_7).GetNestedTypes(AccessTools.all).Single(t => t.Name.StartsWith("<Damage>"));
             yield return AccessTools.Method(iterator, "MoveNext");
+            var draw = typeof(B_Leryn_6).GetNestedTypes(AccessTools.all).Single(t => t.Name.StartsWith("<Draw>"));
+            yield return AccessTools.Method(draw, "MoveNext");
+            yield return AccessTools.Method(typeof(B_Leryn_6), nameof(B_Leryn_6.DescExtended));
             yield return AccessTools.Method(typeof(B_SilverStein_13_T), "DamageChange_Hit_sumoperation");
             yield return AccessTools.Method(typeof(B_Queen_4_T), "BuffStat");
             yield return AccessTools.Method(typeof(B_Queen_6), "Init");
@@ -25,6 +28,7 @@ namespace MultiplayerDeck
         private static float FirstAttack(Buff b) => Remote(b, false)?.Attack ?? b.Usestate_F.GetStat.atk;
         private static float LastAttack(Buff b) => Remote(b, true)?.Attack ?? b.Usestate_L.GetStat.atk;
         private static float FirstHealing(Buff b) => Remote(b, false)?.Healing ?? b.Usestate_F.GetStat.reg;
+        private static float LastHealing(Buff b) => Remote(b, true)?.Healing ?? b.Usestate_L.GetStat.reg;
         private static Network.Messages.EnemyChange Remote(Buff b, bool last) =>
             b.BChar is BattleEnemy && b.StackNum > 0 ? EnemyCombatSession.Current?.Buffs.RemoteLayer(b.StackInfo[last ? b.StackNum - 1 : 0]) : null;
 
@@ -41,7 +45,7 @@ namespace MultiplayerDeck
                     code[i + 2].opcode != OpCodes.Ldfld || !(code[i + 2].operand is FieldInfo field)) continue;
                 string getter;
                 if (field.Name == nameof(Stat.atk)) getter = fromLast ? nameof(LastAttack) : nameof(FirstAttack);
-                else if (!fromLast && field.Name == nameof(Stat.reg)) getter = nameof(FirstHealing);
+                else if (field.Name == nameof(Stat.reg)) getter = fromLast ? nameof(LastHealing) : nameof(FirstHealing);
                 else continue;
                 code[i].opcode = OpCodes.Call;
                 code[i].operand = AccessTools.Method(typeof(EnemyBuffCasterStats), getter);

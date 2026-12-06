@@ -69,7 +69,7 @@ namespace MultiplayerDeck
             else if (AllyCastSession.Locked || AllyCastSession.Picking && AllyCastSession.Rejected)
             {
                 title = Loc.Text(AllyCastSession.Locked ? "MD_AllyCast_Wait" : "MD_AllyCast_Changed");
-                detail = null;
+                detail = AllyCastSession.WaitingToCast ? Loc.Text("MD_AllyCast_CancelWait") : null;
                 accent = amber;
             }
             else if (FieldBattleLaunch.WaitingForChoice)
@@ -90,12 +90,12 @@ namespace MultiplayerDeck
                 if (FieldBattleLaunch.InNodeBattle && string.IsNullOrEmpty(opening.BattleId))
                 {
                     title = Loc.Text(FieldBattleLaunch.NodeNotice ?? "MD_RoomStyles_HostJoining");
-                    detail = FieldBattleLaunch.NodeNotice == null ? null : Loc.Text("MD_RoomStyles_HostJoining");
+                    detail = opening.WaitingDetails();
                 }
                 else
                 {
                     title = Loc.Format("MD_RoomStyles_BattleReady", opening.Entered, opening.Expected);
-                    detail = Loc.Text(FieldBattleLaunch.NodeNotice ?? "MD_RoomStyles_AfterEvent");
+                    detail = opening.WaitingDetails();
                 }
             }
             else if (FieldBattleLaunch.NodeNotice != null)
@@ -116,7 +116,9 @@ namespace MultiplayerDeck
             noticeDetail.fontSize = Mathf.RoundToInt(14f * scale);
             float width = Mathf.Min(Screen.width - 12f, Mathf.Max(noticeTitle.CalcSize(new GUIContent(title)).x,
                 noticeDetail.CalcSize(new GUIContent(detail)).x) + 48f * scale);
-            float height = (detail == null ? 37f : 58f) * scale;
+            float detailHeight = detail == null ? 0 : Mathf.Max(21f * scale,
+                noticeDetail.CalcHeight(new GUIContent(detail), width - 28f * scale));
+            float height = 37f * scale + detailHeight;
             var card = new Rect((Screen.width - width) / 2f, 8f * scale, width, height);
             Fill(new Rect(card.x, card.y + 2, width, height), new Color(.03f, .05f, .1f, .48f), 7f);
             Fill(card, Color.Lerp(ink, accent, .48f), 7f);
@@ -125,7 +127,7 @@ namespace MultiplayerDeck
             float x = card.x + 23f * scale;
             noticeTitle.normal.textColor = accent;
             GUI.Label(new Rect(x, card.y + 5f * scale, width - 28f * scale, 27f * scale), title, noticeTitle);
-            if (detail != null) GUI.Label(new Rect(x, card.y + 32f * scale, width - 28f * scale, 21f * scale), detail, noticeDetail);
+            if (detail != null) GUI.Label(new Rect(x, card.y + 32f * scale, width - 28f * scale, detailHeight), detail, noticeDetail);
         }
 
         private void EnsureGuiResources()

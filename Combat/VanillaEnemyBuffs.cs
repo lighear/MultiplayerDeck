@@ -62,6 +62,8 @@ namespace MultiplayerDeck
             "B_LBossFirst_Phase3_0_T",
             "B_LBossFirst_Phase3_0_T_2",
             "B_Leryn_0",
+            "B_Leryn_6",
+            "B_Leryn_9",
             "B_Lian_0_T",
             "B_Lian_1_T",
             "B_Lian_2_T",

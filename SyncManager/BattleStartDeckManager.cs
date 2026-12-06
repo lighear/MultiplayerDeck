@@ -32,6 +32,32 @@ namespace MultiplayerDeck
         internal int Expected => lobby.GetMemberCount();
         private string Queue => battle.MainQueueData?.Key ?? "";
 
+        internal string WaitingDetails()
+        {
+            var lines = new List<string>();
+            foreach (var player in TogetherManager.players)
+            {
+                if (player.IsUser(TogetherManager.currentUser.steamUser)) continue;
+                ulong id = player.steamUser.m_SteamID;
+                if (lobby.IsOwner() && HasContribution(id))
+                {
+                    if (Prepared && !ready.Contains(id))
+                        lines.Add(Loc.Format("MD_Entry_Player", player.userName, Loc.Text("MD_Entry_Sync")));
+                    continue;
+                }
+                var status = RoomPresence.Recent(id);
+                string reason = status?.Reason ?? "Unknown";
+                if (reason == "Battle" && status.Queue == Queue &&
+                    (string.IsNullOrEmpty(status.Battle) || string.IsNullOrEmpty(host) || status.Battle == host))
+                {
+                    if (!lobby.IsOwner()) continue;
+                    reason = "Sync";
+                }
+                lines.Add(Loc.Format("MD_Entry_Player", player.userName, Loc.Text("MD_Entry_" + reason)));
+            }
+            return lines.Count == 0 ? Loc.Text("MD_Entry_Sync") : string.Join("\n", lines);
+        }
+
         public void Initialize()
         {
             battle = BattleSystem.instance;

@@ -244,7 +244,8 @@ namespace MultiplayerDeck
                 {
                     float scale = votes.Length == 0 ? 1f : HudScale;
                     float width = votes.Length == 0 ? 152f : 214f * scale;
-                    float height = 34f * scale * Mathf.Max(1, votes.Length);
+                    float height = (34f * Mathf.Max(1, votes.Length) +
+                        26f * votes.Count(v => VoteManager.Instance.HasLocalPlayerVotedYes(v.voteTheme))) * scale;
                     var minimap = votes.Length == 0 ? Rect.zero : MinimapBounds();
                     if (Time.unscaledTime >= nextLayout || requestedLayout != new Vector2(width, height) ||
                         roomEntry.Overlaps(minimap))
@@ -261,13 +262,24 @@ namespace MultiplayerDeck
                     else if (entry.width > 0)
                     {
                         using (new HudScaleScope(scale))
-                            for (int i = 0; i < votes.Length; i++)
-                                DrawVoteAction(votes[i], new Rect(entry.x / scale, entry.y / scale + i * 34f, entry.width / scale, 34f));
+                        {
+                            float y = entry.y / scale;
+                            foreach (var vote in votes)
+                            {
+                                bool voted = VoteManager.Instance.HasLocalPlayerVotedYes(vote.voteTheme);
+                                DrawVoteAction(vote, new Rect(entry.x / scale, y, entry.width / scale, 34f));
+                                y += 34f;
+                                if (!voted) continue;
+                                DrawReminder(vote, new Rect(entry.x / scale, y, entry.width / scale, 26f));
+                                y += 26f;
+                            }
+                        }
                     }
                 }
                 DrawMapPartyTarget(entry);
                 var avatars = DrawBattleAvatars();
-                if (Event.current.type == EventType.Repaint) shield?.Place(entry, avatars, flyout: investigatorBounds);
+                if (Event.current.type == EventType.Repaint) shield?.Place(entry, avatars,
+                    flyout: AllyCastSession.Picking ? investigatorBounds : Rect.zero);
                 return;
             }
 
