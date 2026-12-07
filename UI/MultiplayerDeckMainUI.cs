@@ -239,14 +239,18 @@ namespace MultiplayerDeck
                 var votes = VoteManager.Instance.GetActiveVotes().Where(v => !VoteManager.TravelPaused(v.voteTheme) &&
                     (v.voteTheme != VoteManager.VoteTheme.TurnEnd || VoteManager.Instance.GetYesVoteCount(v.voteTheme) > 0)).ToArray();
                 Rect entry = new Rect();
-                if (!inGame || votes.Length != 0)
+                var duels = BattleEvent_LBFirst.MainP?.Phase == 2 ? EnemyCombatSession.Current?.Duels : null;
+                bool showDuels = duels != null && duels.Count > 0;
+                int rows = votes.Length + (showDuels ? 1 : 0);
+                Rect interactiveEntry = new Rect();
+                if (!inGame || rows != 0)
                 {
-                    float scale = votes.Length == 0 ? 1f : HudScale;
+                    float scale = rows == 0 ? 1f : HudScale;
                     const float voteWidth = 214f, buttonGap = 4f;
                     bool hasReminder = votes.Any(v => VoteManager.Instance.HasLocalPlayerVotedYes(v.voteTheme));
-                    float width = votes.Length == 0 ? 152f : (voteWidth + (hasReminder ? ReminderWidth + buttonGap : 0)) * scale;
-                    float height = 34f * Mathf.Max(1, votes.Length) * scale;
-                    var minimap = votes.Length == 0 ? Rect.zero : MinimapBounds();
+                    float width = rows == 0 ? 152f : (voteWidth + (hasReminder ? ReminderWidth + buttonGap : 0)) * scale;
+                    float height = 34f * Mathf.Max(1, rows) * scale;
+                    var minimap = rows == 0 ? Rect.zero : MinimapBounds();
                     if (Time.unscaledTime >= nextLayout || requestedLayout != new Vector2(width, height) ||
                         roomEntry.Overlaps(minimap))
                     {
@@ -255,7 +259,9 @@ namespace MultiplayerDeck
                         roomEntry = FindEntry(width, height, minimap, scale);
                     }
                     entry = roomEntry;
-                    if (entry.width > 0 && votes.Length == 0)
+                    interactiveEntry = entry;
+                    if (showDuels) interactiveEntry.height = 34f * votes.Length * scale;
+                    if (entry.width > 0 && rows == 0)
                     {
                         if (GUI.Button(entry, Loc.Text("MD_MultiplayerDeckMainUI_RoomShortcut"), entryStyle)) windowShow = true;
                     }
@@ -272,12 +278,15 @@ namespace MultiplayerDeck
                                 DrawVoteAction(vote, new Rect(x, y, voteWidth, 34f));
                                 y += 34f;
                             }
+                            if (showDuels)
+                                GUI.Label(new Rect(entry.xMax / scale - voteWidth, y, voteWidth, 34f),
+                                    string.Format(Loc.Text("MD_AzarDuel_Progress"), duels.Count, duels.Total), entryStyle);
                         }
                     }
                 }
                 DrawMapPartyTarget(entry);
                 var avatars = DrawBattleAvatars();
-                if (Event.current.type == EventType.Repaint) shield?.Place(entry, avatars,
+                if (Event.current.type == EventType.Repaint) shield?.Place(interactiveEntry, avatars,
                     flyout: AllyCastSession.Picking ? investigatorBounds : Rect.zero);
                 return;
             }

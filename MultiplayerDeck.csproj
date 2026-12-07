@@ -416,6 +416,14 @@
     <Compile Include="Combat\BattleSyncPassive.cs" />
     <Compile Include="Combat\EnemySync\AzarPhaseSync.cs" />
     <Compile Include="Combat\EnemySync\BossHealthTransitions.cs" />
+    <Compile Include="Combat\EnemySync\ForgottenKingSync.cs" />
+    <Compile Include="Combat\EnemySync\DorchiSync.cs" />
+    <Compile Include="Combat\EnemySync\GodoSync.cs" />
+    <Compile Include="Combat\EnemySync\ShiranuiSync.cs" />
+    <Compile Include="Combat\EnemySync\BomberClownSync.cs" />
+    <Compile Include="Combat\EnemySync\JudasSync.cs" />
+    <Compile Include="Combat\EnemySync\ProgramMasterSync.cs" />
+    <Compile Include="Combat\EnemySync\WildernessTyrantSync.cs" />
     <Compile Include="Combat\EnemySync\EnemyBuffCasterStats.cs" />
     <Compile Include="Combat\EnemySync\EnemyBuffReplica.cs" />
     <Compile Include="Combat\EnemySync\EnemyCombatPatches.cs" />

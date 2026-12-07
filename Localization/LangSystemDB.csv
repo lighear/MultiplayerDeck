@@ -2,6 +2,7 @@ Key,Type,Desc,Korean,English,Japanese,Chinese,Chinese-TW [zh-tw]
 MD_AllyCast_HP,Text,,{0}  {1}/{2},{0}  {1}/{2},{0}  {1}/{2},{0}  {1}/{2},{0}  {1}/{2}
 MD_AllyCast_CancelWait,Text,,팀원의 조작이 끝나면 시전합니다. 우클릭으로 취소,Casts when your teammate is ready. Right-click to cancel.,味方の操作後に発動します。右クリックで取消,队友操作结束后施放，右键取消,隊友操作結束後施放，右鍵取消
 MD_Vote_Remind,Text,,재촉,Remind,催促,催促,催促
+MD_AzarDuel_Progress,Text,,루시의 결투 {0}/{1},Lucy's Assault {0}/{1},ルシーの決闘 {0}/{1},露西的决斗 {0}/{1},露西的決鬥 {0}/{1}
 MD_Vote_Reminded,Text,,{0}님이 재촉합니다 · {1},{0} is nudging you · {1},{0}さんが催促しています · {1},{0} 正在催促你 {1},{0} 正在催促你 {1}
 MD_Entry_Player,Text,,{0} · {1},{0} · {1},{0} · {1},{0} · {1},{0} · {1}
 MD_Entry_Unknown,Text,,상태 응답 대기 중,Awaiting status update,状況の応答待ち,尚未收到近期状态,尚未收到近期狀態

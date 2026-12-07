@@ -28,7 +28,7 @@ namespace MultiplayerDeck.Network.Messages
         public override void Handle(RemotePlayer sender) => EnemyCombatSession.HandleRequest(sender, this);
     }
 
-    public enum EnemyChangeKind { Apply, RemoveStacks, Remove, Health, ClaimTargetMark, Spawn, SacrificeHit, Uncurse, MirrorShield, SoulPulse, SoulProgress, SoulBurst, TyrantDamage, BossTransition, AzarRelease }
+    public enum EnemyChangeKind { Apply, RemoveStacks, Remove, Health, ClaimTargetMark, Spawn, SacrificeHit, Uncurse, MirrorShield, SoulPulse, SoulProgress, SoulBurst, TyrantDamage, BossTransition, AzarRelease, AzarDuelPlayed }
 
     public enum BossTransitionStep { None, Threshold, DorchiDeath, KingLast, KingEnding, ClownBomb, ClownSecondBomb,
         FanaticSecondPhase, ProgramFirstRecovery, ProgramRecovery }
@@ -88,6 +88,8 @@ namespace MultiplayerDeck.Network.Messages
     {
         public int Phase;
         public bool UpFirst, Barrier, Released, Finisher;
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public ulong[] Duelists;
+        [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)] public int DuelTotal;
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public string[] GuardChoices;
     }
 

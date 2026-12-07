@@ -42,8 +42,7 @@ namespace MultiplayerDeck
 
         public void DamageTake(BattleChar User, int Dmg, bool Cri, ref bool resist, bool NODEF = false, bool NOEFFECT = false, BattleChar Target = null)
         {
-            if (Target != BChar || Target.Info.KeyData != GDEItemKeys.Enemy_SR_Shotgun || Dmg <= 0) return;
-            EnemyCombatSession.Current?.RecordTyrantDamage(Target, Dmg);
+            if (Target == BChar) WildernessTyrantSync.Record(Target, Dmg);
         }
 
     }

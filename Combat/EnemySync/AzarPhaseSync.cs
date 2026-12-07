@@ -23,7 +23,13 @@ namespace MultiplayerDeck
             enemy != null && BattleEvent_LBFirst.MainP?.BChar == enemy && enemy.Info?.KeyData == GDEItemKeys.Enemy_LBossFirst
                 ? BattleEvent_LBFirst.MainP : null;
 
-        internal static AzarPhaseState Capture(BattleChar enemy)
+        internal static int Phase(BattleChar enemy) => Passive(enemy)?.Phase ?? 0;
+
+        private static bool IsSecondPhaseHandCard(Skill card) =>
+            card.MySkill.KeyID == GDEItemKeys.Skill_S_LBossFirst_DummyCard ||
+            card.MySkill.KeyID == GDEItemKeys.Skill_S_LBossFirst_Block;
+
+        internal static AzarPhaseState Capture(BattleChar enemy, DuelProgress duels)
         {
             var passive = Passive(enemy);
             if (passive == null) return null;
@@ -34,15 +40,18 @@ namespace MultiplayerDeck
             return new AzarPhaseState {
                 Phase = phase, UpFirst = passive.Phase2Upfirst, Barrier = barrier,
                 Released = passive.PhaseEnd, Finisher = phase == 3 && BattleEvent_LBFirst.StopBattle,
+                Duelists = phase == 2 ? duels.Participants() : null,
+                DuelTotal = phase == 2 ? duels.Total : 0,
                 GuardChoices = phase == 3 ? enemy.Buffs.Where(b => !b.DestroyBuff && IsGuardChoice(b.BuffData.Key))
                     .Select(b => b.BuffData.Key).ToArray() : null
             };
         }
 
-        internal static void Apply(BattleChar enemy, AzarPhaseState state, BattleSystem battle)
+        internal static void Apply(BattleChar enemy, AzarPhaseState state, BattleSystem battle, EnemyCombatSession session)
         {
             var passive = Passive(enemy);
             if (passive == null || enemy.IsDead || state.Phase < 2) return;
+            session.Duels.Receive(state, session);
             if (passive.Phase == 1)
             {
                 battle.StartCoroutine(passive.Phase2Start());
@@ -91,26 +100,111 @@ namespace MultiplayerDeck
         internal static bool CanSpawn(string key, BattleSystem battle) =>
             !IsGuard(key) || battle.EnemyTeam.AliveChars_Vanish.Any(e => e.BuffFind(ThirdPhase, false));
 
-        internal static void Release(BattleChar boss)
+        internal sealed class DuelProgress
         {
-            var passive = Passive(boss);
-            if (passive?.Phase != 2 || passive.PhaseEnd || !boss.BuffFind(Barrier, false)) return;
-            var battle = BattleSystem.instance;
-            var card = Skill.TempSkill(LucyCard, battle.AllyTeam.LucyChar, battle.AllyTeam);
-            card.AllExtendeds.OfType<S_LbossFirst_NextPhase_Lucy>().First().SkillUseSingle(card, new List<BattleChar> { boss });
-            foreach (var unused in battle.AllyTeam.Skills.Where(s => s.MySkill.KeyID == LucyCard).ToArray())
-                unused.Except();
+            private readonly HashSet<ulong> played = new HashSet<ulong>();
+            private readonly HashSet<ulong> resolved = new HashSet<ulong>();
+            private int pending;
+            internal int Count => played.Count;
+            internal int Total { get; private set; }
+            internal bool PlayedLocally => pending > 0 || played.Contains(TogetherManager.currentUser.steamUser.m_SteamID);
+            internal ulong[] Participants() => Count > 0 ? played.ToArray() : null;
+
+            internal void Receive(AzarPhaseState state, EnemyCombatSession session)
+            {
+                played.Clear();
+                if (state.Duelists != null) played.UnionWith(state.Duelists);
+                Total = state.DuelTotal;
+                if (pending > 0 && session.Acknowledged(pending)) pending = 0;
+            }
+
+            internal void Play(BattleChar boss, EnemyCombatSession session)
+            {
+                if (PlayedLocally) return;
+                if (session.IsHost) Accept(boss, TogetherManager.currentUser.steamUser.m_SteamID);
+                else pending = session.Report(boss, new EnemyChange { Kind = EnemyChangeKind.AzarDuelPlayed });
+            }
+
+            internal void Accept(BattleChar boss, ulong player)
+            {
+                var passive = Passive(boss);
+                if (passive?.Phase != 2 || passive.PhaseEnd || !boss.BuffFind(Barrier, false) || !played.Add(player)) return;
+                RefreshParticipants();
+            }
+
+            internal void Resolve(BattleChar boss, ulong player)
+            {
+                if (Phase(boss) != 2 || !played.Contains(player) || !resolved.Add(player)) return;
+                // Each genuine play still destroys the current Ultimate Illusion Swords.
+                foreach (var sword in boss.MyTeam.AliveChars.Where(e => e.Info.KeyData == GDEItemKeys.Enemy_LBossFirst_Summons_0).ToArray())
+                    sword.Dead();
+            }
+
+            internal void RefreshParticipants()
+            {
+                if (Count == 0) return;
+                var passive = BattleEvent_LBFirst.MainP;
+                if (passive == null || passive.Phase != 2 || passive.PhaseEnd) return;
+                var players = TogetherManager.players;
+                played.RemoveWhere(id => !players.Any(p => p.steamUser.m_SteamID == id));
+                Total = players.Count;
+                if (Total == 0 || Count != Total || !passive.BChar.BuffFind(Barrier, false)) return;
+                passive.PhaseEnd = true;
+                passive.BChar.BuffRemove(Barrier, true);
+            }
+        }
+
+        [HarmonyPatch(typeof(BattleSystem), nameof(BattleSystem.CastEnqueue))]
+        private static class DuelQueued
+        {
+            // The native card has 99 countdown. Register after the hand and mana have
+            // been spent, even if its effect won't resolve until this player's turn ends.
+            private static void Postfix(BattleSystem __instance, BattleChar Target)
+            {
+                if (__instance.SelectedSkill?.MySkill.KeyID != LucyCard || Phase(Target) != 2 || !Target.BuffFind(Barrier, false)) return;
+                var session = EnemyCombatSession.Current;
+                session?.Duels.Play(Target, session);
+            }
         }
 
         [HarmonyPatch(typeof(S_LbossFirst_NextPhase_Lucy), "SkillUseSingle")]
         private static class LucyRelease
         {
-            private static void Postfix(Skill SkillD, List<BattleChar> Targets)
+            private static bool Prefix(Skill SkillD, List<BattleChar> Targets)
             {
                 var session = EnemyCombatSession.Current;
-                if (session?.IsHost == false && SkillD.MySkill.KeyID == LucyCard && Targets.Count > 0 &&
-                    Passive(Targets[0])?.PhaseEnd == true)
-                    session.Report(Targets[0], new EnemyChange { Kind = EnemyChangeKind.AzarRelease });
+                if (session == null || SkillD.MySkill.KeyID != LucyCard) return true;
+                if (Targets.Count > 0 && Phase(Targets[0]) == 2)
+                {
+                    var boss = Targets[0];
+                    if (boss.BuffFind(Barrier, false)) session.Duels.Play(boss, session);
+                    if (session.IsHost) session.Duels.Resolve(boss, TogetherManager.currentUser.steamUser.m_SteamID);
+                    else session.Report(boss, new EnemyChange { Kind = EnemyChangeKind.AzarRelease });
+                }
+                return false;
+            }
+        }
+
+        [HarmonyPatch]
+        private static class DuelHand
+        {
+            private static IEnumerable<System.Reflection.MethodBase> TargetMethods()
+            {
+                yield return AccessTools.Method(typeof(B_LBossFirst_Phase1EndBarriar), "BuffOneAwake");
+                yield return AccessTools.Method(typeof(B_LBossFirst_Phase1EndBarriar), "Turn");
+            }
+
+            private static bool Prefix(B_LBossFirst_Phase1EndBarriar __instance) =>
+                Passive(__instance.BChar)?.Phase != 2 || EnemyCombatSession.Current?.Duels.PlayedLocally != true;
+        }
+
+        [HarmonyPatch(typeof(S_LbossFirst_NextPhase_Lucy), "TargetSelectExcept")]
+        private static class DuelTarget
+        {
+            private static void Postfix(S_LbossFirst_NextPhase_Lucy __instance, ref bool __result)
+            {
+                if (__instance.MySkill?.MySkill.KeyID == LucyCard && EnemyCombatSession.Current?.Duels.PlayedLocally == true)
+                    __result = true;
             }
         }
 
@@ -123,14 +217,54 @@ namespace MultiplayerDeck
         [HarmonyPatch(typeof(B_LBossFirst_P), "Turn")]
         private static class ThirdPhaseTurn
         {
-            private static bool Prefix() => EnemyCombatSession.Current?.IsHost != false || EnemyCombatSession.Current.Applying;
+            private static bool Prefix(B_LBossFirst_P __instance, out bool __state)
+            {
+                var session = EnemyCombatSession.Current;
+                __state = session != null && __instance.Phase == 2 && __instance.PhaseEnd;
+                return session == null || session.IsHost || session.Applying;
+            }
+
+            private static void Postfix(B_LBossFirst_P __instance, bool __state)
+            {
+                if (!__state || __instance.Phase != 3) return;
+                var hand = BattleSystem.instance.AllyTeam.Skills;
+                foreach (var card in hand.Where(IsSecondPhaseHandCard).ToArray())
+                {
+                    if (card.MyButton != null) card.Except();
+                    else hand.Remove(card);
+                }
+            }
         }
 
         [HarmonyPatch(typeof(B_LBossFirst_P), "Turn1")]
-        private static class FinisherCard
+        private static class TurnCards
         {
             private static bool Prefix(B_LBossFirst_P __instance) =>
-                __instance.Phase != 3 || EnemyCombatSession.Current?.IsHost != false;
+                EnemyCombatSession.Current?.IsHost != false ||
+                (__instance.Phase != 3 && !(__instance.Phase == 2 && __instance.PhaseEnd));
+        }
+
+        [HarmonyPatch(typeof(BattleTeam), nameof(BattleTeam._Add))]
+        private static class QueuedSecondPhaseCard
+        {
+            private static void Postfix(Skill Skill, ref IEnumerator __result)
+            {
+                if (EnemyCombatSession.Current == null || !IsSecondPhaseHandCard(Skill)) return;
+                var passive = BattleEvent_LBFirst.MainP;
+                if (passive != null) __result = AddWhileInPhase(passive, __result);
+            }
+
+            // Both native grants yield, then enqueue another coroutine that inserts the card.
+            // Check when the insertion actually runs, even if the grant was queued in phase two.
+            private static IEnumerator AddWhileInPhase(B_LBossFirst_P passive, IEnumerator add)
+            {
+                try
+                {
+                    if (passive.Phase == 2 && !passive.PhaseEnd)
+                        while (add.MoveNext()) yield return add.Current;
+                }
+                finally { (add as IDisposable)?.Dispose(); }
+            }
         }
 
         [HarmonyPatch(typeof(B_LBossFirst_Phase3_Main), "FixedUpdate")]

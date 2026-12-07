@@ -42,35 +42,9 @@ namespace MultiplayerDeck
         private int acknowledged, revision;
         private float pollAt;
         internal readonly EnemyBuffReplica Buffs = new EnemyBuffReplica();
-        private readonly Dictionary<(BattleChar, int), int> tyrantDamage = new Dictionary<(BattleChar, int), int>();
+        internal readonly WildernessTyrantSync Tyrant = new WildernessTyrantSync();
+        internal readonly AzarPhaseSync.DuelProgress Duels = new AzarPhaseSync.DuelProgress();
         internal bool Applying { get; private set; }
-
-        internal void RecordTyrantDamage(BattleChar target, int damage)
-        {
-            if (Applying) return;
-            var hit = new EnemyChange { Kind = EnemyChangeKind.TyrantDamage, Turn = battle.TurnNum, Amount = damage };
-            AddTyrantDamage(target, hit);
-            Report(target, hit);
-        }
-
-        private void AddTyrantDamage(BattleChar target, EnemyChange hit)
-        {
-            if (target.Info.KeyData != GameDataEditor.GDEItemKeys.Enemy_SR_Shotgun || hit.Amount <= 0) return;
-            var key = (target, hit.Turn);
-            tyrantDamage.TryGetValue(key, out int prior);
-            tyrantDamage[key] = (int)Math.Min(int.MaxValue, (long)prior + hit.Amount);
-            if (battle.TurnNum == hit.Turn)
-                foreach (var strike in ((BattleEnemy)target).SkillQueue.SelectMany(c => c.skill.AllExtendeds).OfType<S_Shotgun_1>())
-                    UpdateRevengeStrike(strike);
-        }
-
-        internal void UpdateRevengeStrike(S_Shotgun_1 strike)
-        {
-            if (strike.MySkill?.Master == null || strike.BChar.Info.KeyData != GameDataEditor.GDEItemKeys.Enemy_SR_Shotgun) return;
-            tyrantDamage.TryGetValue((strike.BChar, battle.TurnNum), out int total);
-            strike.SkillBasePlus.Target_BaseDMG = total;
-            strike.PlusDamage = total;
-        }
 
         private EnemyCombatSession(BattleSystem battle, ILobby lobby)
         {
@@ -160,6 +134,7 @@ namespace MultiplayerDeck
         internal void Tick()
         {
             roster.Observe(battle);
+            if (IsHost) Duels.RefreshParticipants();
             if (!BattleSyncManager.Instance.battleStartDeckManager.deckReceived || lobby.IsOwner() || Time.unscaledTime < pollAt || battle.MainQueueData == null) return;
             pollAt = Time.unscaledTime + 0.45f;
             bool send = pending.Count > 0 && authority.Length > 0;
@@ -185,7 +160,7 @@ namespace MultiplayerDeck
             Enemy = pair.Key, Birth = Spawns.Describe(pair.Key),
             Hp = pair.Value == null || pair.Value.IsDead ? 0 : pair.Value.HP,
             MaxHp = pair.Value == null ? 0 : pair.Value.GetStat.maxhp,
-            Azar = AzarPhaseSync.Capture(pair.Value),
+            Azar = AzarPhaseSync.Capture(pair.Value, Duels),
             LastBossEvent = lastBossEvents.TryGetValue(pair.Key, out var eventNumber) ? eventNumber : 0
         }).ToList();
 
@@ -232,17 +207,18 @@ namespace MultiplayerDeck
                 {
                     if (change.Kind == EnemyChangeKind.Health && (change.BossPhase == 0 || change.BossPhase == BossHealthTransitions.Phase(actor)))
                     {
-                        BossHealthTransitions.AcceptFinisher(actor, change);
+                        ForgottenKingSync.AcceptFinisher(actor, change);
                         long hp = (long)actor.HP + change.Amount;
                         Applying = true;
                         try { actor.HP = (int)Math.Min(actor.GetStat.maxhp, Math.Max(change.Nonlethal ? 1L : 0L, hp)); }
                         finally { Applying = false; }
                         if (change.Amount < 0 && actor.IsDead) lastKillingHit[request.Client] = request.Sequence;
                     }
-                    else if (change.Kind == EnemyChangeKind.AzarRelease) AzarPhaseSync.Release(actor);
+                    else if (change.Kind == EnemyChangeKind.AzarDuelPlayed) Duels.Accept(actor, client.Item1);
+                    else if (change.Kind == EnemyChangeKind.AzarRelease) Duels.Resolve(actor, client.Item1);
                     else if (change.Kind == EnemyChangeKind.TyrantDamage)
                     {
-                        AddTyrantDamage(actor, change);
+                        Tyrant.Add(actor, change);
                         Remember(request.Client, change);
                     }
                     else if (change.Kind == EnemyChangeKind.SacrificeHit) EnemyCombatPatches.ResolveSacrifice(actor, change);
@@ -380,7 +356,7 @@ namespace MultiplayerDeck
             {
                 foreach (var state in snapshot.Enemies)
                     if (state.Azar != null && roster.Actors.TryGetValue(state.Enemy, out var boss))
-                        AzarPhaseSync.Apply(boss, state.Azar, battle);
+                        AzarPhaseSync.Apply(boss, state.Azar, battle, this);
                 Spawns.Apply(snapshot.Enemies, acknowledged, snapshot.HostCleared);
                 ReceivePainNumbers(snapshot.PainNumbers);
                 foreach (var item in snapshot.Events)
@@ -410,7 +386,7 @@ namespace MultiplayerDeck
                         }
                         else if (item.Change.Kind == EnemyChangeKind.TyrantDamage)
                         {
-                            if (item.Origin != nonce) AddTyrantDamage(target, item.Change);
+                            if (item.Origin != nonce) Tyrant.Add(target, item.Change);
                         }
                         else if (item.Change.Kind == EnemyChangeKind.SacrificeHit) EnemyCombatPatches.ResolveSacrifice(target, item.Change);
                         else if (item.Change.Kind == EnemyChangeKind.SoulProgress || item.Change.Kind == EnemyChangeKind.SoulBurst)
