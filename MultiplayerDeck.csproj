@@ -531,6 +531,7 @@
     <Compile Include="Skill\Characters\TW_Red.cs" />
     <Compile Include="SyncManager\BattleStartDeckManager.cs" />
     <Compile Include="Combat\AllyCasting\AllyCastExecution.cs" />
+    <Compile Include="Combat\AllyCasting\RemotePopeAttack.cs" />
     <Compile Include="Combat\AllyCasting\AllyCastOffer.cs" />
     <Compile Include="Combat\AllyCasting\AllyCastSession.cs" />
     <Compile Include="Network\Messages\AllyCastMessage.cs" />

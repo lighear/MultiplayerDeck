@@ -24,6 +24,8 @@ namespace MultiplayerDeck
                 var skill = SkillSerializer.RebuildFor(dto, actor);
                 skill.BasicSkill = inquiry.Basic;
                 skill.FreeUse = inquiry.Free;
+                if (inquiry.PopeControlled)
+                    skill.ExtendedAdd(new RemotePopeAttack());
                 candidates.Add(skill);
             }
         }

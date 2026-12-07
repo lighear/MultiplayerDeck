@@ -3,7 +3,7 @@ using System.Linq;
 
 namespace MultiplayerDeck.Network.Messages
 {
-    internal enum AllyCastStep : byte { Inspect, Targets, Prepare, Ready, Commit, Cancel, Rejected, Done, Failed, Busy }
+    internal enum AllyCastStep : byte { Inspect, Targets, Prepare, Ready, Commit, Cancel, Rejected, Done, Failed, Busy, PopeResolved }
 
     internal sealed class AllyCastTarget
     {
@@ -17,14 +17,19 @@ namespace MultiplayerDeck.Network.Messages
         internal ulong Recipient;
         internal AllyCastStep Step;
         internal SkillNetworkDTO Card;
-        internal bool Basic, Free, ExtraAction;
+        internal bool Basic, Free, ExtraAction, PopeControlled;
         internal AllyCastTarget[] Targets;
         internal int Slot, CasterSlot, Cost;
 
         public override void Serialize(BinaryWriter w)
         {
             w.Write(Battle); w.Write(Selection); w.Write(Recipient); w.Write((byte)Step);
-            if (Step == AllyCastStep.Inspect) { SkillSerializer.WriteDTO(w, Card); w.Write(Basic); w.Write(Free); return; }
+            if (Step == AllyCastStep.Inspect)
+            {
+                SkillSerializer.WriteDTO(w, Card); w.Write(Basic); w.Write(Free);
+                if (PopeControlled) w.Write(true);
+                return;
+            }
             if (Step == AllyCastStep.Targets)
             {
                 w.Write(Targets.Length);
@@ -43,7 +48,12 @@ namespace MultiplayerDeck.Network.Messages
         public override void Deserialize(BinaryReader r)
         {
             Battle = r.ReadString(); Selection = r.ReadString(); Recipient = r.ReadUInt64(); Step = (AllyCastStep)r.ReadByte();
-            if (Step == AllyCastStep.Inspect) { Card = SkillSerializer.ReadDTO(r); Basic = r.ReadBoolean(); Free = r.ReadBoolean(); return; }
+            if (Step == AllyCastStep.Inspect)
+            {
+                Card = SkillSerializer.ReadDTO(r); Basic = r.ReadBoolean(); Free = r.ReadBoolean();
+                PopeControlled = r.BaseStream.Position < r.BaseStream.Length && r.ReadBoolean();
+                return;
+            }
             if (Step == AllyCastStep.Targets)
             {
                 int count = r.ReadInt32();

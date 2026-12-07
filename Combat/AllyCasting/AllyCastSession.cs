@@ -18,6 +18,9 @@ namespace MultiplayerDeck
         private static AllyCastMessage outgoing, reservation;
         private static ulong senderId;
         private static bool spentAction;
+        private static B_S3_Boss_Pope_P_0 selectedPope;
+        private static readonly Dictionary<(ulong, string), (B_S3_Boss_Pope_P_0 buff, int cost)> paidPopeAttacks =
+            new Dictionary<(ulong, string), (B_S3_Boss_Pope_P_0, int)>();
         private static float pollAt, retryAt, expiresAt, noticeUntil;
         private static readonly Dictionary<ulong, AllyCastOffer> offers = new Dictionary<ulong, AllyCastOffer>();
         private static readonly Dictionary<ulong, AllyCastTarget[]> previews = new Dictionary<ulong, AllyCastTarget[]>();
@@ -45,6 +48,7 @@ namespace MultiplayerDeck
             outgoing = reservation = null;
             reservedSkill = selected = null; reservedTarget = null;
             offers.Clear(); previews.Clear(); finished.Clear();
+            selectedPope = null; paidPopeAttacks.Clear();
             selection = null; noticeUntil = failedUntil = 0;
             battleId = id;
             battle = id == null ? null : BattleSystem.instance;
@@ -104,9 +108,10 @@ namespace MultiplayerDeck
             var card = outgoingSetting?.Value == true && battle.TargetSelecting && battle.ActWindow.On && !battle.ClearEnabled && !battle.DelayWait &&
                 Unvoted && AllyCastOffer.Supports(battle.SelectedSkill) && AllyCastExecution.OwnsCard(battle, battle.SelectedSkill)
                 ? battle.SelectedSkill : null;
-            if (selected != card)
+            var pope = ActivePope(card);
+            if (selected != card || selectedPope != pope)
             {
-                selected = card; previews.Clear(); pollAt = 0; noticeUntil = 0;
+                selected = card; selectedPope = pope; previews.Clear(); pollAt = 0; noticeUntil = 0;
                 selection = card == null ? null : Guid.NewGuid().ToString("N");
             }
             if (card == null || now < pollAt) return;
@@ -116,7 +121,16 @@ namespace MultiplayerDeck
                 Seed = record?.Seed ?? 0, ExtendedKey = record?.SKillExtended?.Data?.Key ?? "" };
             foreach (var peer in ExchangeRecipientPicker.Teammates())
                 Send(new AllyCastMessage { Battle = battleId, Selection = selection, Recipient = peer.steamUser.m_SteamID,
-                    Step = AllyCastStep.Inspect, Card = dto, Basic = card.BasicSkill, Free = card.FreeUse });
+                    Step = AllyCastStep.Inspect, Card = dto, Basic = card.BasicSkill, Free = card.FreeUse, PopeControlled = pope != null });
+        }
+
+        private static B_S3_Boss_Pope_P_0 ActivePope(Skill card)
+        {
+            if (card == null || !card.TeamAttack) return null;
+            foreach (var extension in card.AllExtendeds)
+                if (extension is Skill_Extended_B_S3_Boss_Pope_P_0 control && !control.isDestroy && control.MainBuff?.Flag == true)
+                    return control.MainBuff;
+            return null;
         }
 
         internal static bool Choose(ulong peer, AllyCastTarget row)
@@ -136,7 +150,7 @@ namespace MultiplayerDeck
         private static bool CanPay()
         {
             var hand = selected?.OriginalSelectSkill ?? selected;
-            return Picking && !battle.ClearEnabled && !battle.DelayWait && Unvoted && AllyCastExecution.OwnsCard(battle, selected) &&
+            return Picking && selectedPope == ActivePope(selected) && !battle.ClearEnabled && !battle.DelayWait && Unvoted && AllyCastExecution.OwnsCard(battle, selected) &&
                 !hand.Master.IsDead && !hand.Master.GetStat.Vanish && (!hand.Master.GetStat.Stun || hand.CanUseStun) && !hand.NotAvailable &&
                 (selected.FreeUse || selected.AP <= battle.AllyTeam.AP) &&
                 hand.AllExtendeds.All(e => e.Terms() && e.ButtonSelectTerms());
@@ -187,6 +201,8 @@ namespace MultiplayerDeck
                             return;
                         }
                         outgoing.Step = AllyCastStep.Commit;
+                        if (selectedPope != null)
+                            paidPopeAttacks[(peer, m.Attempt)] = (selectedPope, outgoing.Cost);
                         expiresAt = Time.unscaledTime + 30f;
                     }
                     Send(outgoing); return;
@@ -197,16 +213,32 @@ namespace MultiplayerDeck
                 case AllyCastStep.Failed:
                     if (MatchesOutgoing(peer, m) && outgoing.Step == AllyCastStep.Commit)
                     {
-                        if (m.Step == AllyCastStep.Failed) failedUntil = Time.unscaledTime + 5f;
+                        if (m.Step == AllyCastStep.Failed)
+                        {
+                            paidPopeAttacks.Remove((peer, m.Attempt));
+                            failedUntil = Time.unscaledTime + 5f;
+                        }
                         spentAction |= m.ExtraAction;
                         EndOutgoing(true);
+                    }
+                    return;
+                case AllyCastStep.PopeResolved:
+                    if (paidPopeAttacks.TryGetValue((peer, m.Attempt), out var paid))
+                    {
+                        paidPopeAttacks.Remove((peer, m.Attempt));
+                        battle.AllyTeam.Draw(paid.cost);
+                        paid.buff.Flag = false;
                     }
                     return;
                 case AllyCastStep.Rejected:
                     if (MatchesOutgoing(peer, m))
                     {
                         bool committed = outgoing.Step == AllyCastStep.Commit;
-                        if (committed) failedUntil = Time.unscaledTime + 5f;
+                        if (committed)
+                        {
+                            paidPopeAttacks.Remove((peer, m.Attempt));
+                            failedUntil = Time.unscaledTime + 5f;
+                        }
                         EndOutgoing(committed);
                     }
                     return;
@@ -286,6 +318,8 @@ namespace MultiplayerDeck
                     return;
                 }
                 var caster = skill.Master.IsLucy ? "Lucy" : skill.Master.Info.KeyData;
+                var controlled = skill.AllExtendeds.OfType<RemotePopeAttack>().FirstOrDefault();
+                if (controlled != null) controlled.Resolution = m.Reply(peer, AllyCastStep.PopeResolved);
                 Debug.Log($"[AllyCast] {m.Attempt} {BattleSyncManager.GetSkillKey(skill)} caster={caster} target={target.Info.KeyData}");
                 result.ExtraAction = AllyCastExecution.Cast(battle, skill, target, cost);
             }
