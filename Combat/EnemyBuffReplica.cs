@@ -151,7 +151,12 @@ namespace MultiplayerDeck
                 var removed = new HashSet<string>(change.Removed);
                 int count = buff.StackInfo.RemoveAll(layer => layers.TryGetValue(layer, out var added) && removed.Contains(added.Layer));
                 if (count == 0) return null;
-                if (buff.StackNum == 0) buff.SetDestroyBuffTrue(false);
+                if (buff.StackNum == 0)
+                {
+                    // The network removal already consumed the layers. Play the native exit effect once.
+                    if (buff.BE != null) BattleSystem.DelayInput(BattleSystem.instance.BuffDeleteDelay(buff, false));
+                    buff.SetDestroyBuffTrue(false);
+                }
                 else buff.BuffStatUpdate();
                 target.Info.GetStatUpdate();
             }
