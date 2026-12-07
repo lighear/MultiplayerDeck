@@ -236,15 +236,16 @@ namespace MultiplayerDeck
             bool inGame = FieldSystem.instance != null || BattleSystem.instance != null;
             if (!windowShow)
             {
-                var votes = VoteManager.Instance.GetActiveVotes().Where(v =>
-                    v.voteTheme != VoteManager.VoteTheme.TurnEnd || VoteManager.Instance.GetYesVoteCount(v.voteTheme) > 0).ToArray();
+                var votes = VoteManager.Instance.GetActiveVotes().Where(v => !VoteManager.TravelPaused(v.voteTheme) &&
+                    (v.voteTheme != VoteManager.VoteTheme.TurnEnd || VoteManager.Instance.GetYesVoteCount(v.voteTheme) > 0)).ToArray();
                 Rect entry = new Rect();
                 if (!inGame || votes.Length != 0)
                 {
                     float scale = votes.Length == 0 ? 1f : HudScale;
-                    float width = votes.Length == 0 ? 152f : 214f * scale;
-                    float height = (34f * Mathf.Max(1, votes.Length) +
-                        26f * votes.Count(v => VoteManager.Instance.HasLocalPlayerVotedYes(v.voteTheme))) * scale;
+                    const float voteWidth = 214f, buttonGap = 4f;
+                    bool hasReminder = votes.Any(v => VoteManager.Instance.HasLocalPlayerVotedYes(v.voteTheme));
+                    float width = votes.Length == 0 ? 152f : (voteWidth + (hasReminder ? ReminderWidth + buttonGap : 0)) * scale;
+                    float height = 34f * Mathf.Max(1, votes.Length) * scale;
                     var minimap = votes.Length == 0 ? Rect.zero : MinimapBounds();
                     if (Time.unscaledTime >= nextLayout || requestedLayout != new Vector2(width, height) ||
                         roomEntry.Overlaps(minimap))
@@ -266,11 +267,10 @@ namespace MultiplayerDeck
                             foreach (var vote in votes)
                             {
                                 bool voted = VoteManager.Instance.HasLocalPlayerVotedYes(vote.voteTheme);
-                                DrawVoteAction(vote, new Rect(entry.x / scale, y, entry.width / scale, 34f));
+                                float x = entry.xMax / scale - voteWidth;
+                                if (voted) DrawReminder(vote, new Rect(x - buttonGap - ReminderWidth, y, ReminderWidth, 34f));
+                                DrawVoteAction(vote, new Rect(x, y, voteWidth, 34f));
                                 y += 34f;
-                                if (!voted) continue;
-                                DrawReminder(vote, new Rect(entry.x / scale, y, entry.width / scale, 26f));
-                                y += 26f;
                             }
                         }
                     }

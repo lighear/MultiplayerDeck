@@ -25,6 +25,8 @@ namespace MultiplayerDeck
             public bool isActive;
             internal string ReminderFrom;
             internal float ReminderUntil;
+            internal byte SentReminderNote;
+            internal float LastReminderSent = float.NegativeInfinity;
 
             public bool IsCompleted
             {
@@ -75,6 +77,9 @@ namespace MultiplayerDeck
 
         public bool syncing;
         private BattleActWindow votedHand;
+        private bool deferredTravel;
+
+        internal static bool TravelPaused(VoteTheme theme) => theme != VoteTheme.TurnEnd && FieldBattleLaunch.BlocksTravel;
 
         public IReadOnlyList<VoteSession> GetActiveVotes()
         {
@@ -173,6 +178,7 @@ namespace MultiplayerDeck
 
         public void Vote(VoteTheme voteTheme, bool cancel = false)
         {
+            if (!cancel && TravelPaused(voteTheme)) return;
             if (voteTheme == VoteTheme.TurnEnd && AllyCastSession.Locked && !cancel) return;
             VoteSession session = GetVote(voteTheme);
             if (session == null)
@@ -231,8 +237,17 @@ namespace MultiplayerDeck
 
             if (session.IsCompleted)
             {
+                if (TravelPaused(voteTheme)) { deferredTravel = true; return; }
                 CompleteVote(voteTheme);
             }
+        }
+
+        internal void ResumeTravel()
+        {
+            if (!deferredTravel || FieldBattleLaunch.BlocksTravel) return;
+            deferredTravel = false;
+            foreach (var session in GetActiveVotes())
+                if (session.voteTheme != VoteTheme.TurnEnd) CheckVoteCompletion(session.voteTheme);
         }
 
         private void CompleteVote(VoteTheme voteTheme)
@@ -267,6 +282,7 @@ namespace MultiplayerDeck
 
         public void AbortAllVotes()
         {
+            deferredTravel = false;
             List<VoteSession> sessions = GetActiveVotes().ToList();
             activeVotes.Clear();
             if (votedHand != null && votedHand == BattleSystem.instance?.ActWindow) votedHand.On = true;
@@ -341,7 +357,7 @@ namespace MultiplayerDeck
 
         public bool UnlockYesVoteButton(VoteTheme voteTheme)
         {
-            if (HasLocalPlayerVotedYes(voteTheme))
+            if (TravelPaused(voteTheme) || HasLocalPlayerVotedYes(voteTheme))
             {
                 return false;
             }

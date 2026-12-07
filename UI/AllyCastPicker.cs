@@ -76,7 +76,8 @@ namespace MultiplayerDeck
             else localTargetArrows.Restore();
             var strength = Mathf.SmoothStep(0, 1, aim);
             Rect Avatar(int index) => new Rect(bounds.x + index * (size + gap),
-                bounds.y + Mathf.Sin(now * 4.2f - index * .48f) * bob * strength, size, size);
+                bounds.y + (picking && peers[index].steamUser.m_SteamID == wantedTeam ? 0f :
+                    Mathf.Sin(now * 4.2f - index * .48f) * bob * strength), size, size);
             int origin = System.Array.FindIndex(peers, p => p.steamUser.m_SteamID == openTeam);
             investigatorBounds = origin < 0 ? Rect.zero : DrawInvestigators(bounds, Avatar(origin), picking &&
                 openTeam == wantedTeam && !AllyCastSession.Locked);

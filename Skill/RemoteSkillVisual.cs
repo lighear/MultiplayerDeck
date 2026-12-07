@@ -41,7 +41,7 @@ namespace MultiplayerDeck
 
         // These visual components create their sprite materials when enabled.
         private static bool CreatesSpriteMaterial(Behaviour component) =>
-            component is _2dxFX_BlurHQ || component is _2dxFX_Pixel;
+            component is _2dxFX_BlurHQ || component is _2dxFX_BlurHQX || component is _2dxFX_Pixel;
 
         private static void PlayAt(BattleSystem battle, GameObject prefab, BattleEnemy target, SkillParticle controller, bool allHit)
         {

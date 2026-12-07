@@ -15,6 +15,13 @@
         },
         {
             "SettingType": "ToggleSetting",
+            "SettingKey": "HigherEnemyHealth",
+            "DisplayName": "MD_HigherEnemyHealth_Name",
+            "Description": "MD_HigherEnemyHealth_Description",
+            "InitValue": true
+        },
+        {
+            "SettingType": "ToggleSetting",
             "SettingKey": "ReplaceInitialLucy",
             "DisplayName": "MD_ReplaceInitialLucy_Name",
             "Description": "MD_ReplaceInitialLucy_Description",

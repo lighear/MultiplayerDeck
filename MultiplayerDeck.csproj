@@ -560,6 +560,7 @@
     <Compile Include="UI\RoomMembers.cs" />
     <Compile Include="UI\RoomStyles.cs" />
     <Compile Include="UI\VotePanel.cs" />
+    <Compile Include="UI\VoteChime.cs" />
   </ItemGroup>
   <!-- Compile ItemGroup End-->
   <!-- 编辑器重新生成清单时可能收录输出目录中的源码。 -->

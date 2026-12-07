@@ -1,15 +1,15 @@
 Key,Type,Desc,Korean,English,Japanese,Chinese,Chinese-TW [zh-tw]
 MD_AllyCast_HP,Text,,{0}  {1}/{2},{0}  {1}/{2},{0}  {1}/{2},{0}  {1}/{2},{0}  {1}/{2}
 MD_AllyCast_CancelWait,Text,,팀원의 조작이 끝나면 시전합니다. 우클릭으로 취소,Casts when your teammate is ready. Right-click to cancel.,味方の操作後に発動します。右クリックで取消,队友操作结束后施放，右键取消,隊友操作結束後施放，右鍵取消
-MD_Vote_Remind,Text,,투표 재촉,Remind teammates,投票を促す,催促投票,催促投票
-MD_Vote_Reminded,Text,,{0}의 알림 · {1},{0} asks you to vote · {1},{0}から投票のお願い · {1},{0} 提醒你投票 · {1},{0} 提醒你投票 · {1}
+MD_Vote_Remind,Text,,재촉,Remind,催促,催促,催促
+MD_Vote_Reminded,Text,,{0}님이 재촉합니다 · {1},{0} is nudging you · {1},{0}さんが催促しています · {1},{0} 正在催促你 {1},{0} 正在催促你 {1}
 MD_Entry_Player,Text,,{0} · {1},{0} · {1},{0} · {1},{0} · {1},{0} · {1}
 MD_Entry_Unknown,Text,,상태 응답 대기 중,Awaiting status update,状況の応答待ち,尚未收到近期状态,尚未收到近期狀態
 MD_Entry_Loading,Text,,이동 또는 로딩 중,Changing scenes or loading,移動・読み込み中,正在切换场景或加载,正在切換場景或載入
 MD_Entry_Reward,Text,,보상 수령 중,Collecting rewards,報酬を受取中,正在领取奖励,正在領取獎勵
 MD_Entry_Items,Text,,아이템 선택 중,Choosing an item,アイテム選択中,正在选择物品,正在選擇物品
 MD_Entry_Shop,Text,,상점 이용 중,In the shop,ショップを利用中,正在商店中,正在商店中
-MD_Entry_Upgrade,Text,,캐릭터 또는 스킬 확인 중,Managing characters or skills,キャラクター・スキル選択中,正在查看角色、升级或选技能,正在查看角色、升級或選技能
+MD_Entry_Upgrade,Text,,캐릭터 확인・레벨 업・스킬 선택 중,"Viewing characters, leveling up or choosing skills",キャラクターの確認・レベルアップ・スキル選択中,正在查看角色、升级或选择技能,正在查看角色、升級或選擇技能
 MD_Entry_Event,Text,,이벤트 또는 대화 진행 중,Resolving an event or dialogue,イベント・会話中,正在处理事件或对话,正在處理事件或對話
 MD_Entry_Choice,Text,,다른 창에서 선택 중,Choosing in another window,別の画面で選択中,正在其他界面操作,正在其他介面操作
 MD_Entry_Map,Text,,지도에 있음,On the map,マップに滞在中,仍在地图上,仍在地圖上
@@ -227,6 +227,8 @@ MD_Fusion_Finish,Text,,융합 확정,Confirm fusion,融合を確定,确定融合
 MD_Fusion_Done,Text,,융합이 완료되었습니다.,Fusion complete.,融合が完了した。,融合完成。,融合完成。
 MD_Fusion_Preview,Text,,융합 순서대로 모든 참여자의 스킬을 시전합니다.,Cast all participants' skills in fusion order.,融合時に決めた順番で参加者全員のスキルを発動する。,按融合顺序释放所有参与者的技能。,依融合順序釋放所有參與者的技能。
 MD_Fusion_Release,Text,,{0} 님이 「{1}」 스킬을 시전합니다.,{0} casts {1}.,{0}が「{1}」を発動する。,「{0}」释放「{1}」。,「{0}」釋放「{1}」。
+MD_HigherEnemyHealth_Name,Text,,적 최대 체력 증가,Higher enemy health,敵の最大HPを増やす,更高的敌方血量,更高的敵方血量
+MD_HigherEnemyHealth_Description,Text,,방장의 설정을 따릅니다. 2/3/4인 전투에서 적의 최대 체력이 1인 기준 2/4/8배가 됩니다.,The host sets enemy max HP to 2×/4×/8× solo HP for 2/3/4 players.,ホストの設定に従い、2・3・4人戦で敵の最大HPがソロの2・4・8倍になります。,由房主设置。2、3、4人时敌方最大生命分别为单人的2、4、8倍。,由房主設定。2、3、4人時敵方最大生命分別為單人的2、4、8倍。
 MD_DeckCombine_Name,Text,,덱 통합,Combine Decks,デッキ統合,卡组合并,牌組合併
 MD_DeckCombine_Description,Text,,모든 플레이어가 덱과 버려진 덱을 공유합니다.,All players share one draw pile and one discard pile.,全プレイヤーがデッキと捨てられたデッキを共有する。,所有玩家共享抽牌堆、弃牌堆。,所有玩家共用牌庫與棄牌庫。
 MD_ReplaceInitialLucy_Name,Text,,시작 루시 스킬 교체,Replace Starting Lucy Skill,ルシーの初期スキルを変更,替换初始露西技能,替換初始露西技能

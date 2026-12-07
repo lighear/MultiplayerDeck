@@ -28,7 +28,7 @@ namespace MultiplayerDeck.Network.Messages
         public override void Handle(RemotePlayer sender) => EnemyCombatSession.HandleRequest(sender, this);
     }
 
-    public enum EnemyChangeKind { Apply, RemoveStacks, Remove, Health, ClaimTargetMark, Spawn, SacrificeHit, Uncurse, MirrorShield, SoulPulse, SoulProgress, SoulBurst }
+    public enum EnemyChangeKind { Apply, RemoveStacks, Remove, Health, ClaimTargetMark, Spawn, SacrificeHit, Uncurse, MirrorShield, SoulPulse, SoulProgress, SoulBurst, TyrantDamage }
 
     public class EnemyChange
     {
@@ -36,6 +36,7 @@ namespace MultiplayerDeck.Network.Messages
         public EnemyBirth Birth;
         public string Enemy, Key, Source;
         public int Amount;
+        [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)] public int Turn;
         [JsonIgnore] internal ulong AppliedBy;
         public string Layer, SourceEnemy;
         public string[] Removed;

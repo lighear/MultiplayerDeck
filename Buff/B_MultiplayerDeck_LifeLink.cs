@@ -18,21 +18,32 @@ namespace MultiplayerDeck
 	/// <summary>
 	/// 生命链接
 	/// </summary>
-    public class B_MultiplayerDeck_LifeLink : Buff
+    public class B_MultiplayerDeck_LifeLink : Buff, IP_DamageTake
     {
         public override void Init()
         {
             base.Init();
-            this.PlusPerStat.MaxHP = (TogetherManager.players.Count - 1) * 100;
+            PlusPerStat.MaxHP = HealthBonus(TogetherManager.players.Count, BattleSyncManager.Instance.battleStartDeckManager.HigherEnemyHealth);
         }
 
         public override void BuffOneAwake()
         {
             base.BuffOneAwake();
-            this.PlusPerStat.MaxHP = (TogetherManager.players.Count - 1) * 100;
             // An enemy is still being constructed. HPChange listeners such as Shiranui's
             // acquire their AI later and must only observe changes after initialization.
             BChar.Info.Hp = BChar.GetStat.maxhp;
+        }
+
+        internal static int HealthBonus(int players, bool higher)
+        {
+            int extraPlayers = Mathf.Clamp(players - 1, 0, 3);
+            return (higher ? (1 << extraPlayers) - 1 : extraPlayers) * 100;
+        }
+
+        public void DamageTake(BattleChar User, int Dmg, bool Cri, ref bool resist, bool NODEF = false, bool NOEFFECT = false, BattleChar Target = null)
+        {
+            if (Target != BChar || Target.Info.KeyData != GDEItemKeys.Enemy_SR_Shotgun || Dmg <= 0) return;
+            EnemyCombatSession.Current?.RecordTyrantDamage(Target, Dmg);
         }
 
     }

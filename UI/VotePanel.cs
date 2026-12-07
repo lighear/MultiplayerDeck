@@ -30,9 +30,9 @@ namespace MultiplayerDeck
             var waiting = TogetherManager.players.Where(p => !VoteManager.Instance.HasPlayerVotedYes(p, session.voteTheme)).Select(p => p.userName);
             GUILayout.Label(string.Format(Loc.Text("MD_VotePanel_Waiting"), string.Join("、", waiting)), mutedStyle);
             GUILayout.BeginHorizontal();
+            if (VoteManager.Instance.HasLocalPlayerVotedYes(session.voteTheme) && !VoteManager.TravelPaused(session.voteTheme)) DrawReminder(session, null);
             DrawVoteAction(session, null);
             GUILayout.EndHorizontal();
-            if (VoteManager.Instance.HasLocalPlayerVotedYes(session.voteTheme)) DrawReminder(session, null);
             GUILayout.EndVertical();
         }
 
@@ -55,15 +55,12 @@ namespace MultiplayerDeck
             if (clicked) manager.Vote(theme, voted);
         }
 
+        private const float ReminderWidth = 76f;
         private void DrawReminder(VoteManager.VoteSession session, Rect? bounds)
         {
             string label = Loc.Text("MD_Vote_Remind");
-            if (!(bounds.HasValue ? GUI.Button(bounds.Value, label, smallButton) : GUILayout.Button(label, smallButton))) return;
-            foreach (var player in TogetherManager.players.Where(p => !VoteManager.Instance.HasPlayerVotedYes(p, session.voteTheme)))
-            {
-                ulong id = player.steamUser.m_SteamID;
-                MessageDispatcher.SendTo(new VoteReminder { Theme = session.voteTheme, Recipient = id }, id);
-            }
+            if (!(bounds.HasValue ? GUI.Button(bounds.Value, label, entryStyle) : GUILayout.Button(label, entryStyle, GUILayout.Width(ReminderWidth)))) return;
+            VoteReminder.Send(session.voteTheme);
         }
 
         private static string GetVoteTitle(VoteManager.VoteTheme voteTheme)

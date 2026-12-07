@@ -45,6 +45,7 @@ namespace MultiplayerDeck
             StageMapTransfer.Tick();
             SharedBossEvents.Tick();
             FieldBattleLaunch.Tick();
+            VoteManager.Instance.ResumeTravel();
         }
 
         public bool EnterCourtyard()
@@ -69,6 +70,7 @@ namespace MultiplayerDeck
 
         public bool GotoNextStage(bool crimson = false, bool azar = false)
         {
+            if (FieldBattleLaunch.BlocksTravel) return false;
             Action enter = null;
             if (crimson)
             {

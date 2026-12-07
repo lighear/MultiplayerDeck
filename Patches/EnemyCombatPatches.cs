@@ -337,6 +337,17 @@ namespace MultiplayerDeck
             }
         }
 
+        [HarmonyPatch]
+        private static class RevengeStrikeReset
+        {
+            private static IEnumerable<MethodBase> TargetMethods()
+            {
+                yield return AccessTools.Method(typeof(S_Shotgun_1), nameof(S_Shotgun_1.SkillCasting));
+                yield return AccessTools.Method(typeof(S_Shotgun_1), nameof(S_Shotgun_1.Turn));
+            }
+            private static void Postfix(S_Shotgun_1 __instance) => EnemyCombatSession.Current?.UpdateRevengeStrike(__instance);
+        }
+
         // Native IP_DealDamage runs before resistance. Capture the final damage result and
         // retain the source during nested HP/death callbacks for host-confirmed kill credit.
         [HarmonyPatch(typeof(BattleEnemy), nameof(BattleEnemy.Damage))]

@@ -31,6 +31,10 @@ namespace MultiplayerDeck
         private static MapTile sourceNode;
         private static HexMap nodeBattleMap;
         private static bool returningFromNode;
+        internal static FieldSystem ReturningField;
+        internal static bool BlocksTravel => BattleSystem.instance != null ||
+            (FieldSystem.instance != null && (FieldSystem.instance.BattleStartFlag || ReturningField == FieldSystem.instance)) ||
+            (lobby != null && lobby == TogetherManager.ActiveLobby && (pending != null || proposal != null || starting != null));
 
         internal static bool WaitingForChoice => pending != null && ChoiceOpen(enteringEvent);
         internal static bool WaitingAtNode => lobby != null && lobby == TogetherManager.ActiveLobby && !lobby.IsOwner() &&

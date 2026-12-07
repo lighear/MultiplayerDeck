@@ -41,7 +41,35 @@ namespace MultiplayerDeck
         private int acknowledged, revision;
         private float pollAt;
         internal readonly EnemyBuffReplica Buffs = new EnemyBuffReplica();
+        private readonly Dictionary<(BattleChar, int), int> tyrantDamage = new Dictionary<(BattleChar, int), int>();
         internal bool Applying { get; private set; }
+
+        internal void RecordTyrantDamage(BattleChar target, int damage)
+        {
+            if (Applying) return;
+            var hit = new EnemyChange { Kind = EnemyChangeKind.TyrantDamage, Turn = battle.TurnNum, Amount = damage };
+            AddTyrantDamage(target, hit);
+            Report(target, hit);
+        }
+
+        private void AddTyrantDamage(BattleChar target, EnemyChange hit)
+        {
+            if (target.Info.KeyData != GameDataEditor.GDEItemKeys.Enemy_SR_Shotgun || hit.Amount <= 0) return;
+            var key = (target, hit.Turn);
+            tyrantDamage.TryGetValue(key, out int prior);
+            tyrantDamage[key] = (int)Math.Min(int.MaxValue, (long)prior + hit.Amount);
+            if (battle.TurnNum == hit.Turn)
+                foreach (var strike in ((BattleEnemy)target).SkillQueue.SelectMany(c => c.skill.AllExtendeds).OfType<S_Shotgun_1>())
+                    UpdateRevengeStrike(strike);
+        }
+
+        internal void UpdateRevengeStrike(S_Shotgun_1 strike)
+        {
+            if (strike.MySkill?.Master == null || strike.BChar.Info.KeyData != GameDataEditor.GDEItemKeys.Enemy_SR_Shotgun) return;
+            tyrantDamage.TryGetValue((strike.BChar, battle.TurnNum), out int total);
+            strike.SkillBasePlus.Target_BaseDMG = total;
+            strike.PlusDamage = total;
+        }
 
         private EnemyCombatSession(BattleSystem battle, ILobby lobby)
         {
@@ -203,6 +231,11 @@ namespace MultiplayerDeck
                         finally { Applying = false; }
                         if (change.Amount < 0 && actor.IsDead) lastKillingHit[request.Client] = request.Sequence;
                     }
+                    else if (change.Kind == EnemyChangeKind.TyrantDamage)
+                    {
+                        AddTyrantDamage(actor, change);
+                        Remember(request.Client, change);
+                    }
                     else if (change.Kind == EnemyChangeKind.SacrificeHit) EnemyCombatPatches.ResolveSacrifice(actor, change);
                     else if (change.Kind == EnemyChangeKind.SoulPulse) SharedSoulStigma.Pulse(this, actor, change);
                     // Native EnemyAwake depends only on the enemy. Let the host run it
@@ -355,7 +388,11 @@ namespace MultiplayerDeck
                     if (!roster.Actors.TryGetValue(item.Change.Enemy, out var target)) break;
                     if (target != null && !target.IsDead)
                     {
-                        if (item.Change.Kind == EnemyChangeKind.SacrificeHit) EnemyCombatPatches.ResolveSacrifice(target, item.Change);
+                        if (item.Change.Kind == EnemyChangeKind.TyrantDamage)
+                        {
+                            if (item.Origin != nonce) AddTyrantDamage(target, item.Change);
+                        }
+                        else if (item.Change.Kind == EnemyChangeKind.SacrificeHit) EnemyCombatPatches.ResolveSacrifice(target, item.Change);
                         else if (item.Change.Kind == EnemyChangeKind.SoulProgress || item.Change.Kind == EnemyChangeKind.SoulBurst)
                             SharedSoulStigma.Receive(this, target, item.Change);
                         else if (item.Origin != nonce) ApplyBuff(target, item.Change);

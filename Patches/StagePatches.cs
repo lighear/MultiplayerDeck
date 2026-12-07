@@ -99,7 +99,9 @@ namespace MultiplayerDeck
                 __result = StartNextStageVote(__result);
                 IEnumerator StartNextStageVote(IEnumerator origin)
                 {
-                    yield return origin;
+                    FieldBattleLaunch.ReturningField = FieldSystem.instance;
+                    try { yield return origin; }
+                    finally { FieldBattleLaunch.ReturningField = null; }
                     VoteManager.Instance.AbortVote(VoteManager.VoteTheme.TurnEnd);
                     Debug.Log("[MultiplayerDeck] CanNextStage: " + StageSyncManager.Instance.bossClear);
                     if (StageSyncManager.Instance.bossClear)
