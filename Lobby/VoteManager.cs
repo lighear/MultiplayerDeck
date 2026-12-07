@@ -87,6 +87,19 @@ namespace MultiplayerDeck
             return activeVotes.TryGetValue(voteTheme, out session) && session != null && session.isActive;
         }
 
+        internal VoteSession LatestReminder()
+        {
+            VoteSession latest = null;
+            float until = Time.unscaledTime;
+            foreach (var session in activeVotes.Values)
+            {
+                if (!session.isActive || session.ReminderUntil <= until || HasLocalPlayerVotedYes(session.voteTheme)) continue;
+                latest = session;
+                until = session.ReminderUntil;
+            }
+            return latest;
+        }
+
         public VoteSession GetVote(VoteTheme voteTheme)
         {
             VoteSession session;

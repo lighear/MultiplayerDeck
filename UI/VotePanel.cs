@@ -43,13 +43,6 @@ namespace MultiplayerDeck
             bool voted = manager.HasLocalPlayerVotedYes(theme);
             string label = string.Format(voted ? Loc.Text("MD_VotePanel_Withdraw") : Loc.Text("MD_VotePanel_Agree"), GetVoteTitle(theme));
             bool enabled = GUI.enabled;
-            bool reminded = !voted && Time.unscaledTime < session.ReminderUntil;
-            var oldColor = GUI.color;
-            if (reminded)
-            {
-                label = Loc.Format("MD_Vote_Reminded", session.ReminderFrom, GetVoteTitle(theme));
-                GUI.color = Color.Lerp(Color.white, amber, .55f + .35f * Mathf.Sin(Time.unscaledTime * 6));
-            }
             GUI.enabled = enabled && (voted || manager.UnlockYesVoteButton(theme));
             bool clicked;
             if (bounds.HasValue)
@@ -59,7 +52,6 @@ namespace MultiplayerDeck
             }
             else clicked = GUILayout.Button(label, entryStyle);
             GUI.enabled = enabled;
-            GUI.color = oldColor;
             if (clicked) manager.Vote(theme, voted);
         }
 

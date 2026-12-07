@@ -293,9 +293,13 @@ namespace MultiplayerDeck
             finally { Send(result); }
         }
 
-        private static bool ReceiverBusy() =>
-            battle.DelayWait || battle.ListWait || battle.TargetSelecting || battle.EnemyCheck || battle.ActWindow.Cast ||
-            battle.ActWindow.TurnEndFlag || UIManager.NowActiveUI?.isActiveAndEnabled == true || battle.Particles.Count != 0;
+        private static bool ReceiverBusy()
+        {
+            // Unity may retain the managed reference after destroying the native window.
+            var window = UIManager.NowActiveUI;
+            return battle.DelayWait || battle.ListWait || battle.TargetSelecting || battle.EnemyCheck || battle.ActWindow.Cast ||
+                battle.ActWindow.TurnEndFlag || (window != null && window.isActiveAndEnabled) || battle.Particles.Count != 0;
+        }
 
         private static bool Resolve(AllyCastOffer offer, AllyCastMessage request)
         {

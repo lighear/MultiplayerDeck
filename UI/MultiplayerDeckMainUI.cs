@@ -213,6 +213,7 @@ namespace MultiplayerDeck
                 GUI.BringWindowToFront(dialogId);
                 return;
             }
+            DrawStatusNotice();
             if (NetworkEventPanel.Visible)
             {
                 shield?.Place(new Rect(), new Rect());
@@ -232,8 +233,6 @@ namespace MultiplayerDeck
                 else if (Event.current.type == EventType.Repaint) shield?.Place(new Rect(), new Rect());
                 return;
             }
-            DrawStatusNotice();
-
             bool inGame = FieldSystem.instance != null || BattleSystem.instance != null;
             if (!windowShow)
             {

@@ -58,6 +58,13 @@ namespace MultiplayerDeck
         private void DrawStatusNotice()
         {
             if (Event.current.type != EventType.Repaint) return;
+            var reminder = VoteManager.Instance.LatestReminder();
+            if (reminder != null)
+            {
+                DrawNotice(Loc.Format("MD_Vote_Reminded", reminder.ReminderFrom, GetVoteTitle(reminder.voteTheme)), null, amber);
+                return;
+            }
+            if (NetworkEventPanel.Visible || inspected != null) return;
             string title = RoomDeparture.Status, detail = RoomDeparture.StatusDetail;
             Color accent = mint;
             if (AllyCastSession.CastFailed)
@@ -111,14 +118,20 @@ namespace MultiplayerDeck
             else if (title == null) return;
             else if (RoomDeparture.Choosing) accent = amber;
 
+            DrawNotice(title, detail, accent);
+        }
+
+        private void DrawNotice(string title, string detail, Color accent)
+        {
             float scale = Mathf.Clamp(Screen.height / 760f, .88f, 1.6f);
             noticeTitle.fontSize = Mathf.RoundToInt(20f * scale);
             noticeDetail.fontSize = Mathf.RoundToInt(14f * scale);
             float width = Mathf.Min(Screen.width - 12f, Mathf.Max(noticeTitle.CalcSize(new GUIContent(title)).x,
                 noticeDetail.CalcSize(new GUIContent(detail)).x) + 48f * scale);
+            float titleHeight = Mathf.Max(27f * scale, noticeTitle.CalcHeight(new GUIContent(title), width - 28f * scale));
             float detailHeight = detail == null ? 0 : Mathf.Max(21f * scale,
                 noticeDetail.CalcHeight(new GUIContent(detail), width - 28f * scale));
-            float height = 37f * scale + detailHeight;
+            float height = 10f * scale + titleHeight + detailHeight;
             var card = new Rect((Screen.width - width) / 2f, 8f * scale, width, height);
             Fill(new Rect(card.x, card.y + 2, width, height), new Color(.03f, .05f, .1f, .48f), 7f);
             Fill(card, Color.Lerp(ink, accent, .48f), 7f);
@@ -126,8 +139,8 @@ namespace MultiplayerDeck
             Fill(new Rect(card.x + 9f * scale, card.y + 10f * scale, 3f * scale, height - 20f * scale), accent, 2f);
             float x = card.x + 23f * scale;
             noticeTitle.normal.textColor = accent;
-            GUI.Label(new Rect(x, card.y + 5f * scale, width - 28f * scale, 27f * scale), title, noticeTitle);
-            if (detail != null) GUI.Label(new Rect(x, card.y + 32f * scale, width - 28f * scale, detailHeight), detail, noticeDetail);
+            GUI.Label(new Rect(x, card.y + 5f * scale, width - 28f * scale, titleHeight), title, noticeTitle);
+            if (detail != null) GUI.Label(new Rect(x, card.y + 5f * scale + titleHeight, width - 28f * scale, detailHeight), detail, noticeDetail);
         }
 
         private void EnsureGuiResources()
@@ -168,6 +181,7 @@ namespace MultiplayerDeck
             inputStyle.focused.background = Frame(ink, mint);
             inputStyle.focused.textColor = Color.white;
             noticeTitle = Caption(20, mint, true);
+            noticeTitle.wordWrap = true;
             noticeDetail = Caption(14, new Color(.89f, .93f, .96f));
         }
 
