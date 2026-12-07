@@ -35,14 +35,20 @@ namespace MultiplayerDeck
         private static AudioClip CreateTone()
         {
             const int rate = 24000;
-            var samples = new float[rate / 4];
+            // A short pickup followed by an accented beat. Both rise with the reminder scale.
+            const int pickupEnd = rate * 75 / 1000;
+            const int accentStart = rate * 105 / 1000;
+            var samples = new float[rate * 30 / 100];
             for (int i = 0; i < samples.Length; i++)
             {
-                float time = i / (float)rate;
+                bool pickup = i < pickupEnd;
+                if (!pickup && i < accentStart) continue;
+                float time = (pickup ? i : i - accentStart) / (float)rate;
+                float remaining = ((pickup ? pickupEnd : samples.Length) - 1 - i) / (float)rate;
                 float phase = 2f * Mathf.PI * 523.251f * time;
-                float envelope = Mathf.Min(1f, time / .008f) * Mathf.Exp(-16f * time) *
-                    Mathf.Min(1f, (samples.Length - 1 - i) / (.025f * rate));
-                samples[i] = .22f * envelope * (Mathf.Sin(phase) + .22f * Mathf.Sin(2f * phase));
+                float envelope = Mathf.Min(1f, time / .004f) * Mathf.Exp(-8f * time) * Mathf.Min(1f, remaining / .018f);
+                float tone = Mathf.Sin(phase) + .30f * Mathf.Sin(2f * phase) + .17f * Mathf.Sin(3f * phase);
+                samples[i] = (pickup ? .40f : .58f) * envelope * tone;
             }
             var clip = AudioClip.Create("Vote reminder C5", samples.Length, 1, rate, false);
             clip.SetData(samples, 0);
