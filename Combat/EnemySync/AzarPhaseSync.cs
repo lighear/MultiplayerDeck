@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection.Emit;
 using System.Runtime.CompilerServices;
+using DarkTonic.MasterAudio;
 using GameDataEditor;
 using HarmonyLib;
 using MultiplayerDeck.Network.Messages;
@@ -17,6 +18,9 @@ namespace MultiplayerDeck
         private const string Barrier = "B_LBossFirst_Phase1EndBarriar";
         private const string LucyCard = "S_LbossFirst_NextPhase_LucyP2";
         private const string ThirdPhase = "B_LBossFirst_Phase3_Main";
+        private const string Intro = "Azar_Boss_Theme_Phase1_(Intro)";
+        private const string Loop = "Azar_Boss_Theme_Phase1_(loop)";
+        private const string Challenge = "Challenge_Loop";
         private static readonly ConditionalWeakTable<EnemyCustom, Sprite> phaseSprites = new ConditionalWeakTable<EnemyCustom, Sprite>();
 
         private static B_LBossFirst_P Passive(BattleChar enemy) =>
@@ -24,6 +28,43 @@ namespace MultiplayerDeck
                 ? BattleEvent_LBFirst.MainP : null;
 
         internal static int Phase(BattleChar enemy) => Passive(enemy)?.Phase ?? 0;
+
+        private static bool EntryMusicPlaying() => SaveManager.NowData.GameOptions.ChangeLastBossBGM
+            ? MasterAudio.IsSoundGroupPlaying(Challenge)
+            : MasterAudio.IsSoundGroupPlaying(Intro) || MasterAudio.IsSoundGroupPlaying(Loop);
+
+        [HarmonyPatch(typeof(B_LBossFirst_P), nameof(B_LBossFirst_P.BattleStart))]
+        private static class EntryMusic
+        {
+            private static void Postfix(BattleSystem Ins)
+            {
+                var field = FieldSystem.instance;
+                if (EnemyCombatSession.Current == null || field == null) return;
+                if (!MasterAudio.SoundGroupExists(Intro) && field.Master3DMap != null)
+                {
+                    // The four boss tracks live on the story map. Load its audio bank
+                    // without starting the map dialogue, camera or save callbacks.
+                    var map = AddressableLoadManager.LoadAsyncCompletion<GameObject>(field.Master3DMap, AddressableLoadManager.ManageType.Battle);
+                    var bank = map?.GetComponentInChildren<MasterMap_Dialogue>(true)?.LBOssSoundPrefab;
+                    var creator = bank?.GetComponentInChildren<DynamicSoundGroupCreator>(true);
+                    if (creator != null) Object.Instantiate(creator.gameObject, Ins.transform).SetActive(true);
+                }
+                if (EntryMusicPlaying()) return;
+                string theme = SaveManager.NowData.GameOptions.ChangeLastBossBGM ? Challenge : Intro;
+                if (!MasterAudio.SoundGroupExists(theme)) return;
+                // The story map normally stops the previous field mix before starting the theme.
+                MasterAudio.StopEverything();
+                MasterAudio.PlaySound(theme);
+            }
+        }
+
+        [HarmonyPatch(typeof(PlayerController), nameof(PlayerController.Event))]
+        private static class FieldFootsteps
+        {
+            // The field scene stays loaded underneath this battle.
+            private static bool Prefix(Spine.Event e) => e.Data.Name != "FootStep" ||
+                !MultiplayerDeck_Plugin.IsMultiplayer || BattleSystem.instance?.MainQueueData?.Key != GDEItemKeys.EnemyQueue_LBossFirst_Queue;
+        }
 
         private static bool IsSecondPhaseHandCard(Skill card) =>
             card.MySkill.KeyID == GDEItemKeys.Skill_S_LBossFirst_DummyCard ||
@@ -40,6 +81,7 @@ namespace MultiplayerDeck
             return new AzarPhaseState {
                 Phase = phase, UpFirst = passive.Phase2Upfirst, Barrier = barrier,
                 Released = passive.PhaseEnd, Finisher = phase == 3 && BattleEvent_LBFirst.StopBattle,
+                ThirdPhaseTurn = phase == 3 ? duels.ThirdPhaseTurn : 0,
                 Duelists = phase == 2 ? duels.Participants() : null,
                 DuelTotal = phase == 2 ? duels.Total : 0,
                 GuardChoices = phase == 3 ? enemy.Buffs.Where(b => !b.DestroyBuff && IsGuardChoice(b.BuffData.Key))
@@ -76,7 +118,8 @@ namespace MultiplayerDeck
                     passive.PhaseEnd = true;
                     foreach (var card in battle.AllyTeam.Skills.Where(s => s.MySkill.KeyID == LucyCard).ToArray())
                         card.Except();
-                    if (state.Phase == 3) passive.Turn();
+                    // A slower team may still be resolving the previous turn's Illusion Wave.
+                    if (state.Phase == 3 && battle.TurnNum >= state.ThirdPhaseTurn) passive.Turn();
                 }
             }
             if (passive.Phase == 3 && state.GuardChoices != null)
@@ -107,6 +150,7 @@ namespace MultiplayerDeck
             private int pending;
             internal int Count => played.Count;
             internal int Total { get; private set; }
+            internal int ThirdPhaseTurn { get; set; }
             internal bool PlayedLocally => pending > 0 || played.Contains(TogetherManager.currentUser.steamUser.m_SteamID);
             internal ulong[] Participants() => Count > 0 ? played.ToArray() : null;
 
@@ -227,6 +271,8 @@ namespace MultiplayerDeck
             private static void Postfix(B_LBossFirst_P __instance, bool __state)
             {
                 if (!__state || __instance.Phase != 3) return;
+                var session = EnemyCombatSession.Current;
+                if (session.IsHost) session.Duels.ThirdPhaseTurn = BattleSystem.instance.TurnNum;
                 var hand = BattleSystem.instance.AllyTeam.Skills;
                 foreach (var card in hand.Where(IsSecondPhaseHandCard).ToArray())
                 {
@@ -260,7 +306,9 @@ namespace MultiplayerDeck
             {
                 try
                 {
-                    if (passive.Phase == 2 && !passive.PhaseEnd)
+                    // Deflect also uses _Add to move back into the hand after a paid skill.
+                    // It must still protect the current turn after the last duel is queued.
+                    if (passive.Phase == 2)
                         while (add.MoveNext()) yield return add.Current;
                 }
                 finally { (add as IDisposable)?.Dispose(); }

@@ -90,6 +90,7 @@ namespace MultiplayerDeck.Network.Messages
         public bool UpFirst, Barrier, Released, Finisher;
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public ulong[] Duelists;
         [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)] public int DuelTotal;
+        [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)] public int ThirdPhaseTurn;
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public string[] GuardChoices;
     }
 

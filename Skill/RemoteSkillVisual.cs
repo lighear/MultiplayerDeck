@@ -10,6 +10,8 @@ namespace MultiplayerDeck
     {
         internal static void Play(BattleSystem battle, string skillKey, List<BattleTarget> targets)
         {
+            if (skillKey == GDEItemKeys.Skill_S_LbossFirst_NextPhase_Lucy ||
+                skillKey == GDEItemKeys.Skill_S_LbossFirst_NextPhase_LucyP2) return;
             var actors = targets.Select(target => target.Resolve(battle)).OfType<BattleEnemy>().Distinct().ToList();
             if (actors.Count == 0) return;
             var path = new GDESkillData(skillKey).Particle_Path;
