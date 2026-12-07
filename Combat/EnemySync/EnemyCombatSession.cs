@@ -25,6 +25,7 @@ namespace MultiplayerDeck
         private readonly Queue<EnemyChange> pending = new Queue<EnemyChange>();
         private readonly Dictionary<(ulong,string), int> accepted = new Dictionary<(ulong,string), int>();
         private readonly List<EnemyBuffEvent> buffEvents = new List<EnemyBuffEvent>();
+        private readonly Dictionary<string, int> lastBossEvents = new Dictionary<string, int>();
         private readonly HashSet<Buff> resolvedMarks = new HashSet<Buff>();
         private readonly Dictionary<int,ulong> markClaims = new Dictionary<int,ulong>();
         private readonly Dictionary<string,(int Buffs, int Pain)> clientCursors = new Dictionary<string,(int, int)>();
@@ -180,7 +181,13 @@ namespace MultiplayerDeck
             active?.Answer(sender, request);
         }
 
-        private List<EnemyState> Capture() => roster.Actors.Select(pair => new EnemyState { Enemy = pair.Key, Birth = Spawns.Describe(pair.Key), Hp = pair.Value == null || pair.Value.IsDead ? 0 : pair.Value.HP, MaxHp = pair.Value == null ? 0 : pair.Value.GetStat.maxhp }).ToList();
+        private List<EnemyState> Capture() => roster.Actors.Select(pair => new EnemyState {
+            Enemy = pair.Key, Birth = Spawns.Describe(pair.Key),
+            Hp = pair.Value == null || pair.Value.IsDead ? 0 : pair.Value.HP,
+            MaxHp = pair.Value == null ? 0 : pair.Value.GetStat.maxhp,
+            Azar = AzarPhaseSync.Capture(pair.Value),
+            LastBossEvent = lastBossEvents.TryGetValue(pair.Key, out var eventNumber) ? eventNumber : 0
+        }).ToList();
 
         internal void PublishDeath(BattleChar enemy)
         {
@@ -223,14 +230,16 @@ namespace MultiplayerDeck
                 }
                 else if (roster.Actors.TryGetValue(change.Enemy, out var actor) && actor != null && !actor.IsDead)
                 {
-                    if (change.Kind == EnemyChangeKind.Health)
+                    if (change.Kind == EnemyChangeKind.Health && (change.BossPhase == 0 || change.BossPhase == BossHealthTransitions.Phase(actor)))
                     {
+                        BossHealthTransitions.AcceptFinisher(actor, change);
                         long hp = (long)actor.HP + change.Amount;
                         Applying = true;
                         try { actor.HP = (int)Math.Min(actor.GetStat.maxhp, Math.Max(change.Nonlethal ? 1L : 0L, hp)); }
                         finally { Applying = false; }
                         if (change.Amount < 0 && actor.IsDead) lastKillingHit[request.Client] = request.Sequence;
                     }
+                    else if (change.Kind == EnemyChangeKind.AzarRelease) AzarPhaseSync.Release(actor);
                     else if (change.Kind == EnemyChangeKind.TyrantDamage)
                     {
                         AddTyrantDamage(actor, change);
@@ -296,6 +305,11 @@ namespace MultiplayerDeck
         private void Remember(string origin, EnemyChange change)
         {
             buffEvents.Add(new EnemyBuffEvent { Number = buffEvents.Count + 1, Origin = origin, Change = change });
+            if (change.Kind == EnemyChangeKind.BossTransition)
+            {
+                lastBossEvents[change.Enemy] = buffEvents.Count;
+                Debug.Log($"[BossSync] Host #{buffEvents.Count} {change.Enemy} {change.Key} {change.BossStep}");
+            }
         }
 
         private void ApplyBuff(BattleChar actor, EnemyChange change)
@@ -351,8 +365,6 @@ namespace MultiplayerDeck
             authority = snapshot.Battle;
             revision = snapshot.Revision;
             Spawns.ReceiveOpening(snapshot.OpeningCurses);
-            hostCleared = snapshot.HostCleared;
-            HostRosterDefeated = hostCleared && snapshot.Enemies.Count > 0 && snapshot.Enemies.All(s => s.Hp <= 0);
             (P_Hein Passive, SkillParticle Particle) kill = default;
             if (pending.Count > 0 && snapshot.Accepted == acknowledged + 1)
             {
@@ -366,7 +378,10 @@ namespace MultiplayerDeck
             Applying = true;
             try
             {
-                Spawns.Apply(snapshot.Enemies, acknowledged, hostCleared);
+                foreach (var state in snapshot.Enemies)
+                    if (state.Azar != null && roster.Actors.TryGetValue(state.Enemy, out var boss))
+                        AzarPhaseSync.Apply(boss, state.Azar, battle);
+                Spawns.Apply(snapshot.Enemies, acknowledged, snapshot.HostCleared);
                 ReceivePainNumbers(snapshot.PainNumbers);
                 foreach (var item in snapshot.Events)
                 {
@@ -388,7 +403,12 @@ namespace MultiplayerDeck
                     if (!roster.Actors.TryGetValue(item.Change.Enemy, out var target)) break;
                     if (target != null && !target.IsDead)
                     {
-                        if (item.Change.Kind == EnemyChangeKind.TyrantDamage)
+                        if (item.Change.Kind == EnemyChangeKind.BossTransition)
+                        {
+                            if (!BossHealthTransitions.Receive(target, item.Change)) break;
+                            Debug.Log($"[BossSync] Applied #{item.Number} {item.Change.Enemy} {item.Change.Key} {item.Change.BossStep}");
+                        }
+                        else if (item.Change.Kind == EnemyChangeKind.TyrantDamage)
                         {
                             if (item.Origin != nonce) AddTyrantDamage(target, item.Change);
                         }
@@ -400,9 +420,14 @@ namespace MultiplayerDeck
                     }
                     buffCursor++;
                 }
+                // The event journal is paged. A newer HP or victory snapshot must not
+                // retire the actor before its final scripted transition has been delivered.
+                hostCleared = snapshot.HostCleared && snapshot.Enemies.All(s => s.LastBossEvent <= buffCursor);
+                HostRosterDefeated = hostCleared && snapshot.Enemies.Count > 0 && snapshot.Enemies.All(s => s.Hp <= 0);
                 foreach (var state in snapshot.Enemies)
                 {
                     if (!roster.Actors.TryGetValue(state.Enemy, out var enemy) || enemy == null || enemy.IsDead) continue;
+                    if (state.Hp <= 0 && state.LastBossEvent > buffCursor) continue;
                     EnemyMaximumHealth.Receive(enemy.Info, state.MaxHp);
                     // Keep local predictions until the specific mutation is acknowledged.
                     if (enemy.HP != state.Hp && (state.Hp <= 0 || !pending.Any(c => c.Enemy == state.Enemy && c.Kind == EnemyChangeKind.Health)))

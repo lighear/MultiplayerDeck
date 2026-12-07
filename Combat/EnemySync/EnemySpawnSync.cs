@@ -283,6 +283,12 @@ namespace MultiplayerDeck
         internal void Apply(List<EnemyState> states, int acknowledged, bool cleared)
         {
             if (!openingReady && battle.TurnNum <= 0) return;
+            // Azar rejects a third guard in EnemyAwake. A single snapshot may retire an
+            // original sword and create its replacement, in either record order.
+            foreach (var state in states)
+                if (state.Hp == 0 && AzarPhaseSync.IsGuard(state.Birth?.Key) &&
+                    roster.Actors.TryGetValue(state.Enemy, out var guard) && guard != null && !guard.IsDead)
+                    guard.HP = 0;
             foreach (var state in states)
             {
                 var birth = state.Birth;
@@ -295,7 +301,11 @@ namespace MultiplayerDeck
                     Withdraw(id);
                     actor = null;
                 }
-                if (actor == null && state.Hp > 0 && !cleared) actor = Create(id, birth);
+                if (actor == null && state.Hp > 0 && !cleared)
+                {
+                    if (!AzarPhaseSync.CanSpawn(birth.Key, battle)) continue;
+                    actor = Create(id, birth);
+                }
                 else if (actor is BattleEnemy enemy && birth.Custom && !enemy.IsDead)
                 {
                     var pos = new Vector3(birth.X, birth.Y, birth.Z);

@@ -387,7 +387,8 @@ namespace MultiplayerDeck
                 if (previous == next) return;
                 bool nonlethal = __instance.BuffFind(GDEItemKeys.Buff_B_Hein_8, false);
                 int sequence = session.Report(__instance, new EnemyChange { Kind = EnemyChangeKind.Health,
-                    Amount = next - previous, Nonlethal = nonlethal });
+                    Amount = next - previous, Nonlethal = nonlethal, BossPhase = BossHealthTransitions.Phase(__instance),
+                    Key = next < previous ? BossHealthTransitions.Finisher(__instance) : null });
                 var hit = SkillHit.Current;
                 if (sequence > 0 && next < previous && !nonlethal)
                     (BountyBattle.Current as KillBounty)?.RecordHit(__instance, hit.Target == __instance ? hit.Particle : null, DamageSource.Actor, sequence);

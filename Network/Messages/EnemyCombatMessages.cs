@@ -28,7 +28,10 @@ namespace MultiplayerDeck.Network.Messages
         public override void Handle(RemotePlayer sender) => EnemyCombatSession.HandleRequest(sender, this);
     }
 
-    public enum EnemyChangeKind { Apply, RemoveStacks, Remove, Health, ClaimTargetMark, Spawn, SacrificeHit, Uncurse, MirrorShield, SoulPulse, SoulProgress, SoulBurst, TyrantDamage }
+    public enum EnemyChangeKind { Apply, RemoveStacks, Remove, Health, ClaimTargetMark, Spawn, SacrificeHit, Uncurse, MirrorShield, SoulPulse, SoulProgress, SoulBurst, TyrantDamage, BossTransition, AzarRelease }
+
+    public enum BossTransitionStep { None, Threshold, DorchiDeath, KingLast, KingEnding, ClownBomb, ClownSecondBomb,
+        FanaticSecondPhase, ProgramFirstRecovery, ProgramRecovery }
 
     public class EnemyChange
     {
@@ -37,6 +40,8 @@ namespace MultiplayerDeck.Network.Messages
         public string Enemy, Key, Source;
         public int Amount;
         [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)] public int Turn;
+        [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)] public BossTransitionStep BossStep;
+        [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)] public int BossPhase;
         [JsonIgnore] internal ulong AppliedBy;
         public string Layer, SourceEnemy;
         public string[] Removed;
@@ -75,6 +80,15 @@ namespace MultiplayerDeck.Network.Messages
         public string Enemy;
         public int Hp, MaxHp;
         public EnemyBirth Birth;
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public AzarPhaseState Azar;
+        [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)] public int LastBossEvent;
+    }
+
+    public class AzarPhaseState
+    {
+        public int Phase;
+        public bool UpFirst, Barrier, Released, Finisher;
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public string[] GuardChoices;
     }
 
     public class EnemyPainNumber
