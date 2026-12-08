@@ -13,6 +13,15 @@ namespace MultiplayerDeck
         private readonly Dictionary<Buff,float> defense = new Dictionary<Buff,float>();
         private readonly System.Runtime.CompilerServices.ConditionalWeakTable<StackBuff, EnemyChange> layers =
             new System.Runtime.CompilerServices.ConditionalWeakTable<StackBuff, EnemyChange>();
+        private readonly Dictionary<Buff, ulong> constrictOwners = new Dictionary<Buff, ulong>();
+        internal bool GrantsIndependentConstrict(Buff buff)
+        {
+            var layer = buff.StackInfo.FirstOrDefault(s => s.RemainTime == 0) ?? buff.StackInfo.FirstOrDefault();
+            if (layer != null && layers.TryGetValue(layer, out var change))
+                return change.AppliedBy == TogetherManager.currentUser.steamUser.m_SteamID;
+            return !constrictOwners.TryGetValue(buff, out var owner) || owner == TogetherManager.currentUser.steamUser.m_SteamID;
+        }
+
         private readonly HashSet<string> unconfirmed = new HashSet<string>();
         private readonly HashSet<string> displaced = new HashSet<string>();
         private readonly Dictionary<BattleChar, StackBuff> sacrifice = new Dictionary<BattleChar, StackBuff>();
@@ -21,6 +30,7 @@ namespace MultiplayerDeck
         private void TrackLayer(Buff buff, StackBuff layer, EnemyChange change)
         {
             layers.Add(layer, change);
+            if (buff is B_Queen_1_T) constrictOwners[buff] = change.AppliedBy;
             if (buff is B_ShadowPriest_7_T stigma)
                 SoulMarks[buff.BChar] = new SharedSoulStigma(stigma, layer.UseState, change);
             if (buff is B_ShadowPriest_4_T)

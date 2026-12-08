@@ -74,11 +74,12 @@ namespace MultiplayerDeck
         {
             private static void Prefix(ref bool __0)
             {
-                if (__0 && HandLocked) __0 = false;
+                if (__0 && (HandLocked || EnemyCombatSession.Current?.EndingTurn == true)) __0 = false;
             }
         }
 
-        private static bool HandLocked => IsMultiplayer && (AllyCastSession.Locked || VoteManager.Instance.HasLocalPlayerVotedYes(VoteManager.VoteTheme.TurnEnd));
+        private static bool HandLocked => IsMultiplayer && (AllyCastSession.Locked ||
+            VoteManager.Instance.HasLocalPlayerVotedYes(VoteManager.VoteTheme.TurnEnd));
 
         // Same decision as SkillButton's trash icon and its redraw branch.
         private static bool DiscardOnly(Skill skill) => skill.IsWaste || skill.isExcept || skill.Master.GetStat.Stun;
@@ -124,16 +125,16 @@ namespace MultiplayerDeck
                 if (HandLocked) return false;
                 if (DiscardOnly(__instance.Myskill)) return true;
                 var others = ExchangeRecipientPicker.Teammates().ToList();
-                if (others.Count < 2) return true;
+                if (others.Count == 0) return true;
                 var lobby = TogetherManager.ActiveLobby;
                 var skill = __instance.Myskill;
                 ExchangeRecipientPicker.Open(others, skill, player =>
                 {
                     if (__instance == null || __instance.Myskill != skill || __instance.IsNowCasting || HandLocked ||
                         TogetherManager.ActiveLobby != lobby || !skill.MyTeam.Skills.Contains(skill) ||
-                        !ExchangeRecipientPicker.Teammates().Any(p => p.steamUser == player.steamUser)) return;
+                        (player != null && !ExchangeRecipientPicker.Teammates().Any(p => p.steamUser == player.steamUser))) return;
                     ExchangePatch.ChoosingFor = __instance;
-                    ExchangePatch.Recipient = player.steamUser.m_SteamID;
+                    ExchangePatch.Recipient = player?.steamUser.m_SteamID ?? 0;
                     try { __instance.ClickWaste(); }
                     finally { ExchangePatch.ChoosingFor = null; ExchangePatch.Recipient = 0; }
                 });

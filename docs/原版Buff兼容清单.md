@@ -33,7 +33,7 @@
 | 恐惧 | `B_Blade_1` | 仅本机 | 保留原版事件 FixedUpdate、SelfdestroyPlus |
 | 忍耐 | `B_Blade_2` | 仅本机 | 保留原版事件 Hit |
 | 空包弹 | `B_BlankBullet` | 仅本机 | 保留原版事件 FixedUpdate |
-| 减益抵抗 | `B_Blockdebuff` | 仅本机 | 当前程序集无法解析数据指定的脚本 B_Blockdebuff |
+| 减益抵抗 | `B_Blockdebuff` | 共享 | 敌方获得的层数由房主同步，任一队触发抵抗时全房扣一层。 |
 | 分担伤害（血雾） | `B_BloodyMist_ShareDamage` | 仅本机 | 原版在本队成员之间建立伤害分担关系，随三级血雾分支在各队独立建立 |
 | （未命名） | `B_BloodyMist_ShareDamage_Ally` | 仅本机 | 原版隐藏状态；只在本机保留其脚本生命周期 |
 | 蓝色筹码 | `B_BlueChip_CasinoDLC` | 玩家或敌人施加共享 | 数据或纯属性效果；各端独立计时 |
@@ -400,7 +400,7 @@
 | 流血 | `B_Public_33_T` | 玩家施加共享 | 房主按层结算持续伤害或治疗 |
 | 攻击力减少 | `B_Public_S_8` | 玩家施加共享 | 数据或纯属性效果；各端独立计时 |
 | 攻击！ | `B_Queen_0_T` | 仅本机 | 保留原版事件 AttackEffect |
-| 解除武装 | `B_Queen_1_T` | 玩家施加共享 | 房主负责到期产牌与死亡产牌 |
+| 解除武装 | `B_Queen_1_T` | 玩家施加共享 | 到期及死亡产牌在独立牌库归施加者，共享牌库由房主执行。 |
 | 痛苦转换 | `B_Queen_10_T` | 仅本机 | 保留原版事件 DamageTake |
 | 费用减少 | `B_Queen_13_T` | 仅本机 | 保留原版事件 SKillUseHand_Team |
 | 治愈鞭痕 | `B_Queen_2_T` | 仅本机 | 可跨战斗保存的队伍或角色状态 |

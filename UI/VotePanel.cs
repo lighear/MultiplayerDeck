@@ -74,7 +74,11 @@ namespace MultiplayerDeck
                 case VoteManager.VoteTheme.EnterCrimson:
                     return Loc.Text("MD_VotePanel_EnterCrimson");
                 case VoteManager.VoteTheme.EnterAzar:
+                case VoteManager.VoteTheme.AzarBattle:
                     return Loc.Text("MD_VotePanel_EnterAzar");
+                case VoteManager.VoteTheme.MasterBattle:
+                case VoteManager.VoteTheme.MasterFinalBattle:
+                    return Loc.Text("MD_VotePanel_MasterBattle");
                 default:
                     return voteTheme.ToString();
             }

@@ -14,7 +14,10 @@ namespace MultiplayerDeck
             TurnEnd,
             NextStage,
             EnterCrimson = 3, // Wire value 2 was the original courtyard vote.
-            EnterAzar
+            EnterAzar,
+            AzarBattle,
+            MasterBattle,
+            MasterFinalBattle
         }
 
         public class VoteSession
@@ -178,8 +181,9 @@ namespace MultiplayerDeck
 
         public void Vote(VoteTheme voteTheme, bool cancel = false)
         {
+            if (!cancel && FinalBossEntrance.IsEntrance(voteTheme) && FinalBossEntrance.Find(voteTheme) == null) return;
             if (!cancel && TravelPaused(voteTheme)) return;
-            if (voteTheme == VoteTheme.TurnEnd && AllyCastSession.Locked && !cancel) return;
+            if (voteTheme == VoteTheme.TurnEnd && !cancel && (AllyCastSession.Locked || EnemyCombatSession.Current?.EndingTurn == true)) return;
             VoteSession session = GetVote(voteTheme);
             if (session == null)
             {
@@ -361,6 +365,7 @@ namespace MultiplayerDeck
             {
                 return false;
             }
+            if (FinalBossEntrance.IsEntrance(voteTheme)) return FinalBossEntrance.Find(voteTheme) != null;
             if (voteTheme == VoteTheme.EnterCrimson)
             {
                 return PlayData.TSavedata?.Crimson_Open == true;
@@ -385,6 +390,7 @@ namespace MultiplayerDeck
 
         private Action GetCallbackForTheme(VoteTheme voteTheme)
         {
+            if (FinalBossEntrance.IsEntrance(voteTheme)) return () => FinalBossEntrance.Enter(voteTheme);
             Action callback;
             if (voteCallbacks.TryGetValue(voteTheme, out callback))
             {
@@ -404,6 +410,12 @@ namespace MultiplayerDeck
                 default:
                     return null;
             }
+        }
+
+        [HarmonyLib.HarmonyPatch(typeof(EventBattle_TrialofTime), nameof(EventBattle_TrialofTime.FixedUpdate))]
+        private static class TrialTimer
+        {
+            private static bool Prefix() => !MultiplayerDeck_Plugin.IsMultiplayer || !Instance.HasLocalPlayerVotedYes(VoteTheme.TurnEnd);
         }
 
         private void TurnEnd()

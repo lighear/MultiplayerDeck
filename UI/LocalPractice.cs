@@ -61,6 +61,7 @@ namespace MultiplayerDeck
                 yield return null;
             }
             Debug.Log("[Practice] Disarm present, stacks=" + buff.StackNum);
+            bool combined = BattleSyncManager.Instance.battleStartDeckManager.Combined;
             yield return new WaitForSecondsRealtime(2f);
             if (MultiplayerDeck_Plugin.IsLobbyOwner)
             {
@@ -70,7 +71,7 @@ namespace MultiplayerDeck
                 for (int turn = 0; turn < turns && turn < 10 && buff.StackNum > 0; turn++) buff.TurnUpdate();
                 Debug.Log("[Practice] After expiry: stacks=" + buff.StackNum + ", cards=" + CountConstrict(battle) + ", original=" + before);
             }
-            while (CountConstrict(battle) == before)
+            while (combined && CountConstrict(battle) == before)
             {
                 if (Time.realtimeSinceStartup > limit) { Debug.LogError("[Practice] Expiry or deck sync timed out"); yield break; }
                 yield return null;
@@ -84,12 +85,13 @@ namespace MultiplayerDeck
                 for (int i = 0; i < remaining; i++) buff.TurnUpdate();
             }
             yield return new WaitForSecondsRealtime(1f);
-            if (CountConstrict(battle) == before + 1) Debug.Log("[Practice] PASS Disarm expiry added exactly one Constrict");
+            int expected = combined || !MultiplayerDeck_Plugin.IsLobbyOwner ? 1 : 0;
+            if (CountConstrict(battle) == before + expected) Debug.Log($"[Practice] PASS Disarm expiry: added {expected} Constrict, combined={combined}");
             else { Debug.LogError("[Practice] Unexpected Constrict count " + CountConstrict(battle)); yield break; }
             yield return VerifyStackAndHealth(enemy, source);
             yield return VerifyDispel(enemy);
             yield return VerifyContagion(enemy, source);
-            yield return VerifySharedPiles(battle, source);
+            if (combined) yield return VerifySharedPiles(battle, source);
         }
 
         // Choose different candidate enemies and curse types on the two isolated installations.

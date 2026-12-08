@@ -10,6 +10,7 @@ namespace MultiplayerDeck.Network.Messages
     {
         public string Client, Battle, Queue;
         public int Sequence, BuffCursor, PainCursor;
+        public long ActionPosition;
         public EnemyChange Change;
         public override void Serialize(BinaryWriter w)
         {
@@ -17,6 +18,7 @@ namespace MultiplayerDeck.Network.Messages
             w.Write(JsonConvert.SerializeObject(Change));
             w.Write(BuffCursor);
             w.Write(PainCursor);
+            w.Write(ActionPosition);
         }
         public override void Deserialize(BinaryReader r)
         {
@@ -24,6 +26,7 @@ namespace MultiplayerDeck.Network.Messages
             Change = JsonConvert.DeserializeObject<EnemyChange>(r.ReadString());
             BuffCursor = r.ReadInt32();
             PainCursor = r.ReadInt32();
+            if (r.BaseStream.Position < r.BaseStream.Length) ActionPosition = r.ReadInt64();
         }
         public override void Handle(RemotePlayer sender) => EnemyCombatSession.HandleRequest(sender, this);
     }
@@ -42,7 +45,7 @@ namespace MultiplayerDeck.Network.Messages
         [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)] public int Turn;
         [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)] public BossTransitionStep BossStep;
         [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)] public int BossPhase;
-        [JsonIgnore] internal ulong AppliedBy;
+        [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)] internal ulong AppliedBy;
         public string Layer, SourceEnemy;
         public string[] Removed;
         public float Defense, Attack, Healing, DotHit;
@@ -141,7 +144,8 @@ namespace MultiplayerDeck.Network.Messages
     public class EnemyCombatSnapshot : NetworkMessage
     {
         public string Client, Battle;
-        public int Revision, Accepted;
+        public int Revision, Accepted, PreparedTurn;
+        public long ActionPosition;
         public int KillingHit;
         public List<EnemyState> Enemies;
         public List<EnemyBuffEvent> Events;
@@ -157,6 +161,8 @@ namespace MultiplayerDeck.Network.Messages
             w.Write(HostCleared);
             w.Write(JsonConvert.SerializeObject(OpeningCurses));
             w.Write(JsonConvert.SerializeObject(PainNumbers));
+            w.Write(ActionPosition);
+            w.Write(PreparedTurn);
         }
         public override void Deserialize(BinaryReader r)
         {
@@ -167,6 +173,7 @@ namespace MultiplayerDeck.Network.Messages
             HostCleared = r.ReadBoolean();
             OpeningCurses = JsonConvert.DeserializeObject<string[]>(r.ReadString());
             PainNumbers = JsonConvert.DeserializeObject<List<EnemyPainNumber>>(r.ReadString());
+            if (r.BaseStream.Position < r.BaseStream.Length) { ActionPosition = r.ReadInt64(); PreparedTurn = r.ReadInt32(); }
         }
         public override void Handle(RemotePlayer sender) => EnemyCombatSession.Current?.Receive(sender, this);
     }

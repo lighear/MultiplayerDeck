@@ -11,7 +11,7 @@ namespace MultiplayerDeck
         internal static void Play(BattleSystem battle, string skillKey, List<BattleTarget> targets)
         {
             if (skillKey == GDEItemKeys.Skill_S_LbossFirst_NextPhase_Lucy ||
-                skillKey == GDEItemKeys.Skill_S_LbossFirst_NextPhase_LucyP2) return;
+                skillKey == GDEItemKeys.Skill_S_LbossFirst_NextPhase_LucyP2 || AzarBattleVisuals.Suppress(skillKey)) return;
             var actors = targets.Select(target => target.Resolve(battle)).OfType<BattleEnemy>().Distinct().ToList();
             if (actors.Count == 0) return;
             var path = new GDESkillData(skillKey).Particle_Path;
@@ -43,7 +43,8 @@ namespace MultiplayerDeck
 
         // These visual components create their sprite materials when enabled.
         private static bool CreatesSpriteMaterial(Behaviour component) =>
-            component is _2dxFX_BlurHQ || component is _2dxFX_BlurHQX || component is _2dxFX_Pixel;
+            component is _2dxFX_BlurHQ || component is _2dxFX_BlurHQX || component is _2dxFX_Pixel ||
+            component is _2dxFX_Liquid;
 
         private static void PlayAt(BattleSystem battle, GameObject prefab, BattleEnemy target, SkillParticle controller, bool allHit)
         {

@@ -9,6 +9,7 @@ namespace MultiplayerDeck
         {
             "B_Animatronics_T_0",
             "B_Armor_P_1",
+            "B_Blockdebuff",
             "B_LastResistance",
             "B_DuelistWill",
             "B_DuelistWill_0",
@@ -258,6 +259,7 @@ namespace MultiplayerDeck
         internal static readonly HashSet<string> EnemyCasts = new HashSet<string>(System.StringComparer.Ordinal)
         {
             "B_Armor_P_1",
+            "B_Blockdebuff",
             "B_LastResistance",
             "B_DuelistWill",
             "B_DuelistWill_0",

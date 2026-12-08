@@ -81,7 +81,7 @@ namespace MultiplayerDeck
             return new AzarPhaseState {
                 Phase = phase, UpFirst = passive.Phase2Upfirst, Barrier = barrier,
                 Released = passive.PhaseEnd, Finisher = phase == 3 && BattleEvent_LBFirst.StopBattle,
-                ThirdPhaseTurn = phase == 3 ? duels.ThirdPhaseTurn : 0,
+                ThirdPhaseTurn = duels.ThirdPhaseTurn,
                 Duelists = phase == 2 ? duels.Participants() : null,
                 DuelTotal = phase == 2 ? duels.Total : 0,
                 GuardChoices = phase == 3 ? enemy.Buffs.Where(b => !b.DestroyBuff && IsGuardChoice(b.BuffData.Key))
@@ -94,6 +94,7 @@ namespace MultiplayerDeck
             var passive = Passive(enemy);
             if (passive == null || enemy.IsDead || state.Phase < 2) return;
             session.Duels.Receive(state, session);
+            if (state.ThirdPhaseTurn > 0) session.AzarThirdTurn = state.ThirdPhaseTurn;
             if (passive.Phase == 1)
             {
                 battle.StartCoroutine(passive.Phase2Start());
@@ -119,7 +120,7 @@ namespace MultiplayerDeck
                     foreach (var card in battle.AllyTeam.Skills.Where(s => s.MySkill.KeyID == LucyCard).ToArray())
                         card.Except();
                     // A slower team may still be resolving the previous turn's Illusion Wave.
-                    if (state.Phase == 3 && battle.TurnNum >= state.ThirdPhaseTurn) passive.Turn();
+                    if (state.Phase == 3 && battle.TurnNum > state.ThirdPhaseTurn) passive.Turn();
                 }
             }
             if (passive.Phase == 3 && state.GuardChoices != null)
@@ -265,7 +266,8 @@ namespace MultiplayerDeck
             {
                 var session = EnemyCombatSession.Current;
                 __state = session != null && __instance.Phase == 2 && __instance.PhaseEnd;
-                return session == null || session.IsHost || session.Applying;
+                return session == null || session.IsHost || session.Applying ||
+                    (__state && session.AzarThirdTurn > 0 && BattleSystem.instance.TurnNum >= session.AzarThirdTurn);
             }
 
             private static void Postfix(B_LBossFirst_P __instance, bool __state)

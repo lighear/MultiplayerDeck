@@ -31,15 +31,15 @@ namespace MultiplayerDeck
             if (active != null) return;
             var team = BattleSystem.instance.AllyTeam;
             var cards = new List<Skill>();
-            foreach (var player in players)
+            foreach (var player in players.Concat(new RemotePlayer[] { null }))
             {
                 var card = Skill.TempSkill(GDEItemKeys.Skill_S_Lucy_0, team.LucyChar, team);
-                card.MySkill.Name = string.IsNullOrEmpty(player.userName) ? Loc.Text("MD_ExchangeRecipientPicker_Unnamed") : player.userName;
-                card.MySkill.Description = Loc.Format("MD_ExchangeRecipientPicker_Description", exchanged.MySkill.Name, card.MySkill.Name);
+                card.MySkill.Name = player == null ? Loc.Text("MD_Exchange_Discard") : string.IsNullOrEmpty(player.userName) ? Loc.Text("MD_ExchangeRecipientPicker_Unnamed") : player.userName;
+                card.MySkill.Description = player == null ? Loc.Text("MD_Exchange_Discard") : Loc.Format("MD_ExchangeRecipientPicker_Description", exchanged.MySkill.Name, card.MySkill.Name);
                 card.MySkill.Target = new GDEs_targettypeData(GDEItemKeys.s_targettype_Misc);
                 card.Disposable = card.NotCount = card.isExcept = false;
                 card.AllExtendeds.Clear();
-                previews.Add(card, player);
+                if (player != null) previews.Add(card, player);
                 cards.Add(card);
             }
 
@@ -52,14 +52,14 @@ namespace MultiplayerDeck
             });
             for (int i = 0; i < cards.Count; i++)
             {
-                var player = players[i];
+                var player = i < players.Count ? players[i] : null;
                 var button = cards[i].MyButton;
                 button.Name.richText = false;
                 button.Name.text = cards[i].MySkill.Name;
                 button.SkillTypeImage.gameObject.SetActive(false);
                 button.TargetText.gameObject.SetActive(false);
                 button.TargetImage.gameObject.SetActive(false);
-                SetPortrait(button.SkillImage, button.Name, player);
+                if (player != null) SetPortrait(button.SkillImage, button.Name, player);
                 // The ordinary picker also unlocks clicked skills in the collection.
                 // These previews represent room members and only deliver the exchanged card.
                 button.ClickDelegate = clicked =>
@@ -86,8 +86,7 @@ namespace MultiplayerDeck
                 active = null;
                 window.ForceDelete();
                 if (TogetherManager.ActiveLobby != lobby) yield break;
-                if (others.Count == 1) select(others[0]);
-                else if (others.Count > 1) Open(others, exchanged, select);
+                if (others.Count > 0) Open(others, exchanged, select);
                 yield break;
             }
         }

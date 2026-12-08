@@ -1,0 +1,103 @@
+using System.Collections;
+using System.Collections.Generic;
+using HarmonyLib;
+
+namespace MultiplayerDeck
+{
+    internal static class EndTurnActions
+    {
+        [HarmonyPatch(typeof(BattleSystem), nameof(BattleSystem.EnemyTurn))]
+        private static class EndButton
+        {
+            private static void Prefix(BattleSystem __instance, bool EndButton)
+            {
+                var session = EnemyCombatSession.Current;
+                if (EndButton && session != null)
+                {
+                    session.EndActionStart = __instance.AllyTeam.TurnActionNum;
+                    session.EndingTurn = true;
+                }
+            }
+        }
+
+        [HarmonyPatch(typeof(BattleSystem), "EnemyTurn", MethodType.Enumerator)]
+        private static class Countdown
+        {
+            private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+            {
+                var ally = AccessTools.Method(typeof(BattleSystem), nameof(BattleSystem.AllyCastingSkillUse));
+                var enemy = AccessTools.Method(typeof(BattleSystem), nameof(BattleSystem.EnemyActionScene));
+                foreach (var op in instructions)
+                {
+                    if (op.Calls(ally) || op.Calls(enemy))
+                    {
+                        op.operand = AccessTools.Method(typeof(Countdown), op.Calls(ally) ? nameof(Ally) : nameof(Enemy));
+                        op.opcode = System.Reflection.Emit.OpCodes.Call;
+                    }
+                    yield return op;
+                }
+            }
+
+            private static IEnumerator Ally(BattleSystem battle, CastingSkill card, bool wait) =>
+                BeforeAction(battle, battle.AllyCastingSkillUse(card, wait));
+
+            private static IEnumerator Enemy(BattleSystem battle, CastingSkill card, bool wait) =>
+                BeforeAction(battle, battle.EnemyActionScene(card, wait));
+
+            private static IEnumerator BeforeAction(BattleSystem battle, IEnumerator native)
+            {
+                var session = EnemyCombatSession.Current;
+                if (session != null && battle.NowEndedTurn)
+                    yield return session.WaitForActions(battle.TurnNum, battle.AllyTeam.TurnActionNum - session.EndActionStart, false);
+                yield return native;
+            }
+        }
+
+        [HarmonyPatch(typeof(BattleSystem), "MyTurn", MethodType.Enumerator)]
+        private static class OpenTurn
+        {
+            private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+            {
+                var enemyTurn = AccessTools.Method(typeof(BattleSystem), nameof(BattleSystem.EnemyTurn));
+                foreach (var op in instructions)
+                {
+                    if (op.Calls(enemyTurn))
+                    {
+                        op.operand = AccessTools.Method(typeof(OpenTurn), nameof(WhenReady));
+                        op.opcode = System.Reflection.Emit.OpCodes.Call;
+                    }
+                    yield return op;
+                }
+            }
+
+            private static IEnumerator WhenReady(BattleSystem battle, bool endButton)
+            {
+                var session = EnemyCombatSession.Current;
+                if (session != null && session.EndingTurn)
+                {
+                    yield return session.WaitForActions(battle.TurnNum, int.MinValue, false);
+                    session.EndingTurn = false;
+                }
+                yield return battle.EnemyTurn(endButton);
+            }
+        }
+
+        [HarmonyPatch(typeof(BattleSystem), "MyTurn")]
+        private static class NextTurn
+        {
+            private static void Postfix(BattleSystem __instance, ref IEnumerator __result)
+            {
+                var session = EnemyCombatSession.Current;
+                if (session != null && __instance.TurnNum > 0)
+                    __result = AfterActions(session, __instance.TurnNum, __result);
+            }
+
+            private static IEnumerator AfterActions(EnemyCombatSession session, int turn, IEnumerator native)
+            {
+                yield return session.WaitForActions(turn, int.MaxValue, true);
+                yield return native;
+            }
+        }
+
+    }
+}

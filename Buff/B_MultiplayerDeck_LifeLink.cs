@@ -23,7 +23,9 @@ namespace MultiplayerDeck
         public override void Init()
         {
             base.Init();
-            PlusPerStat.MaxHP = HealthBonus(TogetherManager.players.Count, BattleSyncManager.Instance.battleStartDeckManager.HigherEnemyHealth);
+            int extraPlayers = Mathf.Clamp(TogetherManager.players.Count - 1, 0, 3);
+            PlusPerStat.MaxHP = ((1 << extraPlayers) - 1) * 100;
+            PlusPerStat.Damage = BattleSyncManager.Instance.battleStartDeckManager.HigherEnemyAttack ? extraPlayers * 20 : 0;
         }
 
         public override void BuffOneAwake()
@@ -32,12 +34,6 @@ namespace MultiplayerDeck
             // An enemy is still being constructed. HPChange listeners such as Shiranui's
             // acquire their AI later and must only observe changes after initialization.
             BChar.Info.Hp = BChar.GetStat.maxhp;
-        }
-
-        internal static int HealthBonus(int players, bool higher)
-        {
-            int extraPlayers = Mathf.Clamp(players - 1, 0, 3);
-            return (higher ? (1 << extraPlayers) - 1 : extraPlayers) * 100;
         }
 
         public void DamageTake(BattleChar User, int Dmg, bool Cri, ref bool resist, bool NODEF = false, bool NOEFFECT = false, BattleChar Target = null)

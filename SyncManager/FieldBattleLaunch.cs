@@ -168,7 +168,7 @@ namespace MultiplayerDeck
                 message.NodeY >= 0 && message.NodeY < tiles.GetLength(1) ? tiles[message.NodeX, message.NodeY] : null;
         }
 
-        private static void ConsumeNode(MapTile tile)
+        internal static void ConsumeNode(MapTile tile)
         {
             if (!(tile.Info.Type is TileTypes.Monster) && !(tile.Info.Type is TileTypes.Road)) return;
             tile.Info.Type = new TileTypes.Road();
@@ -244,6 +244,7 @@ namespace MultiplayerDeck
         {
             CheckLobby();
             if (lobby == null || receiving) return true;
+            if (FinalBossEntrance.StartingLocally(request.QueueData)) return true;
             if (lobby.IsOwner()) return !(pending?.NodeX >= 0);
             if (proposal == null && pending == null && starting == null && !FieldSystem.instance.BattleStartFlag)
             {
@@ -332,6 +333,12 @@ namespace MultiplayerDeck
             SharedBossEvents.EncounterStarted(message.QueueData);
             starting = message.QueueData;
             nodeBattleMap = sourceNode?.MyMap;
+            if (FinalBossEntrance.StartingLocally(message.QueueData))
+            {
+                FinalBossEntrance.Started();
+                outgoing = null;
+                return;
+            }
             SetNode(message);
             if (sourceNode != null)
             {

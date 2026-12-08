@@ -20,6 +20,30 @@ namespace MultiplayerDeck
         private bool hostCleared;
         internal bool HostRosterDefeated { get; private set; }
         internal bool? HostVictory => !lobby.IsOwner() && SharedBattleEnding.Coordinates(battle) ? hostCleared : (bool?)null;
+        private readonly Dictionary<ulong, long> actionPositions = new Dictionary<ulong, long>();
+        private long localPosition, confirmedPosition;
+        internal int PreparedTurn, EndActionStart;
+        internal bool EndingTurn;
+        internal int AzarThirdTurn;
+        private long CommonPosition => TogetherManager.players.Select(p => p.IsUser(lobby.ownerID) ? localPosition :
+            actionPositions.TryGetValue(p.steamUser.m_SteamID, out var pos) ? pos : 0).DefaultIfEmpty().Min();
+
+        internal System.Collections.IEnumerator WaitForActions(int turn, int speed, bool nextTurn)
+        {
+            long position = ((long)turn << 32) + ((long)speed - int.MinValue);
+            localPosition = Math.Max(localPosition, position);
+            pollAt = 0;
+            while (Current == this && !battle.BattleEndBool && !hostCleared &&
+                ((IsHost ? CommonPosition : confirmedPosition) < position || (nextTurn && !IsHost && PreparedTurn <= turn)))
+                yield return null;
+            if (nextTurn && IsHost && Current == this)
+            {
+                PreparedTurn = turn + 1;
+                var azar = BattleEvent_LBFirst.MainP;
+                if (azar != null && azar.Phase == 2 && azar.PhaseEnd) Duels.ThirdPhaseTurn = PreparedTurn;
+            }
+        }
+
         internal bool IsHost => lobby.IsOwner();
         internal bool Acknowledged(int request) => acknowledged >= request;
         private readonly Queue<EnemyChange> pending = new Queue<EnemyChange>();
@@ -140,6 +164,7 @@ namespace MultiplayerDeck
             bool send = pending.Count > 0 && authority.Length > 0;
             MessageDispatcher.Send(new EnemyCombatRequest {
                 Client = nonce, Battle = authority, Queue = battle.MainQueueData.Key, BuffCursor = buffCursor, PainCursor = painCursor,
+                ActionPosition = pending.Count == 0 ? localPosition : 0,
                 Sequence = acknowledged + 1, Change = send ? pending.Peek() : null
             });
         }
@@ -179,6 +204,7 @@ namespace MultiplayerDeck
             var client = (sender.steamUser.m_SteamID, request.Client);
             var cursors = request.Battle == nonce ? (request.BuffCursor, request.PainCursor) : (0, 0);
             clientCursors[request.Client] = cursors;
+            if (request.Battle == nonce && request.ActionPosition > 0) actionPositions[client.Item1] = request.ActionPosition;
             accepted.TryGetValue(client, out int ack);
             accepted[client] = ack;
             if (request.Battle == nonce && request.Change != null && request.Sequence == ack + 1)
@@ -230,6 +256,9 @@ namespace MultiplayerDeck
                         EnemyBuffReplica.Supports(change.Key) && string.IsNullOrEmpty(change.SourceEnemy))
                     {
                         change.AppliedBy = client.Item1;
+                        if (change.Key == "B_Blockdebuff" && change.Kind == EnemyChangeKind.RemoveStacks &&
+                            actor.BuffReturn(change.Key, false) is Buff resistance)
+                            change.Removed = Buffs.LayerIds(resistance.StackInfo.Take(1));
                         ApplyBuff(actor, change);
                         Remember(request.Client, change);
                     }
@@ -327,6 +356,7 @@ namespace MultiplayerDeck
         {
             lastKillingHit.TryGetValue(client, out int killingHit);
             MessageDispatcher.SendTo(new EnemyCombatSnapshot {
+                ActionPosition = CommonPosition, PreparedTurn = PreparedTurn,
                 Client = client, Battle = nonce, Revision = ++revision, Accepted = ack, KillingHit = killingHit,
                 Events = buffEvents.Skip(Math.Max(0, cursors.Buffs)).Take(16).ToList(), Enemies = state,
                 PainNumbers = painNumbers.Skip(Math.Max(0, cursors.Pain)).ToList(),
@@ -340,6 +370,8 @@ namespace MultiplayerDeck
                 (authority.Length > 0 && snapshot.Battle != authority) || snapshot.Revision <= revision) return;
             authority = snapshot.Battle;
             revision = snapshot.Revision;
+            confirmedPosition = snapshot.ActionPosition;
+            PreparedTurn = snapshot.PreparedTurn;
             Spawns.ReceiveOpening(snapshot.OpeningCurses);
             (P_Hein Passive, SkillParticle Particle) kill = default;
             if (pending.Count > 0 && snapshot.Accepted == acknowledged + 1)
@@ -391,7 +423,8 @@ namespace MultiplayerDeck
                         else if (item.Change.Kind == EnemyChangeKind.SacrificeHit) EnemyCombatPatches.ResolveSacrifice(target, item.Change);
                         else if (item.Change.Kind == EnemyChangeKind.SoulProgress || item.Change.Kind == EnemyChangeKind.SoulBurst)
                             SharedSoulStigma.Receive(this, target, item.Change);
-                        else if (item.Origin != nonce) ApplyBuff(target, item.Change);
+                        else if (item.Origin != nonce || (item.Change.Key == "B_Blockdebuff" && item.Change.Kind == EnemyChangeKind.RemoveStacks))
+                            ApplyBuff(target, item.Change);
                         else Buffs.ConfirmLocal(target, item.Change, roster);
                     }
                     buffCursor++;

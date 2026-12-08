@@ -40,6 +40,7 @@ namespace MultiplayerDeck
         private static ulong owner;
         private static string round;
         private static DeparturePhase phase;
+        internal static string ResumeRound => phase == DeparturePhase.Resuming ? round : null;
         private static MemberProgress local;
         private static readonly Dictionary<ulong, MemberProgress> members = new Dictionary<ulong, MemberProgress>();
         private static readonly Dictionary<ulong, long> lastIntent = new Dictionary<ulong, long>();
@@ -142,6 +143,7 @@ namespace MultiplayerDeck
 
         private static void ResetRound(string id)
         {
+            ResumeEncounterMessage.Reset();
             round = id;
             members.Clear();
             lastIntent.Clear();
@@ -279,6 +281,7 @@ namespace MultiplayerDeck
             if (RoomPresence.Visible) return;
             if (phase == DeparturePhase.Resuming)
             {
+                ResumeEncounterMessage.Tick(round);
                 if (InRun && !AtTitle)
                 {
                     visitedStage = true;

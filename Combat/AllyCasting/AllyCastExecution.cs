@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Reflection.Emit;
 using HarmonyLib;
+using GameDataEditor;
 
 namespace MultiplayerDeck
 {
@@ -24,7 +25,24 @@ namespace MultiplayerDeck
             try
             {
                 skill.UsedApNum = cost;
-                try { owner.UseSkillAfter(skill); }
+                try
+                {
+                    var hand = skill.OriginalSelectSkill ?? skill;
+                    if (!owner.Dummy && !hand.FreeUse)
+                    {
+                        if (skill.BasicSkill)
+                        {
+                            foreach (var passive in battle.IReturn<IP_SkillUseHand_Basic_Team>())
+                                passive?.SKillUseHand_Basic_Team(hand);
+                        }
+                        else
+                        {
+                            foreach (var passive in battle.IReturn<IP_SkillUseHand_Team>())
+                                passive?.SKillUseHand_Team(hand);
+                        }
+                    }
+                    owner.UseSkillAfter(skill);
+                }
                 finally
                 {
                     try { skill.Delete(ClickWaste: true); }
@@ -69,6 +87,35 @@ namespace MultiplayerDeck
                 battle.StartCoroutine(battle.ActAfter());
             }
             return action;
+        }
+
+        [HarmonyPatch(typeof(BattleSystem), nameof(BattleSystem.HandUseIPFunc))]
+        private static class ProxyHand
+        {
+            private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+            {
+                var hand = AccessTools.Method(typeof(IP_SkillUseHand_Team), nameof(IP_SkillUseHand_Team.SKillUseHand_Team));
+                var basic = AccessTools.Method(typeof(IP_SkillUseHand_Basic_Team), nameof(IP_SkillUseHand_Basic_Team.SKillUseHand_Basic_Team));
+                foreach (var op in instructions)
+                {
+                    if (op.Calls(hand) || op.Calls(basic))
+                    {
+                        op.operand = AccessTools.Method(typeof(ProxyHand), op.Calls(hand) ? nameof(Hand) : nameof(Basic));
+                        op.opcode = OpCodes.Call;
+                    }
+                    yield return op;
+                }
+            }
+
+            private static bool IsProxy(Skill skill) => casting != null && (casting == skill || casting.OriginalSelectSkill == skill);
+            private static void Hand(IP_SkillUseHand_Team passive, Skill skill)
+            {
+                if (!IsProxy(skill)) passive.SKillUseHand_Team(skill);
+            }
+            private static void Basic(IP_SkillUseHand_Basic_Team passive, Skill skill)
+            {
+                if (!IsProxy(skill)) passive.SKillUseHand_Basic_Team(skill);
+            }
         }
 
         // The native method bundles AP, overload and basic cooldown with two passive

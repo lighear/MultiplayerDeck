@@ -119,7 +119,8 @@ MD_ConnectionPanel_InvalidAddress,Text,,방장의 IPv4 주소를 입력하세요
 MD_ConnectionPanel_Failed,Text,,연결 실패: {0},Connection failed: {0},接続失敗：{0},连接失败：{0},連線失敗：{0}
 MD_ExchangeRecipientPicker_Unnamed,Text,,이름 없는 플레이어,Unnamed player,名前のないプレイヤー,未命名玩家,未命名玩家
 MD_ExchangeRecipientPicker_Description,Text,,{1} 님에게 {0} 전달.,Give {0} to {1}.,{1}に{0}を渡す。,将{0}交给{1}。,將{0}交給{1}。
-MD_ExchangeRecipientPicker_Prompt,Text,,건네줄 팀원을 선택하세요.,Choose a teammate to give it to.,渡す相手を選択してください。,选择交给的队友。,選擇要交給哪位隊友。
+MD_Exchange_Discard,Text,,버린 덱에 놓기,Send to discard pile,捨て札に置く,放入弃牌堆,放入棄牌堆
+MD_ExchangeRecipientPicker_Prompt,Text,,팀원에게 건네거나 버린 카드 더미에 놓으세요.,Choose a teammate or the discard pile.,渡す味方か捨て札を選んでください。,选择队友或弃牌堆。,選擇隊友或棄牌堆。
 MD_MultiplayerDeckMainUI_TestHost,Text,,테스트 방장,Test Host,テスト用ホスト,试玩房主,試玩房主
 MD_MultiplayerDeckMainUI_TestPeer,Text,,테스트 팀원,Test Teammate,テスト用の仲間,试玩队友,試玩隊友
 MD_MultiplayerDeckMainUI_RoomShortcut,Text,,멀티플레이 방  [F],Multiplayer Lobby  [F],マルチプレイルーム  [F],联机房间  [F],連線房間  [F]
@@ -183,6 +184,7 @@ MD_VotePanel_EndTurn,Text,,턴 종료,End turn,ターン終了,结束回合,結�
 MD_VotePanel_NextStage,Text,,다음 스테이지 진입,Enter next stage,次のステージへ,进入下一层,進入下一層
 MD_VotePanel_EnterCrimson,Text,,붉은 황야 진입,Enter the Crimson Wilderness,赤い荒野へ,进入荒野,進入紅色荒野
 MD_VotePanel_EnterAzar,Text,,아자르에게 도전,Challenge Azar,アザールに挑む,挑战阿扎尔,挑戰阿札爾
+MD_VotePanel_MasterBattle,Text,,프로그램 마스터에게 도전,Challenge the Program Master,プログラムマスターに挑む,挑战程序管理员,挑戰程式管理員
 MD_Bounty_Rules,Text,,현상 의뢰를 선택한 뒤 다음 전투에서 완수하면 보상을 얻습니다. 실패한 의뢰는 다시 게시됩니다. 전투가 끝나면 모든 플레이어가 다시 의뢰를 선택할 수 있습니다.,Choose a bounty and complete it in the next battle to earn its reward. Unfinished bounties reopen. All players can choose another bounty after battle.,依頼を選び、次の戦闘で達成すると報酬を獲得する。未達成の依頼は再掲される。戦闘後は全員が再び依頼を選べる。,选择悬赏后，在下一场战斗完成即可获得奖励，未完成的悬赏将重新开放。战斗后所有玩家可继续选择悬赏。,選擇懸賞後，在下一場戰鬥中完成即可獲得獎勵。未完成的懸賞將重新開放，戰鬥後所有玩家皆可再選擇懸賞。
 MD_Bounty_Completed,Text,,{0} (완료),{0} (Complete),{0}（達成済み）,{0}（已完成）,{0}（已完成）
 MD_Bounty_Reserved,Text,,{0} ({1}),{0} ({1}),{0}（{1}）,{0}（{1}）,{0}（{1}）
@@ -228,8 +230,8 @@ MD_Fusion_Finish,Text,,융합 확정,Confirm fusion,融合を確定,确定融合
 MD_Fusion_Done,Text,,융합이 완료되었습니다.,Fusion complete.,融合が完了した。,融合完成。,融合完成。
 MD_Fusion_Preview,Text,,융합 순서대로 모든 참여자의 스킬을 시전합니다.,Cast all participants' skills in fusion order.,融合時に決めた順番で参加者全員のスキルを発動する。,按融合顺序释放所有参与者的技能。,依融合順序釋放所有參與者的技能。
 MD_Fusion_Release,Text,,{0} 님이 「{1}」 스킬을 시전합니다.,{0} casts {1}.,{0}が「{1}」を発動する。,「{0}」释放「{1}」。,「{0}」釋放「{1}」。
-MD_HigherEnemyHealth_Name,Text,,적 최대 체력 증가,Higher enemy health,敵の最大HPを増やす,更高的敌方血量,更高的敵方血量
-MD_HigherEnemyHealth_Description,Text,,방장의 설정을 따릅니다. 2/3/4인 전투에서 적의 최대 체력이 1인 기준 2/4/8배가 됩니다.,The host sets enemy max HP to 2×/4×/8× solo HP for 2/3/4 players.,ホストの設定に従い、2・3・4人戦で敵の最大HPがソロの2・4・8倍になります。,由房主设置。2、3、4人时敌方最大生命分别为单人的2、4、8倍。,由房主設定。2、3、4人時敵方最大生命分別為單人的2、4、8倍。
+MD_HigherEnemyHealth_Name,Text,,적 공격력 증가,Higher enemy attack,敵の攻撃力を増やす,更高的敌方攻击,更高的敵方攻擊
+MD_HigherEnemyHealth_Description,Text,,방장의 설정에 따라 2/3/4인 전투에서 적 공격력이 20%/40%/60% 증가합니다.,The host can increase enemy attack by 20%/40%/60% for 2/3/4 players.,ホストの設定に従い、2・3・4人戦で敵の攻撃力が20%・40%・60%上昇します。,跟随房主设置。2、3、4人时敌方攻击力分别增加20%、40%、60%。,跟隨房主設定。2、3、4人時敵方攻擊力分別增加20%、40%、60%。
 MD_DeckCombine_Name,Text,,덱 통합,Combine Decks,デッキ統合,卡组合并,牌組合併
 MD_DeckCombine_Description,Text,,모든 플레이어가 덱과 버려진 덱을 공유합니다.,All players share one draw pile and one discard pile.,全プレイヤーがデッキと捨てられたデッキを共有する。,所有玩家共享抽牌堆、弃牌堆。,所有玩家共用牌庫與棄牌庫。
 MD_ReplaceInitialLucy_Name,Text,,시작 루시 스킬 교체,Replace Starting Lucy Skill,ルシーの初期スキルを変更,替换初始露西技能,替換初始露西技能
