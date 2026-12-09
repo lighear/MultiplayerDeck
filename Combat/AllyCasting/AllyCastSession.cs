@@ -11,6 +11,7 @@ namespace MultiplayerDeck
         private static string battleId, selection;
         private static BattleSystem battle;
         private static Skill selected, reservedSkill;
+        private static Item_SkillBase selectedItem;
         private static BattleChar reservedTarget;
         private static AllyCastMessage outgoing, reservation;
         private static ulong senderId;
@@ -43,6 +44,7 @@ namespace MultiplayerDeck
             bool restore = Locked && battle == BattleSystem.instance && !battle.ClearEnabled;
             var old = battle;
             outgoing = reservation = null;
+            selectedItem = null;
             reservedSkill = selected = null; reservedTarget = null;
             offers.Clear(); previews.Clear(); finished.Clear();
             selectedPope = null; paidPopeAttacks.Clear();
@@ -101,17 +103,26 @@ namespace MultiplayerDeck
                 }
                 return;
             }
+            var item = AllyCastItem.Selected(battle);
             var card = battle.TargetSelecting && battle.ActWindow.On && !battle.ClearEnabled && !battle.DelayWait &&
-                Unvoted && AllyCastOffer.Supports(battle.SelectedSkill) && AllyCastExecution.OwnsCard(battle, battle.SelectedSkill)
+                Unvoted && AllyCastOffer.Supports(battle.SelectedSkill) && (item != null || AllyCastExecution.OwnsCard(battle, battle.SelectedSkill))
                 ? battle.SelectedSkill : null;
             var pope = ActivePope(card);
-            if (selected != card || selectedPope != pope)
+            if (selected != card || selectedPope != pope || selectedItem != item)
             {
-                selected = card; selectedPope = pope; previews.Clear(); pollAt = 0; noticeUntil = 0;
+                selected = card; selectedPope = pope; selectedItem = item; previews.Clear(); pollAt = 0; noticeUntil = 0;
                 selection = card == null ? null : Guid.NewGuid().ToString("N");
             }
             if (card == null || now < pollAt) return;
             pollAt = now + 1.25f;
+            if (selectedItem != null)
+            {
+                var heal = card.AllExtendeds.OfType<SkillExtended_ShadowPriest_Thurible>().FirstOrDefault()?.HealNum ?? 0;
+                foreach (var peer in ExchangeRecipientPicker.Teammates())
+                    Send(new AllyCastMessage { Battle = battleId, Selection = selection, Recipient = peer.steamUser.m_SteamID,
+                        Step = AllyCastStep.InspectItem, ItemKey = selectedItem.itemkey, ThuribleHeal = heal });
+                return;
+            }
             var record = card.CharinfoSkilldata;
             var dto = new SkillNetworkDTO { SkillKey = BattleSyncManager.GetSkillKey(card), MasterKey = card.Master.IsLucy || card.MySkill.User == "Lucy" ? "Lucy" : card.Master.Info.KeyData,
                 Seed = record?.Seed ?? 0, ExtendedKey = record?.SKillExtended?.Data?.Key ?? "" };
@@ -135,7 +146,7 @@ namespace MultiplayerDeck
                 Targets(peer)?.Any(t => t.Slot == row.Slot && t.Ticket == row.Ticket) != true || !CanPay()) return false;
             outgoing = new AllyCastMessage { Battle = battleId, Selection = selection, Attempt = Guid.NewGuid().ToString("N"),
                 Recipient = peer, Step = AllyCastStep.Prepare, Slot = row.Slot, CasterSlot = row.CasterSlot, Ticket = row.Ticket,
-                Cost = Mathf.Max(0, selected.FreeUse ? 0 : selected.AP) };
+                Cost = SelectedCost };
             expiresAt = Time.unscaledTime + 8f;
             retryAt = Time.unscaledTime + .7f;
             battle.ActWindow.On = false;
@@ -143,11 +154,14 @@ namespace MultiplayerDeck
             return true;
         }
 
+        private static int SelectedCost => selectedItem != null || selected.FreeUse ? 0 : Mathf.Max(0, selected.AP);
+
         private static bool CanPay()
         {
-            if (SharedBattleEnding.SittingOut) return false;
+            if (SharedBattleEnding.SittingOut || !Picking || battle.ClearEnabled || battle.DelayWait || !Unvoted) return false;
+            if (selectedItem != null) return selectedItem == AllyCastItem.Selected(battle);
             var hand = selected?.OriginalSelectSkill ?? selected;
-            return Picking && selectedPope == ActivePope(selected) && !battle.ClearEnabled && !battle.DelayWait && Unvoted && AllyCastExecution.OwnsCard(battle, selected) &&
+            return selectedPope == ActivePope(selected) && AllyCastExecution.OwnsCard(battle, selected) &&
                 !hand.Master.IsDead && !hand.Master.GetStat.Vanish && (!hand.Master.GetStat.Stun || hand.CanUseStun) && !hand.NotAvailable &&
                 (selected.FreeUse || selected.AP <= battle.AllyTeam.AP) &&
                 hand.AllExtendeds.All(e => e.Terms() && e.ButtonSelectTerms());
@@ -158,8 +172,9 @@ namespace MultiplayerDeck
             if (!InBattle() || m.Battle != battleId) return;
             switch (m.Step)
             {
+                case AllyCastStep.InspectItem:
                 case AllyCastStep.Inspect:
-                    if (m.Card == null || string.IsNullOrEmpty(m.Card.SkillKey)) return;
+                    if (m.Step == AllyCastStep.Inspect && string.IsNullOrEmpty(m.Card?.SkillKey)) return;
                     var reply = m.Reply(peer, AllyCastStep.Targets);
                     try
                     {
@@ -169,7 +184,7 @@ namespace MultiplayerDeck
                     }
                     catch (Exception ex)
                     {
-                        Debug.LogWarning($"[AllyCast] Cannot preview {m.Card.SkillKey}: {ex.Message}");
+                        Debug.LogWarning($"[AllyCast] Cannot preview {m.ItemKey ?? m.Card?.SkillKey}: {ex.Message}");
                         reply.Targets = Array.Empty<AllyCastTarget>();
                     }
                     Send(reply); return;
@@ -184,11 +199,15 @@ namespace MultiplayerDeck
                     if (!MatchesOutgoing(peer, m)) { Send(m.Reply(peer, AllyCastStep.Cancel)); return; }
                     if (outgoing.Step == AllyCastStep.Prepare)
                     {
-                        if (!CanPay() || outgoing.Cost != (selected.FreeUse ? 0 : selected.AP))
+                        if (!CanPay() || outgoing.Cost != SelectedCost)
                         {
                             Send(m.Reply(peer, AllyCastStep.Cancel)); EndOutgoing(false); return;
                         }
-                        try { spentAction = AllyCastExecution.Pay(battle, selected, outgoing.Cost); }
+                        try
+                        {
+                            if (selectedItem != null) battle.SkillTargetAdd(); // native item charge, potion limit and use callbacks
+                            else spentAction = AllyCastExecution.Pay(battle, selected, outgoing.Cost);
+                        }
                         catch (Exception ex)
                         {
                             Debug.LogException(ex);

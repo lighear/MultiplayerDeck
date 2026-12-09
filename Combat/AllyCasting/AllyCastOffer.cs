@@ -18,6 +18,12 @@ namespace MultiplayerDeck
         internal AllyCastOffer(AllyCastMessage inquiry)
         {
             Selection = inquiry.Selection;
+            if (inquiry.Step == AllyCastStep.InspectItem)
+            {
+                var itemSkill = AllyCastItem.Rebuild(inquiry, team);
+                if (itemSkill != null) candidates.Add(itemSkill);
+                return;
+            }
             var dto = inquiry.Card;
             foreach (var actor in Casters(dto.MasterKey))
             {
@@ -57,12 +63,12 @@ namespace MultiplayerDeck
         }
 
         private bool Legal(Skill skill, BattleChar target) => skill.Master != null && !skill.Master.IsDead &&
-            !skill.Master.GetStat.Vanish && (skill.Master == team.LucyAlly || team.Chars.Contains(skill.Master)) &&
+            !skill.Master.GetStat.Vanish && (skill.Master == team.DummyChar || skill.Master == team.LucyAlly || team.Chars.Contains(skill.Master)) &&
             (!skill.Master.GetStat.Stun || skill.CanUseStun) && !skill.NotAvailable &&
             skill.AllExtendeds.All(e => e.Terms() && e.ButtonSelectTerms()) &&
             Supports(skill) && BattleSystem.IsSelect(target, skill);
 
-        private int CasterSlot(Skill skill) => skill.Master == team.LucyAlly ? -2 : team.Chars.IndexOf(skill.Master);
+        private int CasterSlot(Skill skill) => skill.Master == team.DummyChar ? -3 : skill.Master == team.LucyAlly ? -2 : team.Chars.IndexOf(skill.Master);
 
         internal AllyCastTarget[] Describe()
         {

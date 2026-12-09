@@ -3,7 +3,7 @@ using System.Linq;
 
 namespace MultiplayerDeck.Network.Messages
 {
-    internal enum AllyCastStep : byte { Inspect, Targets, Prepare, Ready, Commit, Cancel, Rejected, Done, Failed, Busy, PopeResolved }
+    internal enum AllyCastStep : byte { Inspect, Targets, Prepare, Ready, Commit, Cancel, Rejected, Done, Failed, Busy, PopeResolved, InspectItem }
 
     internal sealed class AllyCastTarget
     {
@@ -13,7 +13,8 @@ namespace MultiplayerDeck.Network.Messages
 
     internal sealed class AllyCastMessage : NetworkMessage
     {
-        internal string Battle, Selection, Attempt, Ticket;
+        internal string Battle, Selection, Attempt, Ticket, ItemKey;
+        internal int ThuribleHeal;
         internal ulong Recipient;
         internal AllyCastStep Step;
         internal SkillNetworkDTO Card;
@@ -24,6 +25,11 @@ namespace MultiplayerDeck.Network.Messages
         public override void Serialize(BinaryWriter w)
         {
             w.Write(Battle); w.Write(Selection); w.Write(Recipient); w.Write((byte)Step);
+            if (Step == AllyCastStep.InspectItem)
+            {
+                w.Write(ItemKey); w.Write(ThuribleHeal);
+                return;
+            }
             if (Step == AllyCastStep.Inspect)
             {
                 SkillSerializer.WriteDTO(w, Card); w.Write(Basic); w.Write(Free);
@@ -48,6 +54,11 @@ namespace MultiplayerDeck.Network.Messages
         public override void Deserialize(BinaryReader r)
         {
             Battle = r.ReadString(); Selection = r.ReadString(); Recipient = r.ReadUInt64(); Step = (AllyCastStep)r.ReadByte();
+            if (Step == AllyCastStep.InspectItem)
+            {
+                ItemKey = r.ReadString(); ThuribleHeal = r.ReadInt32();
+                return;
+            }
             if (Step == AllyCastStep.Inspect)
             {
                 Card = SkillSerializer.ReadDTO(r); Basic = r.ReadBoolean(); Free = r.ReadBoolean();
@@ -78,7 +89,7 @@ namespace MultiplayerDeck.Network.Messages
             if (TogetherManager.currentUser?.steamUser.m_SteamID != Recipient || Battle != BattlePartyStatusMessage.CurrentBattle ||
                 !System.Guid.TryParseExact(Selection, "N", out _) || sender == null ||
                 !TogetherManager.players.Any(p => p.IsUser(sender.steamUser))) return;
-            if (Step != AllyCastStep.Inspect && Step != AllyCastStep.Targets && !System.Guid.TryParseExact(Attempt, "N", out _)) return;
+            if (Step != AllyCastStep.Inspect && Step != AllyCastStep.InspectItem && Step != AllyCastStep.Targets && !System.Guid.TryParseExact(Attempt, "N", out _)) return;
             AllyCastSession.Receive(sender.steamUser.m_SteamID, this);
         }
     }
