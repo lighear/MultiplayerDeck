@@ -78,14 +78,26 @@ namespace MultiplayerDeck
             }
         }
 
-        private static bool HandLocked => IsMultiplayer && (AllyCastSession.Locked ||
+        private static bool HandLocked => IsMultiplayer && (SharedBattleEnding.SittingOut || AllyCastSession.Locked ||
             VoteManager.Instance.HasLocalPlayerVotedYes(VoteManager.VoteTheme.TurnEnd));
 
         [HarmonyPatch(typeof(SkillButton), nameof(SkillButton.Click))]
         private static class VotedChoiceInput
         {
             private static bool Prefix(SkillButton __instance) => !HandLocked ||
-                (__instance.ClickDelegate != null && __instance.GetComponentInParent<SelectSkillList>() != null);
+                (!SharedBattleEnding.SittingOut && __instance.ClickDelegate != null && __instance.GetComponentInParent<SelectSkillList>() != null);
+        }
+
+        [HarmonyPatch]
+        private static class DefeatedItemInput
+        {
+            private static System.Collections.Generic.IEnumerable<System.Reflection.MethodBase> TargetMethods()
+            {
+                yield return AccessTools.Method(typeof(ItemObject), nameof(ItemObject.Use));
+                yield return AccessTools.Method(typeof(ItemObject), nameof(ItemObject.PadUse));
+                yield return AccessTools.Method(typeof(ItemObject), nameof(ItemObject.PadUse2));
+            }
+            private static bool Prefix() => !SharedBattleEnding.SittingOut;
         }
 
         // Same decision as SkillButton's trash icon and its redraw branch.

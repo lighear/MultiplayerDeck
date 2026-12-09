@@ -145,6 +145,7 @@ namespace MultiplayerDeck
 
         private static bool CanPay()
         {
+            if (SharedBattleEnding.SittingOut) return false;
             var hand = selected?.OriginalSelectSkill ?? selected;
             return Picking && selectedPope == ActivePope(selected) && !battle.ClearEnabled && !battle.DelayWait && Unvoted && AllyCastExecution.OwnsCard(battle, selected) &&
                 !hand.Master.IsDead && !hand.Master.GetStat.Vanish && (!hand.Master.GetStat.Stun || hand.CanUseStun) && !hand.NotAvailable &&
@@ -270,7 +271,7 @@ namespace MultiplayerDeck
             {
                 if (!reserved)
                 {
-                    if (battle.ClearEnabled || WaitingToCast || !offers.TryGetValue(peer, out var offer) ||
+                    if (SharedBattleEnding.SittingOut || battle.ClearEnabled || WaitingToCast || !offers.TryGetValue(peer, out var offer) ||
                         offer.Selection != m.Selection)
                     {
                         Send(finished[key] = m.Reply(peer, AllyCastStep.Rejected)); return;

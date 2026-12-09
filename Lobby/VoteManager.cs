@@ -184,6 +184,7 @@ namespace MultiplayerDeck
         {
             if (!cancel && FinalBossEntrance.IsEntrance(voteTheme) && FinalBossEntrance.Find(voteTheme) == null) return;
             if (!cancel && TravelPaused(voteTheme)) return;
+            if (voteTheme == VoteTheme.TurnEnd && cancel && SharedBattleEnding.SittingOut) return;
             if (voteTheme == VoteTheme.TurnEnd && !cancel && (AllyCastSession.Locked || EnemyCombatSession.Current?.EndingTurn == true)) return;
             VoteSession session = GetVote(voteTheme);
             if (session == null)
@@ -434,7 +435,7 @@ namespace MultiplayerDeck
             BattleSystem.instance.ActWindow.WasteButton.Quit();
             BattleSystem.instance.ActWindow.On = false;
             BattleSystem.instance.ActWindow.TurnEndFlag = true;
-            BattleSystem.instance.StartCoroutine(BattleSystem.instance.EnemyTurn(true));
+            BattleSystem.instance.StartCoroutine(SharedBattleEnding.SittingOut ? EndTurnActions.SpectatorTurn(BattleSystem.instance) : BattleSystem.instance.EnemyTurn(true));
         }
 
 

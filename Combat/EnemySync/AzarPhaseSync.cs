@@ -203,7 +203,7 @@ namespace MultiplayerDeck
                 if (Count == 0) return;
                 var passive = BattleEvent_LBFirst.MainP;
                 if (passive == null || passive.Phase != 2 || passive.PhaseEnd) return;
-                var players = TogetherManager.players;
+                var players = TogetherManager.players.Where(p => !SharedBattleEnding.PartyLost(p.steamUser.m_SteamID)).ToList();
                 played.RemoveWhere(id => !players.Any(p => p.steamUser.m_SteamID == id));
                 Total = players.Count;
                 if (Total == 0 || Count != Total || !passive.BChar.BuffFind(Barrier, false)) return;
