@@ -53,6 +53,27 @@ namespace MultiplayerDeck
             }
         }
 
+        [HarmonyPatch(typeof(BattleSystem), nameof(BattleSystem.TurnUpdate))]
+        private static class WaveArrival
+        {
+            private static void Postfix(BattleSystem __instance, ref IEnumerator __result)
+            {
+                var session = EnemyCombatSession.Current;
+                var queue = __instance.MainQueueData;
+                if (session != null && (queue.Wave2.Count > 0 || queue.Wave3.Count > 0))
+                    __result = WaitForRoster(__instance, session, __result);
+            }
+
+            private static IEnumerator WaitForRoster(BattleSystem battle, EnemyCombatSession session, IEnumerator turn)
+            {
+                yield return turn;
+                if (session.IsHost) session.WaveReadyTurn = battle.TurnNum;
+                else
+                    while (EnemyCombatSession.Current == session && !battle.BattleEndBool && session.WaveReadyTurn < battle.TurnNum)
+                        yield return null;
+            }
+        }
+
         [HarmonyPatch(typeof(BattleSystem), "MyTurn", MethodType.Enumerator)]
         private static class OpenTurn
         {

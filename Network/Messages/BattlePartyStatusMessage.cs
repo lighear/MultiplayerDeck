@@ -53,6 +53,40 @@ namespace MultiplayerDeck.Network.Messages
         }
     }
 
+    public sealed class ProphecyNotice : NetworkMessage
+    {
+        private string battle;
+        private bool choosing;
+        private static string activeBattle;
+        private static bool announced;
+        private static float next;
+        private static readonly System.Collections.Generic.Dictionary<ulong, float> seen = new System.Collections.Generic.Dictionary<ulong, float>();
+
+        internal static void Tick()
+        {
+            string id = BattlePartyStatusMessage.CurrentBattle;
+            if (activeBattle != id) { seen.Clear(); announced = false; activeBattle = id; }
+            if (id == null) return;
+            bool open = SharedProphecy.Choosing;
+            float now = UnityEngine.Time.unscaledTime;
+            if (open == announced && (!open || now < next)) return;
+            announced = open;
+            next = now + 1f;
+            MessageDispatcher.Send(new ProphecyNotice { battle = id, choosing = open });
+        }
+
+        internal static string Names => string.Join("、", TogetherManager.players.Where(p =>
+            seen.TryGetValue(p.steamUser.m_SteamID, out float until) && until > UnityEngine.Time.unscaledTime).Select(p => p.userName));
+
+        public override void Serialize(BinaryWriter w) { w.Write(battle); w.Write(choosing); }
+        public override void Deserialize(BinaryReader r) { battle = r.ReadString(); choosing = r.ReadBoolean(); }
+        public override void Handle(RemotePlayer sender)
+        {
+            if (sender == null || battle != BattlePartyStatusMessage.CurrentBattle) return;
+            seen[sender.steamUser.m_SteamID] = choosing ? UnityEngine.Time.unscaledTime + 3f : 0;
+        }
+    }
+
     internal class BattlePartyStatus
     {
         public int Mana, MaxMana, Hand;

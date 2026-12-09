@@ -25,7 +25,7 @@ namespace MultiplayerDeck
             base.Init();
             int extraPlayers = Mathf.Clamp(TogetherManager.players.Count - 1, 0, 3);
             PlusPerStat.MaxHP = ((1 << extraPlayers) - 1) * 100;
-            PlusPerStat.Damage = BattleSyncManager.Instance.battleStartDeckManager.HigherEnemyAttack ? extraPlayers * 20 : 0;
+            PlusPerStat.Damage = BattleSyncManager.Instance.battleStartDeckManager.HigherEnemyAttack ? extraPlayers * 10 : 0;
         }
 
         public override void BuffOneAwake()

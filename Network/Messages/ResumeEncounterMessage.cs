@@ -38,7 +38,8 @@ namespace MultiplayerDeck.Network.Messages
                 var tiles = loaded.MapObject;
                 var key = new StringBuilder().Append(PlayData.TSavedata.StageNum).Append('|').Append(loaded.StageData.Key)
                     .Append('|').Append(tiles.GetLength(0)).Append('x').Append(tiles.GetLength(1));
-                var flags = new byte[(tiles.Length + 7) / 8];
+                int stride = (tiles.Length + 7) / 8;
+                var flags = new byte[stride * 2];
                 int index = 0;
                 foreach (var tile in tiles)
                 {
@@ -46,6 +47,10 @@ namespace MultiplayerDeck.Network.Messages
                     bool road = type is TileTypes.Road;
                     key.Append('|').Append(road || type is TileTypes.Monster ? "path" : type?.GetType().FullName);
                     if (road) flags[index / 8] |= (byte)(1 << (index % 8));
+                    var site = tile.TileEventObject;
+                    if (site != null && !site.Monster && tile.SaveMapTileData?.BaseEvent != null &&
+                        !tile.SaveMapTileData.BaseEvent.EventMonster)
+                        flags[stride + index / 8] |= (byte)(1 << (index % 8));
                     index++;
                 }
                 using (var hash = SHA256.Create())
@@ -75,6 +80,12 @@ namespace MultiplayerDeck.Network.Messages
                 if (tile.Info.Type is TileTypes.Monster && (roads[index / 8] & (1 << (index % 8))) != 0)
                 {
                     FieldBattleLaunch.ConsumeNode(tile);
+                    cleared++;
+                }
+                else if (tile.TileEventObject?.Monster == true && tile.TileEventObject.MonsterEvent != null &&
+                    (roads[roads.Length / 2 + index / 8] & (1 << (index % 8))) != 0)
+                {
+                    tile.TileEventObject.MonsterEvent.MonsterEnd();
                     cleared++;
                 }
                 index++;

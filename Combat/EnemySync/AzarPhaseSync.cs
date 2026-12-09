@@ -144,6 +144,19 @@ namespace MultiplayerDeck
         internal static bool CanSpawn(string key, BattleSystem battle) =>
             !IsGuard(key) || battle.EnemyTeam.AliveChars_Vanish.Any(e => e.BuffFind(ThirdPhase, false));
 
+        [HarmonyPatch(typeof(S_LBossFirst_LucySwordremove), nameof(S_LBossFirst_LucySwordremove.SkillUseSingle))]
+        private static class DestroySwords
+        {
+            private static void Prefix()
+            {
+                var session = EnemyCombatSession.Current;
+                if (session == null || session.IsHost) return;
+                foreach (var sword in BattleSystem.instance.EnemyTeam.AliveChars)
+                    if (sword.Info.KeyData == GDEItemKeys.Enemy_LBossFirst_Summons_0)
+                        session.Report(sword, new EnemyChange { Kind = EnemyChangeKind.AzarDestroySword });
+            }
+        }
+
         internal sealed class DuelProgress
         {
             private readonly HashSet<ulong> played = new HashSet<ulong>();

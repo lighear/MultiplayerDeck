@@ -31,7 +31,7 @@ namespace MultiplayerDeck.Network.Messages
         public override void Handle(RemotePlayer sender) => EnemyCombatSession.HandleRequest(sender, this);
     }
 
-    public enum EnemyChangeKind { Apply, RemoveStacks, Remove, Health, ClaimTargetMark, Spawn, SacrificeHit, Uncurse, MirrorShield, SoulPulse, SoulProgress, SoulBurst, TyrantDamage, BossTransition, AzarRelease, AzarDuelPlayed }
+    public enum EnemyChangeKind { Apply, RemoveStacks, Remove, Health, ClaimTargetMark, Spawn, SacrificeHit, Uncurse, MirrorShield, SoulPulse, SoulProgress, SoulBurst, TyrantDamage, BossTransition, AzarRelease, AzarDuelPlayed, AzarDestroySword }
 
     public enum BossTransitionStep { None, Threshold, DorchiDeath, KingLast, KingEnding, ClownBomb, ClownSecondBomb,
         FanaticSecondPhase, ProgramFirstRecovery, ProgramRecovery }
@@ -144,7 +144,7 @@ namespace MultiplayerDeck.Network.Messages
     public class EnemyCombatSnapshot : NetworkMessage
     {
         public string Client, Battle;
-        public int Revision, Accepted, PreparedTurn;
+        public int Revision, Accepted, PreparedTurn, WaveReadyTurn;
         public long ActionPosition;
         public int KillingHit;
         public List<EnemyState> Enemies;
@@ -163,6 +163,7 @@ namespace MultiplayerDeck.Network.Messages
             w.Write(JsonConvert.SerializeObject(PainNumbers));
             w.Write(ActionPosition);
             w.Write(PreparedTurn);
+            w.Write(WaveReadyTurn);
         }
         public override void Deserialize(BinaryReader r)
         {
@@ -174,6 +175,7 @@ namespace MultiplayerDeck.Network.Messages
             OpeningCurses = JsonConvert.DeserializeObject<string[]>(r.ReadString());
             PainNumbers = JsonConvert.DeserializeObject<List<EnemyPainNumber>>(r.ReadString());
             if (r.BaseStream.Position < r.BaseStream.Length) { ActionPosition = r.ReadInt64(); PreparedTurn = r.ReadInt32(); }
+            if (r.BaseStream.Position < r.BaseStream.Length) WaveReadyTurn = r.ReadInt32();
         }
         public override void Handle(RemotePlayer sender) => EnemyCombatSession.Current?.Receive(sender, this);
     }

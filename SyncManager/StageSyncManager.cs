@@ -75,7 +75,7 @@ namespace MultiplayerDeck
             if (crimson)
             {
                 var wall = Object.FindObjectOfType<RedWall>();
-                if (wall != null) enter = wall.Enter;
+                if (wall != null && !VoteManager.WildernessVisited) enter = wall.Enter;
             }
             else if (azar)
             {

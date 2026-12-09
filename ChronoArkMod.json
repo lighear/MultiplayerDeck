@@ -15,23 +15,16 @@
         },
         {
             "SettingType": "ToggleSetting",
-            "SettingKey": "HigherEnemyHealth",
-            "DisplayName": "MD_HigherEnemyHealth_Name",
-            "Description": "MD_HigherEnemyHealth_Description",
-            "InitValue": true
+            "SettingKey": "HigherEnemyAttack",
+            "DisplayName": "MD_HigherEnemyAttack_Name",
+            "Description": "MD_HigherEnemyAttack_Description",
+            "InitValue": false
         },
         {
             "SettingType": "ToggleSetting",
             "SettingKey": "ReplaceInitialLucy",
             "DisplayName": "MD_ReplaceInitialLucy_Name",
             "Description": "MD_ReplaceInitialLucy_Description",
-            "InitValue": true
-        },
-        {
-            "SettingType": "ToggleSetting",
-            "SettingKey": "AllowAllyCasting",
-            "DisplayName": "MD_AllowAllyCasting_Name",
-            "Description": "MD_AllowAllyCasting_Description",
             "InitValue": true
         },
         {

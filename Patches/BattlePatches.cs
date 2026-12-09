@@ -81,6 +81,13 @@ namespace MultiplayerDeck
         private static bool HandLocked => IsMultiplayer && (AllyCastSession.Locked ||
             VoteManager.Instance.HasLocalPlayerVotedYes(VoteManager.VoteTheme.TurnEnd));
 
+        [HarmonyPatch(typeof(SkillButton), nameof(SkillButton.Click))]
+        private static class VotedChoiceInput
+        {
+            private static bool Prefix(SkillButton __instance) => !HandLocked ||
+                (__instance.ClickDelegate != null && __instance.GetComponentInParent<SelectSkillList>() != null);
+        }
+
         // Same decision as SkillButton's trash icon and its redraw branch.
         private static bool DiscardOnly(Skill skill) => skill.IsWaste || skill.isExcept || skill.Master.GetStat.Stun;
 
@@ -89,7 +96,6 @@ namespace MultiplayerDeck
         {
             private static System.Collections.Generic.IEnumerable<System.Reflection.MethodBase> TargetMethods()
             {
-                yield return AccessTools.Method(typeof(SkillButton), "Click");
                 yield return AccessTools.Method(typeof(SkillButton), "ClickWaste");
                 yield return AccessTools.Method(typeof(BattleActWindow), "KeySkillUse");
             }

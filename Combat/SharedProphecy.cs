@@ -17,6 +17,9 @@ namespace MultiplayerDeck
         private static readonly System.Reflection.FieldInfo DiscardFlag = AccessTools.Field(typeof(P_Priest), "_isClickDiscard");
         private static readonly ConditionalWeakTable<SelectSkillList, Choice> Windows = new ConditionalWeakTable<SelectSkillList, Choice>();
         private static Choice creating;
+        private static SelectSkillList oracleWindow;
+        internal static bool Choosing => oracleWindow != null && oracleWindow.isActiveAndEnabled &&
+            UIManager.NowActiveUI == oracleWindow;
         private static Skill granted;
         private static BattleSystem waitingBattle;
         internal static bool WaitingForParty => waitingBattle != null && waitingBattle == BattleSystem.instance &&
@@ -120,8 +123,9 @@ namespace MultiplayerDeck
         [HarmonyPatch(typeof(SelectSkillList), nameof(SelectSkillList.NewSelectSkillList))]
         private static class OpenPicker
         {
-            private static void Postfix(SelectSkillList __result, List<Skill> Skills)
+            private static void Postfix(SelectSkillList __result, List<Skill> Skills, string Desc)
             {
+                if (Desc == ScriptLocalization.CharText_Pressel.OracleDraw) oracleWindow = __result;
                 if (creating == null) return;
                 // 原版所有选牌窗口共用 ButtonList，另一个窗口可以替换或清空它。
                 creating.Previews = Skills.ToList();

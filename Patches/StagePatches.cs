@@ -99,6 +99,7 @@ namespace MultiplayerDeck
                 __result = StartNextStageVote(__result);
                 IEnumerator StartNextStageVote(IEnumerator origin)
                 {
+                    FieldBattleLaunch.ForgetGuards();
                     FieldBattleLaunch.ReturningField = FieldSystem.instance;
                     try { yield return origin; }
                     finally { FieldBattleLaunch.ReturningField = null; }
@@ -171,7 +172,7 @@ namespace MultiplayerDeck
                 }
                 // The unlocked flag survives entering the wilderness. Restore the
                 // entrance vote only on a map where its completion can use the gate.
-                if (PlayData.TSavedata.Crimson_Open && Object.FindObjectOfType<RedWall>() != null)
+                if (!VoteManager.WildernessVisited && PlayData.TSavedata.Crimson_Open && Object.FindObjectOfType<RedWall>() != null)
                 {
                     VoteManager.Instance.StartVote(VoteManager.VoteTheme.EnterCrimson);
                 }
@@ -266,6 +267,8 @@ namespace MultiplayerDeck
                 }
 
                 MultiLucySkelController.InitializeRemotePlayers();
+                if (StageSystem.instance?.Map?.StageData?.Key == GDEItemKeys.Stage_Stage1_1 && !PlayData.TSavedata.IsLoaded)
+                    FieldBattleLaunch.SaveFieldCheckpoint();
             }
         }
 
@@ -287,6 +290,11 @@ namespace MultiplayerDeck
         [HarmonyPatch(typeof(MonsterGuardEvent), nameof(MonsterGuardEvent.AttackMonster))]
         private static class EventGuardEncounter
         {
+            private static void Prefix(MonsterGuardEvent __instance)
+            {
+                if (IsMultiplayer) FieldBattleLaunch.RememberGuard(__instance.MyEventObject);
+            }
+
             private static void Postfix(MonsterGuardEvent __instance)
             {
                 if (!IsMultiplayer) return;

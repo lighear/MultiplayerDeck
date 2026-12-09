@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using ChronoArkMod;
-using ChronoArkMod.ModData.Settings;
 using MultiplayerDeck.Network.Messages;
 using UnityEngine;
 
@@ -12,7 +10,6 @@ namespace MultiplayerDeck
     {
         private static string battleId, selection;
         private static BattleSystem battle;
-        private static ToggleSetting outgoingSetting;
         private static Skill selected, reservedSkill;
         private static BattleChar reservedTarget;
         private static AllyCastMessage outgoing, reservation;
@@ -27,7 +24,7 @@ namespace MultiplayerDeck
         private static readonly Dictionary<(ulong, string), AllyCastMessage> finished = new Dictionary<(ulong, string), AllyCastMessage>();
 
         internal static bool Locked => (outgoing != null || reservation != null) && battle != null && battle == BattleSystem.instance;
-        internal static bool Picking => selected != null && outgoingSetting?.Value == true &&
+        internal static bool Picking => selected != null &&
             battle != null && battle.TargetSelecting && battle.SelectedSkill == selected;
         internal static bool GroupTarget => Picking && (selected.TargetTypeKey == GameDataEditor.GDEItemKeys.s_targettype_all_ally ||
             selected.TargetTypeKey == GameDataEditor.GDEItemKeys.s_targettype_all);
@@ -52,7 +49,6 @@ namespace MultiplayerDeck
             selection = null; noticeUntil = failedUntil = 0;
             battleId = id;
             battle = id == null ? null : BattleSystem.instance;
-            outgoingSetting = id == null ? null : ModManager.getModInfo("MultiplayerDeck").GetSetting<ToggleSetting>("AllowAllyCasting");
             if (restore && old.ActWindow != null) old.ActWindow.On = true;
             return id != null;
         }
@@ -105,7 +101,7 @@ namespace MultiplayerDeck
                 }
                 return;
             }
-            var card = outgoingSetting?.Value == true && battle.TargetSelecting && battle.ActWindow.On && !battle.ClearEnabled && !battle.DelayWait &&
+            var card = battle.TargetSelecting && battle.ActWindow.On && !battle.ClearEnabled && !battle.DelayWait &&
                 Unvoted && AllyCastOffer.Supports(battle.SelectedSkill) && AllyCastExecution.OwnsCard(battle, battle.SelectedSkill)
                 ? battle.SelectedSkill : null;
             var pope = ActivePope(card);

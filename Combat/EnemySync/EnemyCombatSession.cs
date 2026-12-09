@@ -22,7 +22,7 @@ namespace MultiplayerDeck
         internal bool? HostVictory => !lobby.IsOwner() && SharedBattleEnding.Coordinates(battle) ? hostCleared : (bool?)null;
         private readonly Dictionary<ulong, long> actionPositions = new Dictionary<ulong, long>();
         private long localPosition, confirmedPosition;
-        internal int PreparedTurn, EndActionStart;
+        internal int PreparedTurn, EndActionStart, WaveReadyTurn;
         internal bool EndingTurn;
         internal int AzarThirdTurn;
         private long CommonPosition => TogetherManager.players.Select(p => p.IsUser(lobby.ownerID) ? localPosition :
@@ -241,6 +241,8 @@ namespace MultiplayerDeck
                         if (change.Amount < 0 && actor.IsDead) lastKillingHit[request.Client] = request.Sequence;
                     }
                     else if (change.Kind == EnemyChangeKind.AzarDuelPlayed) Duels.Accept(actor, client.Item1);
+                    else if (change.Kind == EnemyChangeKind.AzarDestroySword && actor.Info.KeyData == GameDataEditor.GDEItemKeys.Enemy_LBossFirst_Summons_0)
+                        actor.Dead();
                     else if (change.Kind == EnemyChangeKind.AzarRelease) Duels.Resolve(actor, client.Item1);
                     else if (change.Kind == EnemyChangeKind.TyrantDamage)
                     {
@@ -356,7 +358,7 @@ namespace MultiplayerDeck
         {
             lastKillingHit.TryGetValue(client, out int killingHit);
             MessageDispatcher.SendTo(new EnemyCombatSnapshot {
-                ActionPosition = CommonPosition, PreparedTurn = PreparedTurn,
+                ActionPosition = CommonPosition, PreparedTurn = PreparedTurn, WaveReadyTurn = WaveReadyTurn,
                 Client = client, Battle = nonce, Revision = ++revision, Accepted = ack, KillingHit = killingHit,
                 Events = buffEvents.Skip(Math.Max(0, cursors.Buffs)).Take(16).ToList(), Enemies = state,
                 PainNumbers = painNumbers.Skip(Math.Max(0, cursors.Pain)).ToList(),
@@ -444,6 +446,7 @@ namespace MultiplayerDeck
                 }
             }
             finally { Applying = false; }
+            WaveReadyTurn = snapshot.WaveReadyTurn;
             kill.Passive?.KillEffect(kill.Particle);
         }
     }

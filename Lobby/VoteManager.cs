@@ -139,6 +139,7 @@ namespace MultiplayerDeck
 
         private VoteSession StartVoteInternal(VoteTheme voteTheme, Action onVoteComplete, bool broadcast)
         {
+            if (voteTheme == VoteTheme.EnterCrimson && WildernessVisited) return null;
             VoteSession existing = GetVote(voteTheme);
             if (existing != null)
             {
@@ -219,7 +220,7 @@ namespace MultiplayerDeck
                 session = StartVoteInternal(voteTheme, GetCallbackForTheme(voteTheme), false);
             }
 
-            ApplyVote(session, playerId, cancel);
+            if (session != null) ApplyVote(session, playerId, cancel);
         }
 
         private void ApplyVote(VoteSession session, ulong playerId, bool cancel)
@@ -359,6 +360,9 @@ namespace MultiplayerDeck
             return HasPlayerVotedYes(TogetherManager.GetCurrentUser(), voteTheme);
         }
 
+        internal static bool WildernessVisited => PlayData.TSavedata != null &&
+            (PlayData.TSavedata.GoRedWild || PlayData.TSavedata.CrimsonChest_0);
+
         public bool UnlockYesVoteButton(VoteTheme voteTheme)
         {
             if (TravelPaused(voteTheme) || HasLocalPlayerVotedYes(voteTheme))
@@ -368,7 +372,7 @@ namespace MultiplayerDeck
             if (FinalBossEntrance.IsEntrance(voteTheme)) return FinalBossEntrance.Find(voteTheme) != null;
             if (voteTheme == VoteTheme.EnterCrimson)
             {
-                return PlayData.TSavedata?.Crimson_Open == true;
+                return !WildernessVisited && PlayData.TSavedata?.Crimson_Open == true;
             }
             if (voteTheme == VoteTheme.EnterAzar)
             {

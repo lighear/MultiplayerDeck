@@ -230,8 +230,9 @@ MD_Fusion_Finish,Text,,융합 확정,Confirm fusion,融合を確定,确定融合
 MD_Fusion_Done,Text,,융합이 완료되었습니다.,Fusion complete.,融合が完了した。,融合完成。,融合完成。
 MD_Fusion_Preview,Text,,융합 순서대로 모든 참여자의 스킬을 시전합니다.,Cast all participants' skills in fusion order.,融合時に決めた順番で参加者全員のスキルを発動する。,按融合顺序释放所有参与者的技能。,依融合順序釋放所有參與者的技能。
 MD_Fusion_Release,Text,,{0} 님이 「{1}」 스킬을 시전합니다.,{0} casts {1}.,{0}が「{1}」を発動する。,「{0}」释放「{1}」。,「{0}」釋放「{1}」。
-MD_HigherEnemyHealth_Name,Text,,적 공격력 증가,Higher enemy attack,敵の攻撃力を増やす,更高的敌方攻击,更高的敵方攻擊
-MD_HigherEnemyHealth_Description,Text,,방장의 설정에 따라 2/3/4인 전투에서 적 공격력이 20%/40%/60% 증가합니다.,The host can increase enemy attack by 20%/40%/60% for 2/3/4 players.,ホストの設定に従い、2・3・4人戦で敵の攻撃力が20%・40%・60%上昇します。,跟随房主设置。2、3、4人时敌方攻击力分别增加20%、40%、60%。,跟隨房主設定。2、3、4人時敵方攻擊力分別增加20%、40%、60%。
+MD_Prophecy_Selecting,Text,,{0} 님이 예견할 스킬을 선택하고 있습니다.,{0} is choosing a skill for Prophecy.,{0}が予知でスキルを選んでいます。,{0} 正在为预见选牌。,{0} 正在為預見選牌。
+MD_HigherEnemyAttack_Name,Text,,적 공격력 증가,Higher enemy attack,敵の攻撃力を増やす,更高的敌方攻击,更高的敵方攻擊
+MD_HigherEnemyAttack_Description,Text,,방장의 설정에 따라 2/3/4인 전투에서 적 공격력이 10%/20%/30% 증가합니다.,The host can increase enemy attack by 10%/20%/30% for 2/3/4 players.,ホストの設定に従い、2・3・4人戦で敵の攻撃力が10%・20%・30%上昇します。,跟随房主设置。2、3、4人时敌方攻击力分别增加10%、20%、30%。,跟隨房主設定。2、3、4人時敵方攻擊力分別增加10%、20%、30%。
 MD_DeckCombine_Name,Text,,덱 통합,Combine Decks,デッキ統合,卡组合并,牌組合併
 MD_DeckCombine_Description,Text,,모든 플레이어가 덱과 버려진 덱을 공유합니다.,All players share one draw pile and one discard pile.,全プレイヤーがデッキと捨てられたデッキを共有する。,所有玩家共享抽牌堆、弃牌堆。,所有玩家共用牌庫與棄牌庫。
 MD_ReplaceInitialLucy_Name,Text,,시작 루시 스킬 교체,Replace Starting Lucy Skill,ルシーの初期スキルを変更,替换初始露西技能,替換初始露西技能

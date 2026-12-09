@@ -110,6 +110,11 @@ namespace MultiplayerDeck
                 title = Loc.Text(FieldBattleLaunch.NodeNotice);
                 detail = null;
             }
+            else if (BattleSystem.instance != null && Network.Messages.ProphecyNotice.Names is string names && names.Length > 0)
+            {
+                title = Loc.Format("MD_Prophecy_Selecting", names);
+                detail = null;
+            }
             else if (SharedProphecy.WaitingForParty)
             {
                 title = Loc.Text("MD_RoomStyles_Prophecy");

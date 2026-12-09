@@ -67,7 +67,7 @@ namespace MultiplayerDeck
             SharedItemEffects.Reset();
             host = lobby.IsOwner() ? client : "";
             Combined = lobby.IsOwner() && MultiplayerDeck_Plugin.Setting("DeckCombine");
-            HigherEnemyAttack = lobby.IsOwner() && MultiplayerDeck_Plugin.Setting("HigherEnemyHealth");
+            HigherEnemyAttack = lobby.IsOwner() && MultiplayerDeck_Plugin.Setting("HigherEnemyAttack");
             personal = null;
             contributions.Clear();
             reportedEntered = 1;

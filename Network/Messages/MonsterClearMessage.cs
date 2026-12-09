@@ -39,7 +39,11 @@ namespace MultiplayerDeck.Network.Messages
             if (map?.MapObject == null || map.StageData.Key != Stage || StageMapTransfer.CurrentGeneration != Generation ||
                 X < 0 || X >= map.MapObject.GetLength(0) || Y < 0 || Y >= map.MapObject.GetLength(1)) return;
             var site = map.MapObject[X, Y].TileEventObject;
-            if (site != null && site.Monster && site.MonsterEvent != null) site.MonsterEvent.MonsterEnd();
+            if (site != null && site.Monster && site.MonsterEvent != null)
+            {
+                FieldBattleLaunch.RememberGuard(site);
+                site.MonsterEvent.MonsterEnd();
+            }
         }
     }
 }

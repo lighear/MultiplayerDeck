@@ -96,10 +96,35 @@ namespace MultiplayerDeck
             return field.BattleStartFlag || pending != null || starting != null ? "Loading" : "Map";
         }
 
+        private static readonly List<EventObject> encounterGuards = new List<EventObject>();
+        internal static void RememberGuard(EventObject site)
+        {
+            if (site == null || !site.Monster) return;
+            encounterGuards.Add(site);
+            if (site.MainChain != null)
+                encounterGuards.AddRange(site.MainChain.MainObjectEvent.Where(e => e != null && e.Monster));
+        }
+
+        internal static void SaveFieldCheckpoint()
+        {
+            if (PlayData.TSavedata?.GameStarted != true || PlayData.TSavedata.IsLoaded ||
+                FieldSystem.instance == null || StageSystem.instance?.Map?.MapObject == null || BattleSystem.instance != null) return;
+            var cleared = encounterGuards.Where(e => e != null && !e.Monster && e.Tile?.MyMap == StageSystem.instance.Map).Distinct().ToList();
+            try
+            {
+                foreach (var site in cleared) site.Monster = true;
+                SaveManager.savemanager.ProgressOneSave();
+            }
+            finally { foreach (var site in cleared) site.Monster = false; }
+        }
+
+        internal static void ForgetGuards() => encounterGuards.Clear();
+
         private static void CheckLobby()
         {
             if (lobby == TogetherManager.ActiveLobby) return;
             lobby = TogetherManager.ActiveLobby;
+            ForgetGuards();
             outgoing = pending = proposal = lastConfirmedNode = null;
             proposedEvent = enteringEvent = null;
             acceptedProposal = null;
@@ -244,8 +269,12 @@ namespace MultiplayerDeck
         {
             CheckLobby();
             if (lobby == null || receiving) return true;
-            if (FinalBossEntrance.StartingLocally(request.QueueData)) return true;
-            if (lobby.IsOwner()) return !(pending?.NodeX >= 0);
+            if (FinalBossEntrance.StartingLocally(request.QueueData) || lobby.IsOwner())
+            {
+                if (pending?.NodeX >= 0) return false;
+                if (!FieldSystem.instance.BattleStartFlag) SaveFieldCheckpoint();
+                return true;
+            }
             if (proposal == null && pending == null && starting == null && !FieldSystem.instance.BattleStartFlag)
             {
                 request.Id = Guid.NewGuid().ToString("N");
@@ -470,6 +499,7 @@ namespace MultiplayerDeck
                 try
                 {
                     sourceNode = FindNode(request);
+                    SaveFieldCheckpoint();
                     if (room.IsOwner() && request.RollOnHost)
                         FieldSystem.instance.BattleStart_MapEnemy(request.Map, request.Cursed, request.RewardKey, request.Preset);
                     else

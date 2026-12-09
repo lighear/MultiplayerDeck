@@ -68,6 +68,7 @@ namespace MultiplayerDeck
             }
             NetworkHelper.Update();
             AllyCastSession.Tick();
+            Network.Messages.ProphecyNotice.Tick();
             if (!AllyCastSession.Picking || windowShow || inspected != null || NetworkEventPanel.Visible || RoomPresence.Visible)
                 localTargetArrows.Restore();
             FieldBattleLaunch.ReleaseMovementIfFinished();

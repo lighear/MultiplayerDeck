@@ -139,6 +139,12 @@ foreach ($role in 'Host','Peer') {
     Set-Content $marker $stamp
     Write-Host "$role 已准备好，独立存档 $testDataRoot"
 }
+# Test the same setting keys and translations as the DLL built from this checkout.
+foreach ($role in 'Host','Peer') {
+    $testMod = Join-Path $test "$role/Mod/MultiplayerDeck"
+    Copy-Item "$project/ChronoArkMod.json" "$testMod/ChronoArkMod.json" -Force
+    Copy-Item "$project/Localization/LangSystemDB.csv" "$testMod/Localization/LangSystemDB.csv" -Force
+}
 if (!$PrepareOnly) {
     foreach ($role in 'Host','Peer') {
         $root = Join-Path $test $role

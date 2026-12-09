@@ -171,15 +171,37 @@ namespace MultiplayerDeck
         internal static void ToggleReady()
         {
             if (!CanToggle) return;
-            votedSave = !AmReady && HasSave ? SaveManager.savemanager.TempSave : null;
+            votedSave = !AmReady && HasSave ? ResumeSource : null;
             votedSlot = SaveManager.NowSaveSlot.SaveSlotNum;
             SetLocal(AmReady ? MemberProgress.Idle : MemberProgress.Ready);
         }
 
         internal static bool ResumeVoted => local == MemberProgress.ResumeReady;
-        internal static bool HasSave => AtTitle && SaveManager.NowData != null &&
-            SaveManager.savemanager.TempSave is TempSaveData save && save.Party?.Count > 0 && !save.DeletedFile && !save.QuickRestart;
-        private static TempSaveData ResumeSource => OnAdventureMap ? PlayData.TSavedata : HasSave ? SaveManager.savemanager.TempSave : null;
+        internal static bool HasSave => AtTitle && TitleSave() != null;
+        private static TempSaveData checkedPlaceholder, courtyardSave;
+        private static string checkedPath;
+        private static TempSaveData TitleSave()
+        {
+            var manager = SaveManager.savemanager;
+            if (SaveManager.NowData == null || manager == null) return null;
+            var save = manager.TempSave;
+            if (save == null || save.DeletedFile || save.QuickRestart) return null;
+            if (save.Party?.Count > 0) return save;
+            if (TogetherManager.ActiveLobby == null) return null;
+            // TempSaveLoad replaces stage zero with an empty object on startup.
+            if (checkedPlaceholder != save || checkedPath != manager.DataPath2_Steam)
+            {
+                checkedPlaceholder = save;
+                checkedPath = manager.DataPath2_Steam;
+                var file = System.IO.File.Exists(checkedPath) ? manager.TempSaveCheck() : null;
+                courtyardSave = file?.Party?.Count > 0 && file.GameStarted && !file.DeletedFile && !file.QuickRestart &&
+                    file.StageNum == 0 && file.NowStageMapKey == GameDataEditor.GDEItemKeys.Stage_Stage1_1 &&
+                    file.Data_StageMapData?.StageDataKey == file.NowStageMapKey ? file : null;
+            }
+            return courtyardSave;
+        }
+
+        private static TempSaveData ResumeSource => OnAdventureMap ? PlayData.TSavedata : AtTitle ? TitleSave() : null;
         private static bool SameSlot => SaveManager.NowSaveSlot.SaveSlotNum == votedSlot;
         private static bool CanStartVotedSlot => AtTitle ? SameSlot && votedSave == ResumeSource : votedSave == null;
         internal static bool RestartVoteVisible => AtTitle && (HasSave || ResumeVoteVisible) &&
@@ -295,13 +317,14 @@ namespace MultiplayerDeck
                         syncAt = Time.unscaledTime + 1f;
                         MessageDispatcher.Send(new DepartureSnapshot { Round = round, Phase = phase, Members = members });
                     }
-                    if (!loading && ResumeVoted && HasSave && SameSlot && votedSave == SaveManager.savemanager.TempSave)
+                    if (!loading && ResumeVoted && HasSave && SameSlot && votedSave == ResumeSource)
                     {
                         var menu = Object.FindObjectOfType<MainSceneScript>();
                         if (menu != null && menu.Cam != null && !(bool)menuStarting.GetValue(menu))
                         {
                             loading = true;
                             roomOpen = false;
+                            SaveManager.savemanager.TempSave = votedSave;
                             menu.StartFunc(); // Same load path as KeepPlayingUI.StartGame.
                         }
                     }
