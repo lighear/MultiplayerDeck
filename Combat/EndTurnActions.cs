@@ -37,6 +37,9 @@ namespace MultiplayerDeck
             if (!SharedBattleEnding.SittingOut) yield break;
             foreach (var effect in battle.IReturn<IP_PlayerTurn>().OfType<Buff>().Where(b => !b.BChar.Info.Ally).ToArray())
                 if (!effect.DestroyBuff) ((IP_PlayerTurn)effect).Turn();
+            // Turn can queue spawns. Turn1 inspects their result (Azar's two guards).
+            while (SharedBattleEnding.SittingOut && (battle.ListWait || battle.DelayWait)) yield return null;
+            if (!SharedBattleEnding.SittingOut) yield break;
             foreach (var effect in battle.IReturn<IP_PlayerTurn_1>().OfType<Buff>().Where(b => !b.BChar.Info.Ally).ToArray())
                 if (!effect.DestroyBuff) ((IP_PlayerTurn_1)effect).Turn1();
             BattleSyncManager.Instance.FinishTurnDraws();

@@ -377,6 +377,23 @@ namespace MultiplayerDeck
             }
         }
 
+        // Guard modifiers are rolled by the host. A downed host takes the first
+        // of the native rolled choices without opening a panel for the spectator.
+        [HarmonyPatch(typeof(BattleSystem), nameof(BattleSystem.I_OtherSkillSelect))]
+        private static class SpectatorGuardChoice
+        {
+            private static bool Prefix(List<Skill> Skills, SkillButton.SkillClickDel Delegate, ref IEnumerator __result)
+            {
+                if (!SharedBattleEnding.SittingOut || !(Delegate?.Target is B_LBossFirst_Phase3_Main main) ||
+                    Skills.Count == 0 || Skills[0].MySkill.KeyID != GDEItemKeys.Skill_S_LBossFirst_Phase3_SelectBuff) return true;
+                foreach (var extension in Skills[0].AllExtendeds)
+                    if (extension.TargetBuff != null && extension.TargetBuff.Count > 0)
+                        main.BChar.BuffAdd(extension.TargetBuff[0].BuffData.Key, main.BChar);
+                __result = Enumerable.Empty<object>().GetEnumerator();
+                return false;
+            }
+        }
+
         [HarmonyPatch]
         private static class GuardChoice
         {
