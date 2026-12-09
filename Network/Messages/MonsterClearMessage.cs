@@ -41,7 +41,7 @@ namespace MultiplayerDeck.Network.Messages
             var site = map.MapObject[X, Y].TileEventObject;
             if (site != null && site.Monster && site.MonsterEvent != null)
             {
-                FieldBattleLaunch.RememberGuard(site);
+                AdventureCheckpoint.RememberGuard(site);
                 site.MonsterEvent.MonsterEnd();
             }
         }

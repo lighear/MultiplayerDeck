@@ -99,7 +99,7 @@ namespace MultiplayerDeck
                 __result = StartNextStageVote(__result);
                 IEnumerator StartNextStageVote(IEnumerator origin)
                 {
-                    FieldBattleLaunch.ForgetGuards();
+                    AdventureCheckpoint.ForgetGuards();
                     FieldBattleLaunch.ReturningField = FieldSystem.instance;
                     try { yield return origin; }
                     finally { FieldBattleLaunch.ReturningField = null; }
@@ -156,33 +156,6 @@ namespace MultiplayerDeck
                 VoteManager.Instance.StartVote(VoteManager.VoteTheme.EnterAzar);
             }
 
-            [HarmonyPatch(typeof(FieldSystem), "LoadOneSaveMap")]
-            [HarmonyPostfix]
-            public static void AfterLoadSave()
-            {
-                if (!IsMultiplayer)
-                {
-                    return;
-                }
-                if (PlayData.TSavedata.BossClear ||
-                    (PlayData.TSavedata.NowStageMapKey == GDEItemKeys.Stage_Stage_Crimson_2 &&
-                     PlayData.TSavedata.CrimsonChest_0 && StageSystem.instance.CanNextStage))
-                {
-                    VoteManager.Instance.StartVote(VoteManager.VoteTheme.NextStage);
-                }
-                // The unlocked flag survives entering the wilderness. Restore the
-                // entrance vote only on a map where its completion can use the gate.
-                if (!VoteManager.WildernessVisited && PlayData.TSavedata.Crimson_Open && Object.FindObjectOfType<RedWall>() != null)
-                {
-                    VoteManager.Instance.StartVote(VoteManager.VoteTheme.EnterCrimson);
-                }
-                // Camp.Start activates the portal on the following frame after a load.
-                if (PlayData.TSavedata.UseNecklaceOn && PlayData.GetIsCampKey(PlayData.TSavedata.NowStageMapKey) &&
-                    StageSystem.instance?.Map?.MainCamp?.MasterMapPortal != null)
-                {
-                    VoteManager.Instance.StartVote(VoteManager.VoteTheme.EnterAzar);
-                }
-            }
         }
 
         [HarmonyPatch]
@@ -268,7 +241,7 @@ namespace MultiplayerDeck
 
                 MultiLucySkelController.InitializeRemotePlayers();
                 if (StageSystem.instance?.Map?.StageData?.Key == GDEItemKeys.Stage_Stage1_1 && !PlayData.TSavedata.IsLoaded)
-                    FieldBattleLaunch.SaveFieldCheckpoint();
+                    AdventureCheckpoint.SaveFieldCheckpoint();
             }
         }
 
@@ -292,7 +265,7 @@ namespace MultiplayerDeck
         {
             private static void Prefix(MonsterGuardEvent __instance)
             {
-                if (IsMultiplayer) FieldBattleLaunch.RememberGuard(__instance.MyEventObject);
+                if (IsMultiplayer) AdventureCheckpoint.RememberGuard(__instance.MyEventObject);
             }
 
             private static void Postfix(MonsterGuardEvent __instance)

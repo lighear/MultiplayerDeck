@@ -431,7 +431,9 @@
     <Compile Include="Combat\EndTurnActions.cs" />
     <Compile Include="Combat\EnemySync\AzarBattleVisuals.cs" />
     <Compile Include="SyncManager\FinalBossEntrance.cs" />
-    <Compile Include="Network\Messages\ResumeEncounterMessage.cs" />
+    <Compile Include="Save\ResumeEncounterMessage.cs" />
+    <Compile Include="Save\AdventureCheckpoint.cs" />
+    <Compile Include="Save\RoomDeparture.Resume.cs" />
     <Compile Include="Combat\EnemySync\EnemyMaximumHealth.cs" />
     <Compile Include="Combat\EnemySync\EnemyRoster.cs" />
     <Compile Include="Combat\EnemySync\EnemySpawnPatches.cs" />
