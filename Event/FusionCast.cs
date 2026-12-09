@@ -215,7 +215,7 @@ namespace MultiplayerDeck
                 {
                     // Resolve a counting skill on its own slot before passing the turn to the next contributor.
                     skill.Counting = -skill.AllExtendeds.Sum(extension => extension.Counting);
-                    yield return BattleSystem.instance.SkillRandomUseIenum(skill.Master, skill, Quick: false, UseButton: false);
+                    yield return BattleSystem.instance.SkillRandomUseIenum(skill.Master, skill, Quick: true, UseButton: false);
                 }
             }
             completed = step;

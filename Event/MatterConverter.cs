@@ -47,13 +47,13 @@ namespace MultiplayerDeck
             }
         }
 
-        private static int RedemptionPrice(int value, int? mistRate)
+        private static long RedemptionPrice(int value, int? mistRate)
         {
-            int surcharge = mistRate.HasValue ? (int)Misc.PerToNum(value, mistRate.Value) : 100;
-            return (value + surcharge) / 100 * 100;
+            decimal surcharge = mistRate.HasValue ? (decimal)value * mistRate.Value / 100m : 100m;
+            return (long)Math.Ceiling((value + surcharge) / 100m) * 100;
         }
 
-        private int minPrice, maxPrice;
+        private long minPrice, maxPrice;
         private int? lastMistRate;
         protected override void Refresh()
         {

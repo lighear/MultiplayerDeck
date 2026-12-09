@@ -1,6 +1,6 @@
 namespace MultiplayerDeck
 {
-    public sealed class BasicEveryTurn : BountyBattle, IP_SkillUse_BasicSkill, IP_TurnEnd
+    public sealed class BasicEveryTurn : BountyBattle, IP_SkillUse_BasicSkill, IP_PlayerTurn
     {
         private int lastUsedTurn;
         public void SkillUseBasicSkill(Skill skill)
@@ -9,8 +9,13 @@ namespace MultiplayerDeck
             if (skill?.Master?.MyTeam == Battle.AllyTeam) lastUsedTurn = Turn;
         }
 
-        protected override void OnNewTurn() => Failed |= Turn > lastUsedTurn + 1;
-        public void TurnEnd() => Failed |= Turn > 0 && lastUsedTurn != Turn;
-        protected override void OnFinish() => Met = Turn > 0 && lastUsedTurn == Turn && !Failed;
+        void IP_PlayerTurn.Turn() => RefreshTurn();
+
+        protected override void OnNewTurn()
+        {
+            // A turn only becomes mandatory once the next turn actually starts.
+            Failed |= Turn > lastUsedTurn + 1;
+            Met = !Failed;
+        }
     }
 }
