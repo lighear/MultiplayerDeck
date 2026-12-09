@@ -105,13 +105,7 @@ namespace MultiplayerDeck
                 lobby = null;
                 return;
             }
-            if (SittingOut)
-            {
-                if (UIManager.NowActiveUI is SelectSkillList picker && !picker.Destoryed) picker.ForceDelete();
-                var votes = VoteManager.Instance;
-                if (votes.HasActiveVote(VoteManager.VoteTheme.TurnEnd) && !votes.HasLocalPlayerVotedYes(VoteManager.VoteTheme.TurnEnd))
-                    votes.Vote(VoteManager.VoteTheme.TurnEnd);
-            }
+            PartySpectator.Tick();
             if (Time.unscaledTime < nextSend) return;
             nextSend = Time.unscaledTime + 0.65f;
             if (VictoryCommitted(battle))

@@ -1,6 +1,5 @@
 using System.Collections;
 using System.Collections.Generic;
-using System.Linq;
 using HarmonyLib;
 
 namespace MultiplayerDeck
@@ -19,33 +18,6 @@ namespace MultiplayerDeck
                     session.EndingTurn = true;
                 }
             }
-        }
-
-        // A defeated party still acknowledges countdowns and advances waves on the host.
-        // It has no living targets and must not run an enemy attack or draw a new hand.
-        internal static IEnumerator SpectatorTurn(BattleSystem battle)
-        {
-            var session = EnemyCombatSession.Current;
-            int turn = battle.TurnNum;
-            session.EndingTurn = true;
-            yield return session.WaitForActions(turn, int.MaxValue, true);
-            if (!SharedBattleEnding.SittingOut) yield break;
-            battle.CastSkills.Clear();
-            battle.EnemyCastSkills.Clear();
-            battle.NowEndedTurn = false;
-            yield return battle.TurnUpdate();
-            if (!SharedBattleEnding.SittingOut) yield break;
-            foreach (var effect in battle.IReturn<IP_PlayerTurn>().OfType<Buff>().Where(b => !b.BChar.Info.Ally).ToArray())
-                if (!effect.DestroyBuff) ((IP_PlayerTurn)effect).Turn();
-            // Turn can queue spawns. Turn1 inspects their result (Azar's two guards).
-            while (SharedBattleEnding.SittingOut && (battle.ListWait || battle.DelayWait)) yield return null;
-            if (!SharedBattleEnding.SittingOut) yield break;
-            foreach (var effect in battle.IReturn<IP_PlayerTurn_1>().OfType<Buff>().Where(b => !b.BChar.Info.Ally).ToArray())
-                if (!effect.DestroyBuff) ((IP_PlayerTurn_1)effect).Turn1();
-            BattleSyncManager.Instance.FinishTurnDraws();
-            yield return session.WaitForActions(battle.TurnNum, int.MinValue, false);
-            session.EndingTurn = false;
-            if (SharedBattleEnding.SittingOut) VoteManager.Instance.StartVote(VoteManager.VoteTheme.TurnEnd);
         }
 
         [HarmonyPatch(typeof(BattleSystem), "EnemyTurn", MethodType.Enumerator)]
@@ -138,7 +110,7 @@ namespace MultiplayerDeck
             {
                 var session = EnemyCombatSession.Current;
                 if (session != null && __instance.TurnNum > 0)
-                    __result = SharedBattleEnding.SittingOut ? SpectatorTurn(__instance) : AfterActions(session, __instance.TurnNum, __result);
+                    __result = SharedBattleEnding.SittingOut ? PartySpectator.RunTurn(__instance) : AfterActions(session, __instance.TurnNum, __result);
             }
 
             private static IEnumerator AfterActions(EnemyCombatSession session, int turn, IEnumerator native)

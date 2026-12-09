@@ -88,18 +88,6 @@ namespace MultiplayerDeck
                 (!SharedBattleEnding.SittingOut && __instance.ClickDelegate != null && __instance.GetComponentInParent<SelectSkillList>() != null);
         }
 
-        [HarmonyPatch]
-        private static class DefeatedItemInput
-        {
-            private static System.Collections.Generic.IEnumerable<System.Reflection.MethodBase> TargetMethods()
-            {
-                yield return AccessTools.Method(typeof(ItemObject), nameof(ItemObject.Use));
-                yield return AccessTools.Method(typeof(ItemObject), nameof(ItemObject.PadUse));
-                yield return AccessTools.Method(typeof(ItemObject), nameof(ItemObject.PadUse2));
-            }
-            private static bool Prefix() => !SharedBattleEnding.SittingOut;
-        }
-
         // Same decision as SkillButton's trash icon and its redraw branch.
         private static bool DiscardOnly(Skill skill) => skill.IsWaste || skill.isExcept || skill.Master.GetStat.Stun;
 

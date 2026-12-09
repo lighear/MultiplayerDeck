@@ -41,7 +41,7 @@ namespace MultiplayerDeck
             var manager = VoteManager.Instance;
             var theme = session.voteTheme;
             bool voted = manager.HasLocalPlayerVotedYes(theme);
-            bool automatic = theme == VoteManager.VoteTheme.TurnEnd && SharedBattleEnding.SittingOut;
+            bool automatic = PartySpectator.IsAutomaticVote(theme);
             string label = automatic ? GetVoteTitle(theme) :
                 string.Format(voted ? Loc.Text("MD_VotePanel_Withdraw") : Loc.Text("MD_VotePanel_Agree"), GetVoteTitle(theme));
             bool enabled = GUI.enabled;
@@ -60,7 +60,7 @@ namespace MultiplayerDeck
         private const float ReminderWidth = 76f;
         private void DrawReminder(VoteManager.VoteSession session, Rect? bounds)
         {
-            if (SharedBattleEnding.SittingOut && session.voteTheme == VoteManager.VoteTheme.TurnEnd) return;
+            if (PartySpectator.IsAutomaticVote(session.voteTheme)) return;
             string label = Loc.Text("MD_Vote_Remind");
             if (!(bounds.HasValue ? GUI.Button(bounds.Value, label, entryStyle) : GUILayout.Button(label, entryStyle, GUILayout.Width(ReminderWidth)))) return;
             VoteReminder.Send(session.voteTheme);

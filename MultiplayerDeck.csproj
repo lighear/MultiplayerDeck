@@ -441,7 +441,8 @@
     <Compile Include="Combat\EnemySync\SharedPoisonTiming.cs" />
     <Compile Include="Combat\EnemySync\SharedSoulStigma.cs" />
     <Compile Include="Combat\EnemySync\VanillaEnemyBuffs.cs" />
-    <Compile Include="Combat\SharedBattleEnding.cs" />
+    <Compile Include="Combat\PartyWipe\SharedBattleEnding.cs" />
+    <Compile Include="Combat\PartyWipe\PartySpectator.cs" />
     <Compile Include="Combat\SharedProphecy.cs" />
     <Compile Include="Event\SharedBossEvents.cs" />
     <Compile Include="Event\MultiplayerTrialPool.cs" />
